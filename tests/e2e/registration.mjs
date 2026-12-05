@@ -104,6 +104,10 @@ try {
     await shot(C, 'dashboard-after-signup-mobile');
     return true;
   });
+  await step('bara de sus pe 375 px: fără depășire orizontală (buton „Activează” încape)', async () => {
+    const r = await C.evaluate(() => ({ sw: document.documentElement.scrollWidth, w: innerWidth, right: Math.round(document.querySelector('.top-actions')?.getBoundingClientRect().right || 0) }));
+    return r.sw <= r.w && r.right <= r.w ? r : (console.log('   overflow', JSON.stringify(r)), false);
+  });
   await step('verificarea oficială pornește automat (CUI inexistent → registru neconfirmat, NU „verificat”)', async () => {
     await go(C, '#/activare'); await C.getByTestId('activation-page').waitFor();
     await C.waitForTimeout(2500); await go(C, '#/activare');
@@ -153,10 +157,19 @@ try {
   });
   await step('neactivat: încercarea de a licita duce la „Activare cont”', async () => {
     await go(C, '#/incarcare/' + loadId);
-    const bid = C.locator('.mobile-bidbar button, .auction-panel button.btn.primary').first();
-    await bid.click();
-    const input = C.locator('input[inputmode=numeric]').first();
-    if (await input.isVisible().catch(() => false)) { await input.fill('900'); await C.locator('button', { hasText: /Trimite oferta|Licitează/ }).last().click().catch(() => {}); }
+    const form = C.locator('#bid-form');
+    await form.waitFor({ timeout: 20000 });
+    await form.locator('input[inputmode=numeric]').fill('900');
+    const btn = form.locator('button.btn.primary');
+    await btn.scrollIntoViewIfNeeded();
+    await shot(C, 'bid-attempt-mobile');
+    const sw = await C.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    if (sw > 0) throw new Error('depășire orizontală ' + sw + 'px');
+    try { await btn.click({ timeout: 8000 }); } catch (e) {
+      const who = await btn.evaluate((b) => { const r = b.getBoundingClientRect(); const el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return `${b.disabled} ${Math.round(r.y)}/${innerHeight} sw=${document.documentElement.scrollWidth} ${el?.className || el?.tagName}`; });
+      console.log(String(e.message).slice(0, 1500));
+      throw new Error('click blocked: ' + who);
+    }
     await C.waitForURL(/#\/activare/, { timeout: 15000 });
     return true;
   });
@@ -227,6 +240,7 @@ try {
   });
   await step('după aprobare: statusul „Activat comercial” în pagina de activare + notificare', async () => {
     await go(C, '#/activare');
+    await C.getByTestId('commercial-status').filter({ hasText: 'Activat comercial' }).waitFor({ timeout: 15000 }).catch(() => {});
     const st = await C.getByTestId('commercial-status').innerText();
     await shot(C, 'activation-approved-mobile', true);
     return st.includes('Activat comercial');

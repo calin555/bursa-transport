@@ -226,7 +226,7 @@ function Shell() {
                 ? <button className="btn small primary login-btn" onClick={() => go('account')}>Înregistrează firma</button>
                 : <><button className="btn small login-btn" onClick={() => go('account')}>Intră în cont</button><button className="btn small primary login-btn" onClick={() => go('signup')}>Cont gratuit</button></>
             )}
-            {needsActivation && <button className="btn small activate-btn" onClick={() => go('activation')} data-testid="activate-chip">{session.commercial === 'pending' ? 'În verificare' : 'Activează contul'}</button>}
+            {needsActivation && <button className="btn small activate-btn" onClick={() => go('activation')} data-testid="activate-chip">{session.commercial === 'pending' ? 'În verificare' : <>Activează<span className="hide-xs"> contul</span></>}</button>}
             <button className="icon-btn theme-toggle" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Comută pe tema luminoasă' : 'Comută pe tema întunecată'} title="Temă luminoasă / întunecată">
               {theme === 'dark' ? <Sun className="ico" /> : <Moon className="ico" />}
             </button>

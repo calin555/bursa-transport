@@ -664,3 +664,14 @@ section > h2 { margin: 20px 0 8px; } section > h2:first-of-type { margin-top: 4p
   .su-head { margin-bottom: 12px; }
   .su-head h1 { font-size: 1.3rem; }
 }
+
+/* Bara de sus pe telefon: loc pentru butonul „Activează” fără depășire orizontală */
+.top-actions { min-width: 0; }
+@media (max-width: 520px) {
+  .topbar { gap: 8px; }
+  .top-actions { gap: 6px; }
+  .top-actions:has(.activate-btn) .role-chip { display: none; }
+  .top-actions:has(.activate-btn):has(.role-switch) .theme-toggle { display: none; }
+  .top-actions:has(.activate-btn) .role-switch button { padding-inline: 6px; font-size: .72rem; }
+  .hide-xs { display: none; }
+}
