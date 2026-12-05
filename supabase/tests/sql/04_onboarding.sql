@@ -201,3 +201,13 @@ select t_ok(jsonb_array_length(admin_onboarding_queue()->'pending') >= 2 and jso
 select admin_resolve_gdpr((select id from gdpr_requests limit 1), 'done', 'șters');
 select t_ok((select status = 'done' from gdpr_requests limit 1), 'adminul închide cererea GDPR');
 reset role;
+
+-- ---------- ștergerea contului (GDPR) nu e blocată de consimțăminte ----------
+reset role;
+insert into auth.users(id, email) values ('c0000000-0000-0000-0000-0000000000d1', 'del@example.com');
+insert into consents(user_id, kind, version, accepted) values ('c0000000-0000-0000-0000-0000000000d1', 'terms', '2026-12-05', true);
+insert into fraud_signals(company_id, kind, resolved_by) values (:'q1', 'test_delete', 'c0000000-0000-0000-0000-0000000000d1');
+do $$ begin update consents set accepted = false where user_id = 'c0000000-0000-0000-0000-0000000000d1'; raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok consimțămintele rămân imuabile'; end $$;
+delete from auth.users where id = 'c0000000-0000-0000-0000-0000000000d1';
+select t_ok((select count(*) from consents where user_id = 'c0000000-0000-0000-0000-0000000000d1') = 0
+  and (select resolved_by is null from fraud_signals where kind = 'test_delete'), 'ștergerea contului: consimțămintele dispar în cascadă, „rezolvat de” devine null');
