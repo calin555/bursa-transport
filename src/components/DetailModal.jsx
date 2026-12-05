@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { countryName, vehicleLabel } from '../data/constants';
-import { fmtDate, telHref, waHref } from '../utils';
+import { fmtDate, telHref, waHref, hasVal, orUnspec } from '../utils';
 import { Badges, priceText } from './ListingCard';
 
 const Row = ({ k, v }) => (v === '' || v == null ? null : <div className="drow"><dt>{k}</dt><dd>{v}</dd></div>);
@@ -14,7 +14,7 @@ export default function DetailModal({ l, onClose }) {
   }, [onClose]);
   if (!l) return null;
   const isLoad = l.kind === 'load';
-  const place = (city, c) => [city, c && `(${countryName(c)})`].filter(Boolean).join(' ');
+  const place = (city, c) => { const name = orUnspec(city); return c ? `${name} (${countryName(c)})` : name; };
   const waText = isLoad
     ? `Bună ziua, mă interesează încărcarea ${l.fromCity} → ${l.toCity || countryName(l.toCountry)} (Bursa Transport).`
     : `Bună ziua, mă interesează camionul liber din ${l.locCity} (Bursa Transport).`;
@@ -35,7 +35,7 @@ export default function DetailModal({ l, onClose }) {
             <>
               <Row k="Încărcare" v={`${place(l.fromCity, l.fromCountry)} · ${fmtDate(l.loadDate)}`} />
               <Row k="Descărcare" v={`${place(l.toCity, l.toCountry)}${l.unloadDate ? ' · ' + fmtDate(l.unloadDate) : ''}`} />
-              <Row k="Greutate" v={`${l.weight} t`} />
+              <Row k="Greutate" v={hasVal(l.weight) ? `${l.weight} t` : 'nespecificat'} />
               <Row k="Paleți" v={l.pallets} />
               <Row k="Volum" v={l.volume ? `${l.volume} m³` : ''} />
               <Row k="Vehicul necesar" v={vehicleLabel(l.vehicleType)} />
@@ -47,7 +47,7 @@ export default function DetailModal({ l, onClose }) {
               <Row k="Destinație dorită" v={l.destCity ? place(l.destCity, l.destCountry) : 'Oriunde'} />
               <Row k="Disponibil din" v={fmtDate(l.availDate)} />
               <Row k="Vehicul" v={vehicleLabel(l.vehicleType)} />
-              <Row k="Capacitate" v={`${l.capacity} t`} />
+              <Row k="Capacitate" v={hasVal(l.capacity) ? `${l.capacity} t` : 'nespecificat'} />
               <Row k="Paleți" v={l.pallets} />
               <Row k="Volum" v={l.volume ? `${l.volume} m³` : ''} />
             </>
@@ -56,10 +56,18 @@ export default function DetailModal({ l, onClose }) {
         </dl>
 
         <div className="contact">
-          <div className="contact-name">👤 {l.contactName} <span className="phone-text">{l.phone}</span></div>
+          <div className="contact-name">👤 {orUnspec(l.contactName)}{hasVal(l.phone) ? <span className="phone-text">{l.phone}</span> : null}</div>
           <div className="contact-btns">
-            <a className="btn primary" href={telHref(l.phone)}>📞 Sună</a>
-            <a className="btn wa" href={waHref(l.phone, waText)} target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>
+            {hasVal(l.phone) ? (
+              <>
+                <a className="btn primary" href={telHref(l.phone)}>📞 Sună</a>
+                <a className="btn wa" href={waHref(l.phone, waText)} target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>
+              </>
+            ) : l.sourceUrl ? (
+              <a className="btn primary fb-contact" href={l.sourceUrl} target="_blank" rel="noopener noreferrer">💬 Contact prin Facebook</a>
+            ) : (
+              <span className="muted">Fără telefon — nespecificat</span>
+            )}
           </div>
         </div>
 

@@ -19,5 +19,5 @@ export const COUNTRIES = [
   ['PT', 'Portugalia'],
 ];
 
-export const vehicleLabel = (id) => VEHICLE_TYPES.find((v) => v.id === id)?.label || id || '—';
+export const vehicleLabel = (id) => VEHICLE_TYPES.find((v) => v.id === id)?.label || (id ? id : 'nespecificat');
 export const countryName = (code) => COUNTRIES.find((c) => c[0] === code)?.[1] || code || '';

@@ -27,6 +27,7 @@ nav button:hover { background: #1e293b; color: #fff; } nav button.active { backg
 .btn:hover { border-color: #94a3b8; background: #f8fafc; }
 .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); } .btn.primary:hover { background: var(--primary-d); }
 .btn.wa { background: #25d366; color: #fff; border-color: #25d366; } .btn.wa:hover { background: #1fb457; }
+.btn.fb-contact { background: #1877f2; color: #fff; border-color: #1877f2; } .btn.fb-contact:hover { background: #0e63d3; }
 .btn.danger { color: var(--danger); } .btn.danger:hover { background: #fef2f2; border-color: var(--danger); }
 .btn.small { padding: .35rem .7rem; font-size: .85rem; }
 .link { background: none; border: 0; color: var(--primary); cursor: pointer; font-weight: 600; padding: 0; }

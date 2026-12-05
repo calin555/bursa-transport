@@ -8,12 +8,12 @@ export const addDays = (n, from = new Date()) => {
 };
 
 export function fmtDate(iso) {
-  if (!iso) return '—';
+  if (!iso) return 'nespecificat';
   const [y, m, d] = iso.split('-');
   return `${d}.${m}.${y}`;
 }
 export function fmtShort(iso) {
-  if (!iso) return '—';
+  if (!iso) return 'nespecificat';
   const [, m, d] = iso.split('-');
   return `${d}.${m}`;
 }
@@ -38,3 +38,6 @@ export const stripDiacritics = (s) =>
 export const norm = (s) => stripDiacritics(s).toLowerCase().trim();
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+
+export const hasVal = (v) => v !== '' && v != null && v !== undefined;
+export const orUnspec = (v) => (hasVal(v) ? v : 'nespecificat');

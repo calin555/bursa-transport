@@ -10,7 +10,7 @@ export default function Dashboard({ items, uid, go, onOpen, onReset }) {
   const mine = items.filter((l) => l.ownerId === uid);
   const fb = active.filter((l) => l.source === 'facebook');
   const today = todayISO();
-  const newToday = items.filter((l) => l.createdAt && new Date(l.createdAt).toISOString().slice(0, 10) === today && !l.demo).length;
+  const newToday = items.filter((l) => l.ownerId === uid && l.createdAt && new Date(l.createdAt).toISOString().slice(0, 10) === today && !l.demo).length;
   const byVehicle = VEHICLE_TYPES.map((t) => ({ ...t, n: active.filter((l) => l.vehicleType === t.id).length }));
   const max = Math.max(1, ...byVehicle.map((v) => v.n));
   const latest = (arr) => [...arr].sort((a, b) => b.createdAt - a.createdAt).slice(0, 4);

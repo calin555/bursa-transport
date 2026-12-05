@@ -61,6 +61,16 @@ export const CITIES = [
   ['Mangalia', 'RO', 'mangalia'],
   ['Borș', 'RO', 'bors'],
   ['Nădlac', 'RO', 'nadlac'],
+  ['Târgu Secuiesc', 'RO', 'targu secuiesc', 'targul secuiesc', 'tg secuiesc'],
+  ['Filiași', 'RO', 'filiasi'],
+  ['Târgu Neamț', 'RO', 'targu neamt', 'tg neamt'],
+  ['Roman', 'RO', 'roman'],
+  ['Șomcuta Mare', 'RO', 'somcuta mare', 'somcuta'],
+  ['Cliciova', 'RO', 'cliciova'],
+  ['Orăștie', 'RO', 'orastie'],
+  // Spania (orașe adiționale)
+  ['Motril', 'ES', 'motril'],
+  ['Granada', 'ES', 'granada'],
   // Ungaria
   ['Budapesta', 'HU', 'budapesta', 'budapest'],
   ['Szeged', 'HU', 'szeged'],

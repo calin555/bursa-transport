@@ -1,5 +1,5 @@
 import { countryName, vehicleLabel } from '../data/constants';
-import { fmtDate, fmtShort } from '../utils';
+import { fmtDate, fmtShort, hasVal, orUnspec } from '../utils';
 import { isExpired } from '../validation';
 
 export function Badges({ l }) {
@@ -16,8 +16,8 @@ export function Badges({ l }) {
 export const priceText = (l) => (l.price ? `${Number(l.price).toLocaleString('ro-RO')} €` : 'Negociabil');
 export const routeParts = (l) =>
   l.kind === 'load'
-    ? { from: `${l.fromCity}`, fromC: l.fromCountry, to: `${l.toCity || countryName(l.toCountry)}`, toC: l.toCountry }
-    : { from: `${l.locCity}`, fromC: l.locCountry, to: l.destCity || 'Oriunde', toC: l.destCountry };
+    ? { from: orUnspec(l.fromCity), fromC: l.fromCountry, to: orUnspec(l.toCity || countryName(l.toCountry)), toC: l.toCountry }
+    : { from: orUnspec(l.locCity), fromC: l.locCountry, to: l.destCity || (l.destCountry ? countryName(l.destCountry) : 'Oriunde'), toC: l.destCountry };
 
 export default function ListingCard({ l, onOpen, actions }) {
   const r = routeParts(l);
@@ -31,9 +31,9 @@ export default function ListingCard({ l, onOpen, actions }) {
           <span className="city">{r.to}<small>{r.toC}</small></span>
         </div>
         <div className="meta">
-          <span>📅 {isLoad ? `${fmtShort(l.loadDate)}${l.unloadDate ? ' → ' + fmtShort(l.unloadDate) : ''}` : `din ${fmtDate(l.availDate)}`}</span>
+          <span>📅 {isLoad ? (hasVal(l.loadDate) ? `${fmtShort(l.loadDate)}${l.unloadDate ? ' → ' + fmtShort(l.unloadDate) : ''}` : 'nespecificat') : (hasVal(l.availDate) ? `din ${fmtDate(l.availDate)}` : 'nespecificat')}</span>
           <span>🚚 {vehicleLabel(l.vehicleType)}</span>
-          <span>⚖️ {isLoad ? l.weight : l.capacity} t</span>
+          <span>⚖️ {hasVal(isLoad ? l.weight : l.capacity) ? `${isLoad ? l.weight : l.capacity} t` : 'nespecificat'}</span>
           {l.pallets ? <span>📦 {l.pallets} paleți</span> : null}
         </div>
         <div className="badges"><Badges l={l} /></div>

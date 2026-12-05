@@ -101,23 +101,32 @@ function findPlaces(folded, original) {
   return found;
 }
 
-const DEST_MARK = /(?:\bspre|\bcatre|\bpana\s+(?:la|in)|destinatie\w*|descarcare\w*|livrare\w*|\bpentru|[-–—>→])\W*$/;
-const ORIGIN_MARK = /(?:\bdin|\bde\s+la|plecare\w*|\bplec\s+din|incarcare\w*|incarc\w*|pornire|\bma\s+aflu\s+in|\bsunt\s+in|aflat\w*\s+in|pozitie|locatie|\bajung\s+(?:in|la)|\bajunge\s+in|\bliber\w*\s+(?:in|la|din))\W*(?:\w+\W+)?$/;
+const DEST_MARK = /(?:\bspre|\bcatre|\bpana\s+(?:la|in)|\buntil|\btowards|\bheading(?:\s+to)?|\bto(?!\s+address)\b|destinatie\w*|destination\w*|descarcare\w*|unloading|livrare\w*|delivery|[-–—>→])\W*$/;
+const ORIGIN_MARK = /(?:\bdin\s+zona(?:\s+de)?|\bde\s+langa|\blanga|\bnear|\bfrom(?!\s+address)|\bdin|\bde\s+la|plecare\w*|\bplec\s+din|departing|leaving|incarcare\w*|incarc\w*|loading|pickup|pornire|\bma\s+aflu\s+in|\bsunt\s+in|aflat\w*\s+in|pozitie|locatie|\bajung\s+(?:in|la)|\bajunge\s+in|\bliber\w*\s+(?:in|la|din))\W*(?:\w+\W+)?$/;
 
 function resolveRoute(places, folded, original, warnings) {
   const route = { from: null, to: null };
-  // marcaje lângă fiecare loc
+  // marcaje lângă fiecare loc (liniuța singură e separator de listă, nu „destinație”)
+  const PUNCT_ONLY = /[-–—|>]\W*$/;
   places.forEach((p, i) => {
     const before = folded.slice(Math.max(0, p.start - 28), p.start);
-    if (DEST_MARK.test(before)) p.mark = 'd';
+    if (DEST_MARK.test(before)) p.mark = PUNCT_ONLY.test(before) ? 'chain' : 'd';
     else if (ORIGIN_MARK.test(before)) p.mark = 'o';
     else if (i > 0 && /\bla\W*$/.test(before)) p.mark = 'd';
   });
   const cities = places.filter((p) => p.kind === 'city');
   const countries = places.filter((p) => p.kind === 'country');
 
-  let from = cities.find((p) => p.mark === 'o') || cities.find((p) => p.mark !== 'd') || null;
-  let to = cities.find((p) => p.mark === 'd' && p !== from) || cities.find((p) => p !== from && p.start > (from ? from.start : -1)) || null;
+  const wordMarks = cities.some((p) => p.mark === 'o' || p.mark === 'd');
+  const chained = cities.length >= 3 && !wordMarks;
+  let from, to;
+  if (chained) {
+    from = cities[0];
+    to = cities[cities.length - 1];
+  } else {
+    from = cities.find((p) => p.mark === 'o') || cities.find((p) => p.mark !== 'd') || null;
+    to = cities.find((p) => p.mark === 'd' && p !== from) || cities.find((p) => p !== from && p.start > (from ? from.start : -1)) || null;
+  }
   if (!from && to) { from = null; }
   route.from = from ? { city: from.city, country: from.country } : null;
   route.to = to ? { city: to.city, country: to.country } : null;
@@ -170,12 +179,17 @@ function extractPhones(text) {
 
 // ---------- date ----------
 const MONTHS = {
-  ianuarie: 1, ian: 1, februarie: 2, feb: 2, martie: 3, mar: 3, aprilie: 4, apr: 4, mai: 5, iunie: 6, iun: 6,
-  iulie: 7, iul: 7, august: 8, aug: 8, septembrie: 9, sept: 9, sep: 9, octombrie: 10, oct: 10,
-  noiembrie: 11, noi: 11, nov: 11, decembrie: 12, dec: 12,
+  ianuarie: 1, ian: 1, january: 1, jan: 1, februarie: 2, feb: 2, february: 2, martie: 3, mar: 3, march: 3,
+  aprilie: 4, apr: 4, april: 4, mai: 5, may: 5, iunie: 6, iun: 6, june: 6, jun: 6,
+  iulie: 7, iul: 7, july: 7, jul: 7, august: 8, aug: 8, septembrie: 9, sept: 9, sep: 9, september: 9,
+  octombrie: 10, oct: 10, october: 10, noiembrie: 11, noi: 11, nov: 11, november: 11, decembrie: 12, dec: 12, december: 12,
 };
 const MONTH_RE = Object.keys(MONTHS).sort((a, b) => b.length - a.length).join('|');
-const WEEKDAYS = { duminica: 0, luni: 1, marti: 2, miercuri: 3, joi: 4, vineri: 5, sambata: 6 };
+const WEEKDAYS = {
+  duminica: 0, sunday: 0, sun: 0, luni: 1, monday: 1, mon: 1, marti: 2, tuesday: 2, tue: 2,
+  miercuri: 3, wednesday: 3, wed: 3, joi: 4, thursday: 4, thu: 4, vineri: 5, friday: 5, fri: 5,
+  sambata: 6, saturday: 6, sat: 6,
+};
 
 function resolveDate(day, month, yearStr, ref) {
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
@@ -219,14 +233,16 @@ function extractDates(folded, ref) {
     const a = resolveDate(+m[1], mo, null, ref), b = resolveDate(+m[2], mo, null, ref);
     return a && b ? [a, b] : null;
   });
-  // 12 dec / 12 decembrie 2026
+  // December 8, 2026  / December 8th
+  take(new RegExp(`\\b(${MONTH_RE})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(\\d{4}))?\\b`, 'g'), (m) => resolveDate(+m[2], MONTHS[m[1]], m[3], ref));
+  // 12 dec / 12 decembrie 2026 / 8 December 2026
   take(new RegExp(`\\b(\\d{1,2})\\s*\\.?\\s*(${MONTH_RE})\\b(?:\\s*(\\d{4}))?`, 'g'), (m) => resolveDate(+m[1], MONTHS[m[2]], m[3], ref));
   // 12.12 / 12.12.2026 / 12/12 (nu 22.5 t, nu 1.500)
   take(/(?<![\d.,/])(\d{1,2})[./](\d{1,2})(?:[./](\d{4}|\d{2}))?(?![\d])(?!\s*(?:t\b|to\b|tone|kg|mc|m3|eur|€|lei|ron|pal))/g, (m) => resolveDate(+m[1], +m[2], m[3], ref));
   // cuvinte relative
-  take(/\b(poimaine|poim\b)/g, () => addDaysISO(ref, 2));
-  take(/\b(maine)\b/g, () => addDaysISO(ref, 1));
-  take(/\b(azi|astazi|acum|imediat)\b/g, () => addDaysISO(ref, 0));
+  take(/\b(poimaine|poim\b|day\s+after\s+tomorrow)\b/g, () => addDaysISO(ref, 2));
+  take(/\b(maine|tomorrow)\b/g, () => addDaysISO(ref, 1));
+  take(/\b(azi|astazi|acum|imediat|today|tonight)\b/g, () => addDaysISO(ref, 0));
   // zile ale săptămânii (următoarea apariție)
   take(new RegExp(`\\b(${Object.keys(WEEKDAYS).join('|')})\\b`, 'g'), (m) => {
     const target = WEEKDAYS[m[1]];
@@ -239,14 +255,14 @@ function extractDates(folded, ref) {
 
 // ---------- tip vehicul ----------
 const VEHICLE_RULES = [
-  ['frigorific', /(?<![a-z])(frigo\w*|termo\w*|thermo\w*|reefer|izoterm\w*|agabaritic frig)(?![a-z])/],
-  ['cisterna', /(?<![a-z])(cisterna\w*|tanc|autocisterna)(?![a-z])/],
-  ['basculanta', /(?<![a-z])(basculant\w*|tipper|dumper|bena)(?![a-z])/],
+  ['frigorific', /(?<![a-z])(frigo\w*|termo\w*|thermo\w*|reefer|refrigerat\w*|izoterm\w*|agabaritic frig)(?![a-z])/],
+  ['cisterna', /(?<![a-z])(cisterna\w*|tanc|autocisterna|tanker)(?![a-z])/],
+  ['basculanta', /(?<![a-z])(basculant\w*|tipper|dumper|dump\s?truck|bena)(?![a-z])/],
   ['container', /(?<![a-z])(container\w*|conteiner\w*|40\s?ft|20\s?ft|40\s?hc)(?![a-z])/],
-  ['platforma', /(?<![a-z])(platforma\w*|low\s?loader|lowbed|trailer platforma|agabarit\w*|podea joasa)(?![a-z])/],
+  ['platforma', /(?<![a-z])(platforma\w*|platform\w*|flatbed|low\s?loader|lowbed|lowboy|trailer platforma|agabarit\w*|podea joasa)(?![a-z])/],
   ['autoutilitara', /(?<![a-z])(autoutilitar\w*|3[.,]5\s?t|3[.,]5\s?to|sprinter|microbuz|utilitara|transit|ducato|master)(?![a-z])/],
-  ['duba', /(?<![a-z])(duba\w*|box|furgon\w*|van|camioneta|decker)(?![a-z])/],
-  ['prelata', /(?<![a-z])(prelat\w*|tir|tautliner|curtain\w*|semiremorca|autotren|mega|jumbo|ciocnit)(?![a-z])/],
+  ['duba', /(?<![a-z])(duba\w*|box(?:\s?truck)?|furgon\w*|\bvan\b|camioneta|decker)(?![a-z])/],
+  ['prelata', /(?<![a-z])(prelat\w*|tir|tautliner|curtain\s?sider|curtain\w*|semiremorca|autotren|mega|jumbo|ciocnit)(?![a-z])/],
 ];
 function detectVehicle(folded) {
   for (const [id, re] of VEHICLE_RULES) if (re.test(folded)) return id;
@@ -256,7 +272,9 @@ function detectVehicle(folded) {
 // ---------- tip anunț ----------
 const TRUCK_PATTERNS = [
   [3, /(?<![a-z])(camion|tir|masina|duba|autotren|frigo|prelata|platforma)\w*\s+(?:este\s+)?(?:liber|disponibil)/],
+  [3, /(?<![a-z])(free|empty|available)\s+(?:truck|lorry|trailer|platform|van|capacity)/],
   [3, /\bcaut\s+(?:\w+\s+)?(?:incarcatur|marfa|retur|curse|cursa)/],
+  [3, /\blooking\s+for\s+(?:freight|load|cargo|a\s+load)/],
   [3, /\bofer\s+(?:transport|camion|capacitate|masina|tir)/],
   [3, /\bam\s+(?:un\s+)?(?:camion|tir|masina|duba|autotren|frigo|prelata|platforma)/],
   [2, /(?<![a-z])(?:liber|libera|disponibil|disponibila)(?![a-z])/],
@@ -265,8 +283,10 @@ const TRUCK_PATTERNS = [
 ];
 const LOAD_PATTERNS = [
   [3, /\bcaut\s+(?:un\s+|o\s+)?(?:camion|tir|masina|duba|transportator|transport|frigo|prelata|platforma|basculanta|cisterna|autoutilitara|autotren)/],
+  [3, /\b(?:looking\s+for|need(?:s)?)\s+(?:a\s+)?(?:truck|lorry|trailer|platform|transport|transportation)/],
   [3, /\bofer\s+(?:incarcatur|marfa|cursa|curse)/],
   [3, /\bam\s+(?:de\s+transportat|de\s+dus|incarcatur|marfa)/],
+  [3, /\b(?:este\s+de\s+dus|e\s+de\s+dus|to\s+be\s+transported)\b/],
   [2, /\bde\s+transportat\b/],
   [2, /\bnecesit\w*\b/],
   [2, /(?<![a-z])(?:marfa|incarcatura)\s+(?:de|din|la|paletizata|generala|ambalata)/],
@@ -412,8 +432,8 @@ export function parseFacebookPost(text, opts = {}) {
   let fields, required;
   if (kind === 'load') {
     fields = {
-      fromCity: route.from?.city || '', fromCountry: route.from?.country || 'RO',
-      toCity: route.to?.city || '', toCountry: route.to?.country || 'RO',
+      fromCity: route.from?.city || '', fromCountry: route.from?.country || '',
+      toCity: route.to?.city || '', toCountry: route.to?.country || '',
       loadDate: d1, unloadDate: d2,
       weight: weight ?? '', volume: volume ?? '', pallets: pallets ?? '',
       vehicleType, price: price ?? null,
@@ -422,7 +442,7 @@ export function parseFacebookPost(text, opts = {}) {
     required = { fromCity: fields.fromCity, toCity: fields.toCity, loadDate: d1, weight: weight, vehicleType, phone };
   } else {
     fields = {
-      locCity: route.from?.city || '', locCountry: route.from?.country || 'RO',
+      locCity: route.from?.city || '', locCountry: route.from?.country || '',
       destCity: route.to ? route.to.city || (route.to.country ? COUNTRY_DISPLAY[route.to.country] : '') : '',
       destCountry: route.to?.country || '',
       availDate: d1,

@@ -2,117 +2,251 @@
 /**
  * Importă postări Facebook (JSON brut produs de un colector) în public/data/facebook-posts.json.
  *
- * Utilizare:
- *   node scripts/import-facebook.mjs raw-posts.json
- *   cat raw.json | node scripts/import-facebook.mjs -
+ * Comanda colectorului (recomandată):
+ *   npm run import:fb
+ *     — preia toate fișierele *.json din /workspace/bursa-transport-fb/raw/
+ *       (sau $BURSA_FB_RAW), filtrează, parsează, deduplică după postUrl,
+ *       elimină anunțurile mai vechi de 7 zile și, dacă s-a schimbat feed-ul,
+ *       face commit + push (GitHub Pages se republică singur).
+ *
+ *   npm run import:fb -- /cale/spre/fisier.json
+ *   npm run import:fb -- --dry-run
+ *
+ * Alternativ: node scripts/import-facebook.mjs [fișiere|directoare]
  *
  * Intrare: array (sau { "posts": [...] }) de obiecte
- *   { postUrl, author, postedAt (ISO), text, groupName }
+ *   { postUrl, author, postedAt, text, groupName, groupUrl? }
  *
  * Opțiuni:
- *   --out <fișier>           implicit public/data/facebook-posts.json
- *   --max-age-days <n>       elimină postările mai vechi de n zile (implicit 21; 0 = fără limită)
- *   --keep-incomplete        păstrează și anunțurile fără rută/telefon (implicit sunt sărite)
- *   --dry-run                doar afișează rezumatul, nu scrie fișierul
- *
- * Apoi: git add public/data/facebook-posts.json && git commit && git push  (GitHub Pages se republică singur).
+ *   --out <fișier>         implicit public/data/facebook-posts.json
+ *   --raw-dir <dir>        implicit $BURSA_FB_RAW sau /workspace/bursa-transport-fb/raw
+ *   --max-age-days <n>     implicit 7; 0 = fără limită
+ *   --no-commit            nu face commit, chiar dacă s-a schimbat fișierul
+ *   --no-push              commit, dar fără push
+ *   --commit --push        forțează commit+push (folosite de `npm run import:fb`)
+ *   --dry-run              doar rezumat, nu scrie / nu face commit
+ *   --keep-demo            păstrează intrările fictive (demo) din feed
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseFacebookPost } from '../src/parser/facebookParser.js';
+import { classifyPost } from '../src/parser/relevance.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const args = process.argv.slice(2);
-const flag = (n) => args.includes(n);
-const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
-const positional = args.filter((a, i) => !a.startsWith('--') && !['--out', '--max-age-days'].includes(args[i - 1]));
+const DEFAULT_RAW = process.env.BURSA_FB_RAW || '/workspace/bursa-transport-fb/raw';
 
-if (!positional.length || flag('--help')) {
-  console.log('Utilizare: node scripts/import-facebook.mjs <raw.json|-> [--out fisier] [--max-age-days 21] [--keep-incomplete] [--dry-run]');
-  process.exit(positional.length ? 0 : 1);
+const flagOf = (args, n) => args.includes(n);
+const optOf = (args, n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
+const takesValue = new Set(['--out', '--raw-dir', '--max-age-days']);
+
+function listJsonFiles(target) {
+  const st = fs.statSync(target);
+  if (st.isDirectory()) {
+    return fs.readdirSync(target)
+      .filter((n) => n.endsWith('.json') && !n.startsWith('.'))
+      .sort()
+      .map((n) => path.join(target, n));
+  }
+  return [target];
 }
 
-const outFile = path.resolve(root, opt('--out', 'public/data/facebook-posts.json'));
-const maxAgeDays = Number(opt('--max-age-days', 21));
-const keepIncomplete = flag('--keep-incomplete');
+function readPosts(file) {
+  const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const arr = Array.isArray(raw) ? raw : raw.posts || [];
+  if (!Array.isArray(arr)) throw new Error(`Format necunoscut în ${file}`);
+  return arr;
+}
 
-const readInput = (p) => (p === '-' ? fs.readFileSync(0, 'utf8') : fs.readFileSync(path.resolve(p), 'utf8'));
-let raw = JSON.parse(readInput(positional[0]));
-if (!Array.isArray(raw)) raw = raw.posts || [];
-
-const existing = fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, 'utf8')) : [];
+/** Interpretează data colectorului (fără fus) ca oră din Europe/Bucharest și o scrie ISO. */
+export function normalizePostedAt(s) {
+  if (!s) return '';
+  const t = Date.parse(s);
+  if (Number.isNaN(t)) return String(s);
+  const d = new Date(t);
+  const fmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Bucharest',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hourCycle: 'h23',
+  });
+  const parts = Object.fromEntries(fmt.formatToParts(d).map((x) => [x.type, x.value]));
+  const isoLocal = `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`;
+  const asUtc = Date.parse(isoLocal + 'Z');
+  const offsetMin = Math.round((asUtc - t) / 60000);
+  const sign = offsetMin >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMin);
+  const off = `${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
+  return isoLocal + off;
+}
 
 const normUrl = (u) => {
   if (!u) return '';
   try {
     const x = new URL(u);
-    for (const k of [...x.searchParams.keys()]) if (/^(fbclid|__cft__|__tn__|comment_id|ref|notif_id|notif_t)/.test(k) || k.startsWith('utm_')) x.searchParams.delete(k);
+    for (const k of [...x.searchParams.keys()]) {
+      if (/^(fbclid|__cft__|__tn__|comment_id|ref|notif_id|notif_t)/.test(k) || k.startsWith('utm_')) x.searchParams.delete(k);
+    }
     return (x.host.replace(/^(www|m|mbasic)\./, '') + x.pathname.replace(/\/+$/, '') + x.search).toLowerCase();
   } catch { return String(u).trim().toLowerCase(); }
 };
 const textHash = (t) => crypto.createHash('sha1').update(String(t).toLowerCase().replace(/\s+/g, ' ').trim()).digest('hex').slice(0, 12);
-const phoneKey = (e) => String(e.phone || '').replace(/\D/g, '').slice(-9);
 
-const seen = { id: new Set(), url: new Set(), text: new Set() };
-const remember = (e) => {
-  seen.id.add(e.id);
-  if (e.postUrl) seen.url.add(normUrl(e.postUrl));
-  seen.text.add(textHash(e.text) + phoneKey(e));
-};
-existing.forEach(remember);
+export function runImport(argv = process.argv.slice(2)) {
+  const args = argv;
+  const flag = (n) => flagOf(args, n);
+  const opt = (n, d) => optOf(args, n, d);
+  const positional = args.filter((a, i) => !a.startsWith('--') && !takesValue.has(args[i - 1]));
 
-const stats = { added: 0, duplicates: 0, incomplete: 0, tooOld: 0, noText: 0 };
-const added = [];
-for (const p of raw) {
-  if (!p || !p.text || String(p.text).trim().length < 15) { stats.noText++; continue; }
-  const url = normUrl(p.postUrl);
-  const id = 'fb-' + (url ? crypto.createHash('sha1').update(url).digest('hex') : textHash(p.text)).slice(0, 12);
-  if (seen.id.has(id) || (url && seen.url.has(url))) { stats.duplicates++; continue; }
-  const posted = p.postedAt && !Number.isNaN(Date.parse(p.postedAt)) ? new Date(p.postedAt) : null;
-  if (maxAgeDays > 0 && posted && Date.now() - posted.getTime() > maxAgeDays * 864e5) { stats.tooOld++; continue; }
+  if (flag('--help')) {
+    console.log(`Utilizare:
+  npm run import:fb
+  npm run import:fb -- [fișier.json|director]...
+  node scripts/import-facebook.mjs [fișier|director] [--raw-dir dir] [--max-age-days 7] [--dry-run] [--commit] [--push]`);
+    return 0;
+  }
 
-  const r = parseFacebookPost(p.text, { postedAt: p.postedAt, author: p.author });
-  const f = r.fields;
-  const complete = r.kind === 'load' ? f.fromCity && (f.toCity || f.toCountry) && f.phone : f.locCity && f.phone;
-  if (!complete && !keepIncomplete) { stats.incomplete++; console.warn(`  sărit (incomplet: ${r.missing.join(', ') || '?'}): ${String(p.text).slice(0, 70).replace(/\s+/g, ' ')}…`); continue; }
+  const outFile = path.resolve(root, opt('--out', 'public/data/facebook-posts.json'));
+  const rawDir = path.resolve(opt('--raw-dir', DEFAULT_RAW));
+  const maxAgeDays = Number(opt('--max-age-days', 7));
+  const doCommit = flag('--commit') && !flag('--no-commit') && !flag('--dry-run');
+  const doPush = doCommit && flag('--push') && !flag('--no-push');
+  const keepDemo = flag('--keep-demo');
 
-  const entry = {
-    id,
-    groupName: p.groupName || '',
-    postUrl: p.postUrl || '',
-    author: p.author || '',
-    postedAt: p.postedAt || '',
-    text: String(p.text).trim(),
-    type: r.kind,
-    ...f,
-    confidence: r.confidence,
-    missing: r.missing,
-    ...(p.demo ? { demo: true } : {}),
+  const sources = positional.length ? positional : [rawDir];
+  const files = [];
+  for (const s of sources) {
+    const pth = path.resolve(s);
+    if (!fs.existsSync(pth)) {
+      console.error(`Nu există: ${pth}`);
+      return 1;
+    }
+    files.push(...listJsonFiles(pth));
+  }
+  const uniqueFiles = [...new Set(files)];
+  if (!uniqueFiles.length) {
+    console.error(`Niciun fișier JSON de importat (director: ${positional.length ? positional.join(', ') : rawDir}).`);
+    return 1;
+  }
+
+  const existingAll = fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, 'utf8')) : [];
+  if (!Array.isArray(existingAll)) throw new Error('Feed-ul existent nu e un array.');
+  const strippedDemo = keepDemo ? 0 : existingAll.filter((e) => e && e.demo).length;
+  const existing = keepDemo ? existingAll : existingAll.filter((e) => e && !e.demo);
+
+  const seen = { id: new Set(), url: new Set() };
+  const remember = (e) => {
+    seen.id.add(e.id);
+    if (e.postUrl) seen.url.add(normUrl(e.postUrl));
   };
-  if (seen.text.has(textHash(entry.text) + phoneKey(entry))) { stats.duplicates++; continue; }
-  remember(entry);
-  added.push(entry);
-  stats.added++;
-}
+  existing.forEach(remember);
 
-// elimină din fișier postările expirate
-let kept = existing;
-let pruned = 0;
-if (maxAgeDays > 0) {
-  kept = existing.filter((e) => {
+  const stats = { files: uniqueFiles.length, incoming: 0, added: 0, duplicates: 0, dropped: 0, tooOld: 0, noText: 0 };
+  const droppedBy = {};
+  const added = [];
+  const bumpDrop = (reason) => { stats.dropped++; droppedBy[reason] = (droppedBy[reason] || 0) + 1; };
+
+  for (const file of uniqueFiles) {
+    let posts;
+    try { posts = readPosts(file); }
+    catch (err) { console.warn(`  sărit ${path.basename(file)}: ${err.message}`); continue; }
+    console.log(`→ ${path.relative(process.cwd(), file)} (${posts.length} postări)`);
+    stats.incoming += posts.length;
+
+    for (const p of posts) {
+      const text = String(p?.text || '').trim();
+      if (!p || text.length < 12) { stats.noText++; bumpDrop('fără text'); continue; }
+
+      const url = normUrl(p.postUrl);
+      const id = 'fb-' + (url ? crypto.createHash('sha1').update(url).digest('hex') : textHash(text)).slice(0, 12);
+      if (seen.id.has(id) || (url && seen.url.has(url))) { stats.duplicates++; continue; }
+
+      const postedAt = normalizePostedAt(p.postedAt);
+      const postedMs = Date.parse(postedAt);
+      if (maxAgeDays > 0 && !Number.isNaN(postedMs) && Date.now() - postedMs > maxAgeDays * 864e5) {
+        stats.tooOld++;
+        continue;
+      }
+
+      const cls = classifyPost(text);
+      if (!cls.relevant) { bumpDrop(cls.label); continue; }
+
+      const r = parseFacebookPost(text, { postedAt: postedAt || p.postedAt, author: p.author, kind: cls.kind });
+      const f = r.fields;
+      const entry = {
+        id,
+        groupName: p.groupName || '',
+        groupUrl: p.groupUrl || '',
+        postUrl: p.postUrl || '',
+        author: p.author || '',
+        postedAt,
+        text,
+        type: cls.kind || r.kind,
+        ...f,
+        confidence: r.confidence,
+        missing: r.missing,
+      };
+      remember(entry);
+      added.push(entry);
+      stats.added++;
+    }
+  }
+
+  let pruned = 0;
+  const kept = existing.filter((e) => {
+    if (maxAgeDays <= 0) return true;
     const t = Date.parse(e.postedAt);
     const old = !Number.isNaN(t) && Date.now() - t > maxAgeDays * 864e5;
-    if (old && !e.demo) { pruned++; return false; }
+    if (old) { pruned++; return false; }
     return true;
   });
-}
-const result = [...added, ...kept].sort((a, b) => (Date.parse(b.postedAt) || 0) - (Date.parse(a.postedAt) || 0));
 
-console.log(`Primite: ${raw.length} | adăugate: ${stats.added} | duplicate: ${stats.duplicates} | incomplete: ${stats.incomplete} | prea vechi: ${stats.tooOld} | fără text: ${stats.noText} | expirate eliminate: ${pruned}`);
-console.log(`Total în fișier: ${result.length}`);
-if (flag('--dry-run')) { console.log('(dry-run: nu s-a scris nimic)'); process.exit(0); }
-fs.mkdirSync(path.dirname(outFile), { recursive: true });
-fs.writeFileSync(outFile, JSON.stringify(result, null, 2) + '\n');
-console.log('Scris: ' + path.relative(root, outFile));
+  const result = [...added, ...kept].sort((a, b) => {
+    const da = Date.parse(a.postedAt) || 0;
+    const db = Date.parse(b.postedAt) || 0;
+    return db - da || String(a.id).localeCompare(String(b.id));
+  });
+
+  const nextJson = JSON.stringify(result, null, 2) + '\n';
+  const prevJson = fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : '';
+  const changed = nextJson !== prevJson;
+
+  console.log(`Fișiere: ${stats.files} | primite: ${stats.incoming} | adăugate: ${stats.added} | duplicate: ${stats.duplicates} | eliminate (ne-relevante/fără text): ${stats.dropped} | prea vechi la import: ${stats.tooOld} | demo scoase: ${strippedDemo} | expirate scoase din feed: ${pruned}`);
+  if (Object.keys(droppedBy).length) {
+    console.log('  eliminate după motiv: ' + Object.entries(droppedBy).map(([k, n]) => `${k} ${n}`).join(', '));
+  }
+  console.log(`Total în feed: ${result.length}` + (changed ? '' : ' (nicio schimbare)'));
+
+  if (flag('--dry-run')) {
+    console.log('(dry-run: nu s-a scris nimic)');
+    return 0;
+  }
+  if (!changed) {
+    console.log('Feed-ul e deja la zi — fără commit.');
+    return 0;
+  }
+
+  fs.mkdirSync(path.dirname(outFile), { recursive: true });
+  fs.writeFileSync(outFile, nextJson);
+  console.log('Scris: ' + path.relative(root, outFile));
+
+  if (!doCommit) return 0;
+
+  const rel = path.relative(root, outFile);
+  const msg = `Actualizare feed Facebook (${result.length} anunțuri)`;
+  const add = spawnSync('git', ['add', '--', rel], { cwd: root, encoding: 'utf8' });
+  if (add.status !== 0) { console.error(add.stderr); return 1; }
+  const commit = spawnSync('git', ['commit', '-m', msg], { cwd: root, encoding: 'utf8' });
+  if (commit.status !== 0) { console.error(commit.stdout + commit.stderr); return 1; }
+  console.log(commit.stdout.trim() || 'commit ok');
+  if (!doPush) return 0;
+  const push = spawnSync('git', ['push'], { cwd: root, encoding: 'utf8' });
+  if (push.status !== 0) { console.error(push.stdout + push.stderr); return 1; }
+  console.log(push.stderr.trim() || push.stdout.trim() || 'push ok');
+  return 0;
+}
+
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1]);
+if (isMain) process.exit(runImport() ?? 0);
