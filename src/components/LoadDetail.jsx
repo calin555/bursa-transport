@@ -1,14 +1,37 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, BadgeCheck, Bot, CalendarDays, Check, CheckCircle2, ExternalLink, Gauge, History, Lock, MapPin, MessageSquare, MessageCircle, Package, Phone, Radio, Route as RouteIcon, Star, TrendingDown, TrendingUp, Truck, User, Wallet, Weight, Zap } from 'lucide-react';
 import * as api from '../data/api';
 import { countryName, vehicleLabel } from '../data/constants';
 import { perKm, compareToMarket } from '../data/market';
 import { fmtDate, hasVal, orUnspec, telHref, waHref } from '../utils';
-import { Badges, priceText } from './ListingCard';
-import { BID_STATUS, Countdown, STATUS_LABEL, StatusChip, Stars, VerifyBadges, fmtDateTime, money, timeAgo } from './ui';
+import { Badges } from './ListingCard';
+import BidChart from './BidChart';
+import MarginCalc from './MarginCalc';
+import { BID_STATUS, DemoBadge, EmptyState, Flag, Skeleton, STATUS_LABEL, StatusChip, Stars, URGENT_MS, VerifyBadges, fmtDateTime, money, remaining, timeAgo, useNow } from './ui';
 
+const RouteMap = lazy(() => import('./RouteMap'));
 const Row = ({ k, v }) => (v === '' || v == null ? null : <div className="drow"><dt>{k}</dt><dd>{v}</dd></div>);
 const place = (city, c) => { const n = orUnspec(city); return c ? `${n} (${countryName(c)})` : n; };
 const STEPS = ['activ', 'atribuit', 'in_tranzit', 'livrat'];
+const EVENT_LABEL = { placed: 'ofertă nouă', updated: 'a actualizat oferta', withdrawn: 'a retras oferta', countered: 'contraofertă expeditor', counter_declined: 'a refuzat contraoferta', accepted: 'acceptată', rejected: 'respinsă', book_now: 'Rezervă acum' };
+const CMP = { sub: 'sub media pieței', in: 'în media pieței', peste: 'peste media pieței' };
+
+function Timer({ l }) {
+  const now = useNow(1000);
+  const r = remaining(l.bidDeadline, now);
+  const left = Date.parse(l.bidDeadline) - now;
+  const urgent = r && left < URGENT_MS;
+  const total = Date.parse(l.bidDeadline) - (l.createdAt || now);
+  const frac = r && total > 0 ? Math.min(1, Math.max(0, 1 - left / total)) : 1;
+  return (
+    <div className="timer">
+      <span className="label">Timp rămas · ora serverului</span>
+      <span className={`big${urgent ? ' urgent' : ''}${r ? '' : ' closed'}`} aria-live="off">{r || 'Licitație încheiată'}</span>
+      <div className={`bar${urgent ? ' urgent' : ''}`} aria-hidden><span style={{ width: `${frac * 100}%` }} /></div>
+      <small className="muted">Închidere {fmtDateTime(l.bidDeadline)}{l.extensions ? ` · prelungită de ${l.extensions}× (anti-sniping)` : ''}</small>
+    </div>
+  );
+}
 
 export default function LoadDetail({ id, session, go, onChanged, say }) {
   const [l, setL] = useState(null);
@@ -44,12 +67,12 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
   }, [id, reload]);
 
   const act = async (fn, okMsg) => {
-    try { await fn(); say(okMsg); await reload(); onChanged(); }
-    catch (e) { say('⚠️ ' + e.message); }
+    try { await fn(); say(okMsg, 'ok'); await reload(); onChanged(); }
+    catch (e) { say(e.message, 'err'); }
   };
 
-  if (missing) return <div className="card empty">Anunțul nu mai există. <button className="link" onClick={() => go('loads')}>Înapoi la încărcături</button></div>;
-  if (!l) return <p className="muted">Se încarcă…</p>;
+  if (missing) return <div className="card"><EmptyState title="Anunțul nu mai există" action={<button className="btn" onClick={() => go('loads')}>Înapoi la licitații</button>} /></div>;
+  if (!l) return <div className="card"><Skeleton rows={6} /></div>;
 
   const km = l.distanceKm;
   const shipper = companies[l.shipperId];
@@ -65,32 +88,57 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
   const myBid = bids.find((b) => b.carrierId === session.companyId && b.status !== 'retrasa');
   const stepIdx = STEPS.indexOf(l.status);
   const histAt = (st) => (l.statusHistory || []).find((h) => h.status === st)?.at;
+  const activeBids = bids.filter((b) => ['activa', 'contraoferta'].includes(b.status));
+  const best = activeBids.length ? Math.min(...activeBids.map((b) => b.price)) : l.bestBid;
+  const hideBest = sealed && !isOwner && !session.isAdmin;
+  const liveBids = bids.filter((b) => b.status !== 'retrasa');
+  const bidCount = bids.length ? liveBids.length : (l.bidCount || 0);
+  const canBid = session.role === 'carrier' && !isOwner && open;
+  const chartEvents = events.length ? events : liveBids.map((b) => ({ id: b.id, bidId: b.id, event: 'placed', price: b.price, at: b.createdAt, source: 'manual' }));
+  const calcRevenue = l.status !== 'activ' ? l.finalPrice : (!hideBest && best) || l.bookNowPrice || l.price;
+  const scrollToBid = () => { const f = document.getElementById('bid-form'); f?.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => f?.querySelector('input')?.focus(), 350); };
 
   return (
-    <section className="detail-page">
-      <button className="link back" onClick={() => go('loads')}>← Înapoi la încărcături</button>
-      <div className="detail-head card">
-        <div className="kind-tag">Încărcare {l.id.startsWith('demo') ? '' : `#${l.id.slice(0, 6)}`}</div>
-        <h1>{orUnspec(l.fromCity)} → {orUnspec(l.toCity || countryName(l.toCountry))}</h1>
-        <div className="meta big">
-          {km ? <span>🛣️ {km} km (estimat)</span> : <span>🛣️ distanță nespecificată</span>}
-          <span>📅 {fmtDate(l.loadDate)}{l.unloadDate ? ` → ${fmtDate(l.unloadDate)}` : ''}</span>
-          <span>🚚 {vehicleLabel(l.vehicleType)}</span>
-          <span>⚖️ {hasVal(l.weight) ? `${l.weight} t` : 'nespecificat'}</span>
+    <section className="detail-page fade-in">
+      <button className="link back" onClick={() => go('loads')}><ArrowLeft className="ico-sm" aria-hidden /> Înapoi la licitații</button>
+      <div className="detail-head">
+        <div className="grow">
+          <div className="kind-tag">Încărcare {l.id.startsWith('demo') ? '' : `#${l.id.slice(0, 6)}`}</div>
+          <h1 className="route-big">
+            <Flag code={l.fromCountry} />{orUnspec(l.fromCity)}
+            <ArrowRight className="ico faint" aria-label="către" />
+            <Flag code={l.toCountry} />{orUnspec(l.toCity || countryName(l.toCountry))}
+          </h1>
+          <div className="meta big">
+            <span><RouteIcon className="ico-sm" aria-hidden />{km ? `${km} km (estimat)` : 'distanță nespecificată'}</span>
+            <span><CalendarDays className="ico-sm" aria-hidden />{fmtDate(l.loadDate)}{l.unloadDate ? ` → ${fmtDate(l.unloadDate)}` : ''}</span>
+            <span><Truck className="ico-sm" aria-hidden />{vehicleLabel(l.vehicleType)}</span>
+            <span><Weight className="ico-sm" aria-hidden />{hasVal(l.weight) ? `${l.weight} t` : 'nespecificat'}</span>
+            {l.pallets ? <span><Package className="ico-sm" aria-hidden />{l.pallets} paleți</span> : null}
+          </div>
+          <div className="badges" style={{ marginTop: 8 }}><StatusChip l={l} /><Badges l={l} />{sealed && <span className="badge sealed"><Lock className="ico-sm" aria-hidden /> Confidențială</span>}</div>
         </div>
-        <div className="badges"><StatusChip l={l} /><Badges l={l} /></div>
+        {rt === 'SUBSCRIBED' && <span className="rt-live" title="Actualizări în timp real active">live</span>}
       </div>
 
       <div className="detail-grid">
         <div className="detail-main">
+          <div className="card">
+            <div className="card-head"><MapPin className="ico" aria-hidden /><h2>Rută</h2><span className="sub">{km ? `${km} km · distanță estimată` : 'distanță estimată'}</span></div>
+            <Suspense fallback={<div className="map sk" />}>
+              <RouteMap routes={[{ id: l.id, from: { city: l.fromCity, country: l.fromCountry }, to: { city: l.toCity, country: l.toCountry } }]} label={`Hartă: ${l.fromCity} – ${l.toCity}`} />
+            </Suspense>
+            <p className="map-note">Linie dreaptă între puncte – nu este traseul rutier. Distanța afișată este estimată (haversine × factor rutier) sau declarată de expeditor.</p>
+          </div>
+
           {!contactOnly && (
             <div className="card">
-              <h2>Status cursă</h2>
+              <div className="card-head"><h2>Status cursă</h2></div>
               <ol className="timeline">
                 {STEPS.map((st, i) => (
                   <li key={st} className={i <= stepIdx ? 'done' : ''}>
-                    <span className="dot">{i < stepIdx || l.status === 'livrat' ? '✔' : i + 1}</span>
-                    <span><b>{st === 'activ' ? (isAuction ? 'Publicat / licitație' : 'Publicat') : STATUS_LABEL[st]}</b>{histAt(st) && <small>{fmtDateTime(histAt(st))}</small>}</span>
+                    <span className="dot">{i < stepIdx || l.status === 'livrat' ? <Check className="ico-sm" aria-hidden /> : i + 1}</span>
+                    <span><b>{st === 'activ' ? (isAuction ? 'Licitație' : 'Publicat') : STATUS_LABEL[st]}</b>{histAt(st) && <small>{fmtDateTime(histAt(st))}</small>}</span>
                   </li>
                 ))}
               </ol>
@@ -98,8 +146,19 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
             </div>
           )}
 
+          {isAuction && !contactOnly && (
+            <div className="card">
+              <div className="card-head"><TrendingDown className="ico" aria-hidden /><h2>Evoluția ofertelor</h2>{l.demo && <DemoBadge />}<span className="right sub">sursă: jurnal server</span></div>
+              {!session.loggedIn ? <EmptyState icon={Lock} title="Disponibil după autentificare">Graficul și istoricul ofertelor sunt vizibile firmelor înregistrate.</EmptyState>
+                : chartEvents.length === 0 ? <EmptyState icon={TrendingDown} title="Nicio ofertă încă">Graficul apare după prima ofertă.</EmptyState>
+                : <BidChart events={chartEvents} budget={l.price} />}
+              {session.loggedIn && !events.length && chartEvents.length > 0 && <p className="hint">Construit din ofertele curente (fără jurnal de evenimente pentru această licitație).</p>}
+              {session.loggedIn && hideBest && <p className="hint">Licitație confidențială: graficul conține doar ofertele tale.</p>}
+            </div>
+          )}
+
           <div className="card">
-            <h2>Detalii încărcare</h2>
+            <div className="card-head"><h2>Detalii încărcare</h2></div>
             <dl className="details">
               <Row k="Încărcare" v={`${place(l.fromCity, l.fromCountry)} · ${fmtDate(l.loadDate)}${l.loadWindow ? ' · ' + l.loadWindow : ''}`} />
               <Row k="Descărcare" v={`${place(l.toCity, l.toCountry)}${l.unloadDate ? ' · ' + fmtDate(l.unloadDate) : ''}${l.unloadWindow ? ' · ' + l.unloadWindow : ''}`} />
@@ -108,38 +167,55 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
               <Row k="Volum" v={l.volume ? `${l.volume} m³` : ''} />
               <Row k="Vehicul necesar" v={vehicleLabel(l.vehicleType)} />
               <Row k={contactOnly ? 'Preț' : 'Buget orientativ'} v={l.price ? `${money(l.price)}${km ? ` · ${perKm(l.price, km).toFixed(2)} €/km` : ''}` : 'Negociabil'} />
-              {!contactOnly && <Row k="Termen de plată" v={l.paymentTerms ? `${l.paymentTerms} zile de la primirea CMR-ului${Number(l.paymentTerms) <= 7 ? ' (plată rapidă)' : ''}` : 'nespecificat'} />}
-              <Row k="Observații" v={l.source === 'facebook' ? '' : l.notes} />
+              {!contactOnly && <Row k="Termen de plată" v={l.paymentTerms ? `${l.paymentTerms} zile de la CMR${Number(l.paymentTerms) <= 7 ? ' (plată rapidă)' : ''}` : 'nespecificat'} />}
+              {isAuction && <Row k="Pas minim" v={money(l.minDecrement)} />}
+              {isAuction && <Row k="Atribuire" v={l.autoAward ? 'automată, cea mai mică ofertă' : 'aleasă de expeditor'} />}
             </dl>
+            {l.source !== 'facebook' && l.notes ? <p className="hint" style={{ marginTop: 10 }}><b>Observații:</b> {l.notes}</p> : null}
           </div>
 
           {ins && (
-            <div className="card insight">
-              <h2>📈 Tarif mediu pe rută</h2>
+            <div className="card">
+              <div className="card-head"><TrendingUp className="ico" aria-hidden /><h2>Tarif mediu pe rută</h2><DemoBadge title="Calcul care include istoric sintetic demonstrativ" /></div>
               <div className="insight-row">
-                <div><b>{ins.avgPerKm.toFixed(2)} €/km</b><span>media pieței</span></div>
+                <div><b>{ins.avgPerKm.toFixed(2)} €/km</b><span>medie</span></div>
                 <div><b>{ins.minPerKm.toFixed(2)}–{ins.maxPerKm.toFixed(2)}</b><span>interval €/km</span></div>
-                <div><b>{money(ins.suggested)}</b><span>preț estimat pentru {km} km</span></div>
+                <div><b>{money(ins.suggested)}</b><span>estimat pentru {km} km</span></div>
               </div>
-              <p className="hint">Bază: {ins.basis}{ins.n ? `, ${ins.n} curse în ultimele 30 de zile (date demo)` : ''}. Tarif all-in (fără TVA), inclusiv combustibil și taxe de drum.</p>
+              <p className="hint">Bază: {ins.basis}{ins.n ? `, ${ins.n} curse în ultimele 30 de zile` : ''}. Include istoric demonstrativ până când platforma are suficiente curse reale atribuite. Tarif all-in, fără TVA.</p>
+            </div>
+          )}
+
+          {isAuction && session.loggedIn && events.length > 0 && (
+            <div className="card">
+              <div className="card-head"><History className="ico" aria-hidden /><h2>Istoric oferte</h2><span className="right sub">{events.length} evenimente</span></div>
+              <p className="hint">Jurnal imuabil, scris de server la fiecare ofertă (nu poate fi modificat sau șters).{hideBest ? ' La licitația confidențială vezi doar evenimentele tale.' : ''}</p>
+              <ol className="bid-history">
+                {events.slice(0, 40).map((e) => (
+                  <li key={e.id}>
+                    <small className="muted num">{fmtDateTime(e.at)}</small> <b>{companies[e.carrierId]?.name || 'Transportator'}</b> <span className="muted">{EVENT_LABEL[e.event] || e.event}</span>
+                    {e.price != null && <b className="num">{money(e.price)}</b>}{e.source === 'proxy' && <span className="badge book"><Bot className="ico-sm" aria-hidden /> automat</span>}
+                  </li>
+                ))}
+              </ol>
             </div>
           )}
 
           {!contactOnly && (
             <div className="card">
-              <h2>Întrebări și mesaje ({msgs.length})</h2>
-              {msgs.length === 0 && <p className="muted">Nicio întrebare încă.</p>}
+              <div className="card-head"><MessageSquare className="ico" aria-hidden /><h2>Întrebări și mesaje</h2><span className="sub">{msgs.length}</span></div>
+              {msgs.length === 0 && <p className="muted small">Nicio întrebare încă.</p>}
               <div className="msgs">
                 {msgs.map((m) => (
                   <div key={m.id} className={`msg${m.companyId === l.shipperId ? ' from-shipper' : ''}`}>
-                    <b>{companies[m.companyId]?.name || 'Firmă'}</b>{m.companyId === l.shipperId && <span className="badge mine">expeditor</span>} <small className="muted">{timeAgo(m.createdAt)}</small>
+                    <b>{companies[m.companyId]?.name || 'Firmă'}</b> {m.companyId === l.shipperId && <span className="badge mine">expeditor</span>} <small className="muted">{timeAgo(m.createdAt)}</small>
                     <p>{m.text}</p>
                   </div>
                 ))}
               </div>
               {!session.companyId && session.live && <p className="hint">Întrebările sunt vizibile firmelor înregistrate. <button className="link" onClick={() => go('account')}>Intră în cont</button></p>}
               {(session.companyId || !session.live) && <form className="msg-form" onSubmit={(e) => { e.preventDefault(); const t = e.target.elements.msg.value; act(() => api.sendMessage(l.id, t), 'Mesaj trimis'); e.target.reset(); }}>
-                <input name="msg" placeholder={`Scrie ca ${companies[session.companyId]?.name}…`} />
+                <input name="msg" aria-label="Mesaj" placeholder={`Scrie ca ${companies[session.companyId]?.name || 'firma ta'}…`} />
                 <button className="btn">Trimite</button>
               </form>}
               <p className="hint">Nu publica telefonul înainte de atribuire; datele de contact se deschid automat după rezervare.</p>
@@ -149,7 +225,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
           {l.source === 'facebook' && (
             <div className="card fb-source">
               <div><strong>Sursă:</strong> {l.sourceGroup ? `grupul „${l.sourceGroup}”` : 'Facebook'}{l.sourceAuthor ? ` · ${l.sourceAuthor}` : ''}</div>
-              {l.sourceUrl && <a href={l.sourceUrl} target="_blank" rel="noopener noreferrer">Vezi postarea originală ↗</a>}
+              {l.sourceUrl && <a href={l.sourceUrl} target="_blank" rel="noopener noreferrer">Vezi postarea originală <ExternalLink className="ico-sm" aria-hidden /></a>}
               {(l.sourceText || l.notes) && <details open><summary>Text original</summary><p>{l.sourceText || l.notes}</p></details>}
               <p className="hint">Anunț preluat din Facebook: nu acceptă oferte online. Detaliile au fost extrase automat – verifică-le în postarea originală.</p>
             </div>
@@ -159,56 +235,56 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
         <aside className="detail-side">
           {contactOnly ? (
             <div className="card">
-              <h2>Contact</h2>
-              <p className="muted">Acest anunț nu are licitație: contactezi direct expeditorul.</p>
+              <div className="card-head"><h2>Contact</h2></div>
+              <p className="muted small">Acest anunț nu are licitație: contactezi direct expeditorul.</p>
               <div className="contact">
-                <div className="contact-name">👤 {orUnspec(l.contactName)}{hasVal(l.phone) && <span className="phone-text">{l.phone}</span>}</div>
+                <div className="contact-name"><User className="ico-sm" aria-hidden /> {orUnspec(l.contactName)}{hasVal(l.phone) && <span className="phone-text">{l.phone}</span>}</div>
                 <div className="contact-btns">
                   {hasVal(l.phone) ? (<>
-                    <a className="btn primary" href={telHref(l.phone)}>📞 Sună</a>
-                    <a className="btn wa" href={waHref(l.phone, `Bună ziua, mă interesează încărcarea ${l.fromCity} → ${l.toCity} (Bursa Transport).`)} target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>
-                  </>) : l.sourceUrl ? <a className="btn primary fb-contact" href={l.sourceUrl} target="_blank" rel="noopener noreferrer">💬 Contact prin Facebook</a> : <span className="muted">Telefon nespecificat</span>}
+                    <a className="btn primary" href={telHref(l.phone)}><Phone className="ico-sm" aria-hidden /> Sună</a>
+                    <a className="btn wa" href={waHref(l.phone, `Bună ziua, mă interesează încărcarea ${l.fromCity} → ${l.toCity} (Bursa Transport).`)} target="_blank" rel="noopener noreferrer"><MessageCircle className="ico-sm" aria-hidden /> WhatsApp</a>
+                  </>) : l.sourceUrl ? <a className="btn primary fb-contact" href={l.sourceUrl} target="_blank" rel="noopener noreferrer"><MessageCircle className="ico-sm" aria-hidden /> Contact prin Facebook</a> : <span className="muted">Telefon nespecificat</span>}
                 </div>
               </div>
             </div>
           ) : (
             <>
               {l.status === 'activ' && (
-                <div className="card auction">
-                  {isAuction && <div className="auction-top"><span>Termen licitație</span><Countdown iso={l.bidDeadline} /><small className="muted">{fmtDateTime(l.bidDeadline)}{l.extensions ? ` · prelungită de ${l.extensions}× (anti-sniping)` : ''}</small></div>}
+                <div className="card auction auction-panel">
+                  {isAuction && <Timer l={l} />}
+                  <div className="auction-stats">
+                    {isAuction && <div className="best"><b className="num">{hideBest ? <Lock className="ico-sm" aria-label="ascunsă" /> : money(best)}</b><span>{hideBest ? 'cea mai bună: ascunsă' : 'cea mai bună'}</span></div>}
+                    {isAuction && <div><b className="num">{bidCount}</b><span>oferte</span></div>}
+                    {isAuction && <div><b className="num">{!hideBest && best && km ? perKm(best, km).toFixed(2) : '—'}</b><span>€/km</span></div>}
+                    {!isAuction && l.bookNowPrice && <div><b>{money(l.bookNowPrice)}</b><span>Rezervă acum</span></div>}
+                  </div>
                   {isAuction && (
-                    <p className="auction-rules hint">
-                      {sealed ? '🔒 Licitație confidențială: fiecare transportator își vede doar oferta proprie; expeditorul le vede pe toate.' : '📉 Licitație inversă publică: câștigă prețul cel mai mic.'}
+                    <p className="auction-rules">
+                      {sealed ? 'Licitație confidențială: fiecare transportator își vede doar oferta proprie; expeditorul le vede pe toate.' : 'Licitație inversă publică: câștigă prețul cel mai mic.'}
                       {' '}Pas minim {money(l.minDecrement)}. O ofertă în ultimul minut prelungește termenul cu 60 s.
                       {l.autoAward ? ' La închidere, cea mai mică ofertă e atribuită automat.' : ' La închidere, expeditorul alege oferta.'}
-                      {rt === 'SUBSCRIBED' && <span className="rt-live" title="Actualizări în timp real active"> ● live</span>}
                     </p>
                   )}
-                  <div className="auction-stats">
-                    {isAuction && <div><b>{bids.length ? bids.filter((b) => b.status !== 'retrasa').length : (l.bidCount || 0)}</b><span>oferte</span></div>}
-                    {isAuction && <div><b>{sealed && !isOwner ? '🔒' : (() => { const a = bids.filter((b) => ['activa', 'contraoferta'].includes(b.status)); return a.length ? money(Math.min(...a.map((b) => b.price))) : l.bestBid ? money(l.bestBid) : '—'; })()}</b><span>{sealed && !isOwner ? 'ascunsă' : 'cea mai bună'}</span></div>}
-                    {l.bookNowPrice && String(l.bidMode).includes('fix') && <div><b>{money(l.bookNowPrice)}</b><span>Rezervă acum</span></div>}
-                  </div>
 
                   {session.role === 'carrier' && !isOwner && (
                     <>
                       {bookable && (
-                        <button className="btn book-btn" onClick={() => window.confirm(`Rezervi încărcarea la ${money(l.bookNowPrice)}? Rezervarea este fermă.`) && act(() => api.bookNow(l.id), 'Încărcare rezervată ✔ Contactul expeditorului este acum vizibil.')}>
-                          ⚡ Rezervă acum la {money(l.bookNowPrice)}{km ? <small> · {perKm(l.bookNowPrice, km).toFixed(2)} €/km</small> : null}
+                        <button className="btn book-btn" onClick={() => window.confirm(`Rezervi încărcarea la ${money(l.bookNowPrice)}? Rezervarea este fermă.`) && act(() => api.bookNow(l.id), 'Încărcare rezervată. Contactul expeditorului este acum vizibil.')}>
+                          <Zap className="ico-sm" aria-hidden /> Rezervă acum la {money(l.bookNowPrice)}{km ? <small> · {perKm(l.bookNowPrice, km).toFixed(2)} €/km</small> : null}
                         </button>
                       )}
                       {myBid && myBid.status === 'contraoferta' && (
                         <div className="alert warn-alert counter">
                           <span>Expeditorul îți propune <b>{money(myBid.counterPrice)}</b> (oferta ta: {money(myBid.price)}).</span>
                           <span className="btns">
-                            <button className="btn small primary" onClick={() => act(() => api.acceptCounter(myBid.id), 'Contraofertă acceptată – cursa îți este atribuită ✔')}>Accept</button>
+                            <button className="btn small success" onClick={() => act(() => api.acceptCounter(myBid.id), 'Contraofertă acceptată – cursa îți este atribuită')}>Accept</button>
                             <button className="btn small" onClick={() => act(() => api.declineBid(myBid.id), 'Contraofertă refuzată; oferta ta rămâne activă')}>Refuz</button>
                           </span>
                         </div>
                       )}
-                      {open && !sealed && <ProxyForm proxy={proxy} maxBid={maxBid} onSet={(v) => act(() => api.setProxyBid(l.id, v), 'Licitare automată activă ✔')} onCancel={() => act(() => api.cancelProxyBid(l.id), 'Licitare automată oprită')} />}
-                      {open ? <BidForm l={l} ins={ins} myBid={myBid} maxBid={maxBid} onSubmit={(price, note) => act(() => api.placeBid(l.id, { price, note }), myBid ? 'Oferta a fost actualizată' : 'Oferta a fost trimisă ✔')} onWithdraw={myBid && ['activa', 'contraoferta'].includes(myBid.status) ? () => act(() => api.withdrawBid(myBid.id), 'Oferta a fost retrasă') : null} />
-                        : isAuction && <p className="muted">Licitația s-a încheiat; expeditorul alege o ofertă.{myBid ? ` Oferta ta: ${money(myBid.price)}.` : ''}</p>}
+                      {open ? <BidForm l={l} ins={ins} myBid={myBid} maxBid={maxBid} onSubmit={(price, note) => act(() => api.placeBid(l.id, { price, note }), myBid ? 'Oferta a fost actualizată' : 'Oferta a fost trimisă')} onWithdraw={myBid && ['activa', 'contraoferta'].includes(myBid.status) ? () => act(() => api.withdrawBid(myBid.id), 'Oferta a fost retrasă') : null} />
+                        : isAuction && <p className="muted small">Licitația s-a încheiat; expeditorul alege o ofertă.{myBid ? ` Oferta ta: ${money(myBid.price)}.` : ''}</p>}
+                      {open && !sealed && <ProxyForm proxy={proxy} maxBid={maxBid} onSet={(v) => act(() => api.setProxyBid(l.id, v), 'Licitare automată activă')} onCancel={() => act(() => api.cancelProxyBid(l.id), 'Licitare automată oprită')} />}
                     </>
                   )}
                   {session.role === 'shipper' && !isOwner && <p className="hint">{session.canSwitch ? 'Ești în rolul „Expeditor”. Comută pe „Transportator” (sus) ca să licitezi sau să rezervi.' : 'Firma ta este înregistrată ca expeditor: doar transportatorii pot licita sau rezerva.'}</p>}
@@ -229,50 +305,37 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
 
               {l.status !== 'activ' && l.status !== 'anulat' && (
                 <div className="card awarded">
-                  <h2>Atribuit</h2>
-                  <p>Transportator: <button className="link" onClick={() => go('company', carrier?.id)}>{carrier?.name}</button></p>
+                  <div className="card-head"><CheckCircle2 className="ico ok-text" aria-hidden /><h2>Atribuit</h2></div>
+                  <p className="small">Transportator: <button className="link" onClick={() => go('company', carrier?.id)}>{carrier?.name}</button></p>
                   <p className="price-line">{money(l.finalPrice)}{km ? <small> · {perKm(l.finalPrice, km).toFixed(2)} €/km</small> : null}</p>
-                  {ins && <p className="hint">Față de media pieței: {{ sub: 'sub medie', in: 'în medie', peste: 'peste medie' }[compareToMarket(l.finalPrice, km, ins)]}</p>}
+                  {ins && <p className="hint">Față de media pieței (include date demonstrative): {{ sub: 'sub medie', in: 'în medie', peste: 'peste medie' }[compareToMarket(l.finalPrice, km, ins)]}</p>}
                   {(isOwner || isAssigned) && (
                     <div className="contact">
                       <div className="contact-name">Contact {isOwner ? 'transportator' : 'expeditor'}: {(isOwner ? carrier : shipper)?.contactName} <span className="phone-text">{(isOwner ? carrier : shipper)?.phone}</span></div>
                       <div className="contact-btns">
-                        <a className="btn" href={telHref((isOwner ? carrier : shipper)?.phone)}>📞 Sună</a>
-                        <a className="btn wa" href={waHref((isOwner ? carrier : shipper)?.phone)} target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>
+                        <a className="btn" href={telHref((isOwner ? carrier : shipper)?.phone)}><Phone className="ico-sm" aria-hidden /> Sună</a>
+                        <a className="btn wa" href={waHref((isOwner ? carrier : shipper)?.phone)} target="_blank" rel="noopener noreferrer"><MessageCircle className="ico-sm" aria-hidden /> WhatsApp</a>
                       </div>
                     </div>
                   )}
-                  {(isOwner || isAssigned) && l.status === 'atribuit' && <button className="btn primary wide" onClick={() => act(() => api.setLoadStatus(l.id, 'in_tranzit'), 'Status: În tranzit')}>🚚 Marfa a fost încărcată → În tranzit</button>}
-                  {(isOwner || isAssigned) && l.status === 'in_tranzit' && <button className="btn primary wide" onClick={() => act(() => api.setLoadStatus(l.id, 'livrat'), 'Status: Livrat ✔')}>📦 Marfa a fost livrată → Livrat</button>}
+                  {(isOwner || isAssigned) && l.status === 'atribuit' && <button className="btn primary wide" style={{ marginTop: 10 }} onClick={() => act(() => api.setLoadStatus(l.id, 'in_tranzit'), 'Status: În tranzit')}><Truck className="ico-sm" aria-hidden /> Marfa a fost încărcată – În tranzit</button>}
+                  {(isOwner || isAssigned) && l.status === 'in_tranzit' && <button className="btn primary wide" style={{ marginTop: 10 }} onClick={() => act(() => api.setLoadStatus(l.id, 'livrat'), 'Status: Livrat')}><Package className="ico-sm" aria-hidden /> Marfa a fost livrată – Livrat</button>}
                   {(isOwner || isAssigned) && l.status === 'livrat' && (myRating
-                    ? <p className="hint">Ai evaluat: {'★'.repeat(myRating.stars)} „{myRating.comment}”</p>
-                    : <RatingForm target={isOwner ? carrier : shipper} onSubmit={(stars, comment) => act(() => api.rateCounterparty(l.id, { stars, comment }), 'Mulțumim pentru evaluare ✔')} />)}
+                    ? <p className="hint">Ai evaluat: <Stars value={myRating.stars} small /> „{myRating.comment}”</p>
+                    : <RatingForm target={isOwner ? carrier : shipper} onSubmit={(stars, comment) => act(() => api.rateCounterparty(l.id, { stars, comment }), 'Mulțumim pentru evaluare')} />)}
                   {!isOwner && !isAssigned && <p className="hint">Încărcarea nu mai este disponibilă.</p>}
-                </div>
-              )}
-
-              {isAuction && session.loggedIn && events.length > 0 && (
-                <div className="card">
-                  <h2>Istoric oferte</h2>
-                  <p className="hint">Jurnal imuabil, scris de server la fiecare ofertă (nu poate fi modificat sau șters).{sealed && !isOwner ? ' La licitația confidențială vezi doar evenimentele tale.' : ''}</p>
-                  <ol className="bid-history">
-                    {events.slice(0, 40).map((e) => (
-                      <li key={e.id}>
-                        <small className="muted">{fmtDateTime(e.at)}</small> <b>{companies[e.carrierId]?.name || 'Transportator'}</b> · {EVENT_LABEL[e.event] || e.event}
-                        {e.price != null && <> · {money(e.price)}</>}{e.source === 'proxy' && <span className="badge"> automat</span>}
-                      </li>
-                    ))}
-                  </ol>
                 </div>
               )}
 
               {isAuction && (
                 <div className="card">
-                  <h2>Oferte ({bids.filter((b) => b.status !== 'retrasa').length})</h2>
-                  {sealed && !isOwner && session.role === 'carrier' && !session.isAdmin && <p className="hint">🔒 Confidențială: vezi doar oferta ta.</p>}{sealed && session.isAdmin && !isOwner && <p className="hint">🔒 Confidențială – vezi toate ofertele pentru că ești administrator.</p>}
-                  {bids.length === 0 && <p className="muted">Nicio ofertă încă.</p>}
+                  <div className="card-head"><h2>Oferte</h2><span className="sub">{liveBids.length}</span></div>
+                  {hideBest && session.role === 'carrier' && <p className="hint"><Lock className="ico-sm" aria-hidden /> Confidențială: vezi doar oferta ta.</p>}
+                  {sealed && session.isAdmin && !isOwner && <p className="hint"><Lock className="ico-sm" aria-hidden /> Confidențială – vezi toate ofertele pentru că ești administrator.</p>}
+                  {!session.loggedIn && <p className="muted small">Ofertele sunt vizibile firmelor înregistrate.</p>}
+                  {session.loggedIn && liveBids.length === 0 && <p className="muted small">Nicio ofertă vizibilă încă.</p>}
                   <div className="bids">
-                    {bids.filter((b) => b.status !== 'retrasa').map((b) => {
+                    {liveBids.map((b) => {
                       const c = companies[b.carrierId];
                       const cmp = compareToMarket(b.price, km, ins);
                       return (
@@ -283,8 +346,8 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                           </div>
                           <div className="bid-meta">
                             <Stars value={c?.ratingAvg} count={c?.ratingCount} small />
-                            {km && <span>{perKm(b.price, km).toFixed(2)} €/km{cmp && <em className={`cmp ${cmp}`}> · {{ sub: 'sub piață', in: 'în piață', peste: 'peste piață' }[cmp]}</em>}</span>}
-                            <span className="muted">{timeAgo(b.createdAt)}</span>
+                            {km && <span className="num">{perKm(b.price, km).toFixed(2)} €/km{cmp && <em className={`cmp ${cmp}`}> · {CMP[cmp]}</em>}</span>}
+                            <span>{timeAgo(b.createdAt)}</span>
                           </div>
                           <VerifyBadges c={c} />
                           {b.note && <p className="bid-note">„{b.note}”</p>}
@@ -292,7 +355,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                             <span className={`bid-status ${b.status}`}>{BID_STATUS[b.status]}{b.status === 'contraoferta' ? `: ${money(b.counterPrice)}` : ''}{b.bookNow ? ' · Rezervă acum' : ''}</span>
                             {isOwner && l.status === 'activ' && ['activa', 'contraoferta'].includes(b.status) && (
                               <span className="btns">
-                                <button className="btn small primary" onClick={() => window.confirm(`Accepți oferta ${c?.name} de ${money(b.price)}? Încărcarea va fi atribuită.`) && act(() => api.acceptBid(b.id), 'Ofertă acceptată – încărcarea este Atribuită ✔')}>Acceptă</button>
+                                <button className="btn small success" onClick={() => window.confirm(`Accepți oferta ${c?.name} de ${money(b.price)}? Încărcarea va fi atribuită.`) && act(() => api.acceptBid(b.id), 'Ofertă acceptată – încărcarea este Atribuită')}>Acceptă</button>
                                 <button className="btn small" onClick={() => { const v = window.prompt('Contraofertă (EUR):', String(Math.round(b.price * 0.95 / 10) * 10)); if (v) act(() => api.counterBid(b.id, v), 'Contraofertă trimisă'); }}>Contraofertă</button>
                                 <button className="btn small danger" onClick={() => act(() => api.declineBid(b.id), 'Ofertă respinsă')}>Refuză</button>
                               </span>
@@ -305,34 +368,47 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                 </div>
               )}
 
-              {shipper && (
-                <div className="card company-mini">
-                  <div className="kind-tag">Expeditor</div>
-                  <button className="link big" onClick={() => go('company', shipper.id)}>{shipper.name}</button>
-                  <div><Stars value={shipper.ratingAvg} count={shipper.ratingCount} /></div>
-                  <VerifyBadges c={shipper} />
-                  <div className="mini-stats">
-                    {shipper.daysToPay != null && <span>💶 Plătește în medie în <b>{shipper.daysToPay} zile</b></span>}
-                    {shipper.creditScore != null && <span>📊 Scor credit <b>{shipper.creditScore}/100</b></span>}
-                    <span>✅ {shipper.completed} curse finalizate</span>
-                  </div>
-                </div>
-              )}
+              {shipper && <CompanyCard c={shipper} kind="Expeditor" go={go} />}
+              {carrier && l.status !== 'activ' && <CompanyCard c={carrier} kind="Transportator" go={go} />}
             </>
           )}
+          {km ? <MarginCalc km={km} revenue={calcRevenue} revenueLabel={l.status !== 'activ' ? 'Preț inițial: prețul final al cursei.' : !hideBest && best ? 'Preț inițial: cea mai bună ofertă curentă. Modifică-l cu oferta ta.' : 'Preț inițial: bugetul / prețul afișat. Modifică-l cu oferta ta.'} /> : null}
         </aside>
       </div>
+
+      {l.status === 'activ' && !contactOnly && (canBid || bookable || (session.live && !session.role)) && (
+        <div className="mobile-bidbar" role="region" aria-label="Licitare rapidă">
+          <div className="grow"><b>{isAuction ? (hideBest ? 'Ofertă ascunsă' : money(best)) : money(l.bookNowPrice)}</b><span>{isAuction ? `${bidCount} oferte · ${remaining(l.bidDeadline) || 'încheiată'}` : 'Rezervă acum'}</span></div>
+          {canBid ? <button className="btn primary lg" onClick={scrollToBid}><Gauge className="ico-sm" aria-hidden /> Licitează</button>
+            : bookable && session.role === 'carrier' ? <button className="btn primary lg" onClick={scrollToBid}><Zap className="ico-sm" aria-hidden /> Rezervă</button>
+            : <button className="btn primary lg" onClick={() => go('account')}>Intră în cont</button>}
+        </div>
+      )}
     </section>
   );
 }
 
-const EVENT_LABEL = { placed: 'ofertă nouă', updated: 'a actualizat oferta', withdrawn: 'a retras oferta', countered: 'contraofertă expeditor', counter_declined: 'a refuzat contraoferta', accepted: 'acceptată', rejected: 'respinsă', book_now: 'Rezervă acum' };
+function CompanyCard({ c, kind, go }) {
+  return (
+    <div className="card company-mini">
+      <div className="kind-tag">{kind}</div>
+      <div className="row"><button className="link big" onClick={() => go('company', c.id)}>{c.name}</button>{c.demo && <DemoBadge />}</div>
+      <div><Stars value={c.ratingAvg} count={c.ratingCount} /></div>
+      <VerifyBadges c={c} />
+      <div className="mini-stats">
+        {c.daysToPay != null && <span><Wallet className="ico-sm" aria-hidden /> Plătește în medie în <b>{c.daysToPay} zile</b></span>}
+        {c.onTimePct != null && <span><BadgeCheck className="ico-sm" aria-hidden /> Punctualitate <b>{c.onTimePct}%</b></span>}
+        <span><CheckCircle2 className="ico-sm" aria-hidden /> {c.completed || 0} curse finalizate</span>
+      </div>
+    </div>
+  );
+}
 
 function ProxyForm({ proxy, maxBid, onSet, onCancel }) {
   const [min, setMin] = useState(proxy ? String(proxy.minPrice) : '');
   return (
     <details className="proxy-form" open={!!proxy}>
-      <summary>🤖 Licitare automată {proxy ? <b>activă · minim {money(proxy.minPrice)}</b> : '(proxy)'}</summary>
+      <summary><Bot className="ico-sm" aria-hidden /> Licitare automată {proxy ? <b className="ok-text">activă · minim {money(proxy.minPrice)}</b> : <span className="muted">(proxy)</span>}</summary>
       <form onSubmit={(e) => { e.preventDefault(); onSet(min); }}>
         <p className="hint">Setezi prețul minim sub care nu cobori. Serverul îți plasează automat cea mai mică ofertă necesară (cu pasul minim) doar când ești depășit – niciodată sub minimul tău. Minimul nu e vizibil nimănui.</p>
         <label className="field"><span className="field-label">Prețul meu minim (EUR)</span>
@@ -346,20 +422,22 @@ function ProxyForm({ proxy, maxBid, onSet, onCancel }) {
 }
 
 function BidForm({ l, ins, myBid, maxBid, onSubmit, onWithdraw }) {
-  const [price, setPrice] = useState(myBid && ['activa', 'contraoferta'].includes(myBid.status) ? String(myBid.price) : (ins ? String(ins.suggested) : ''));
+  const [price, setPrice] = useState(myBid && ['activa', 'contraoferta'].includes(myBid.status) ? String(myBid.price) : (maxBid != null ? String(maxBid) : ins ? String(ins.suggested) : ''));
   const [note, setNote] = useState('');
   const km = l.distanceKm;
   const n = Number(price);
   const cmp = compareToMarket(n, km, ins);
   return (
-    <form className="bid-form" onSubmit={(e) => { e.preventDefault(); onSubmit(price, note); }}>
+    <form id="bid-form" className="bid-form" onSubmit={(e) => { e.preventDefault(); onSubmit(price, note); }}>
       <label className="field"><span className="field-label">{myBid ? 'Actualizează oferta (EUR, total all-in)' : 'Oferta ta (EUR, total all-in)'}</span>
-        <input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d]/g, ''))} placeholder="ex. 950" />
+        <input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d]/g, ''))} placeholder="ex. 950" aria-describedby="bid-help" />
       </label>
-      {maxBid != null && <p className="hint">Oferta trebuie să fie de cel mult <b>{money(maxBid)}</b> (cea mai bună − pasul minim).</p>}
-      {n > 0 && km ? <p className="hint">= <b>{(n / km).toFixed(2)} €/km</b>{cmp && <> · <em className={`cmp ${cmp}`}>{{ sub: 'sub media pieței', in: 'în media pieței', peste: 'peste media pieței' }[cmp]}</em></>}</p> : null}
+      <p id="bid-help" className="hint">
+        {maxBid != null && <>Maxim <b>{money(maxBid)}</b> (cea mai bună − pasul minim). </>}
+        {n > 0 && km ? <>= <b className="num">{(n / km).toFixed(2)} €/km</b>{cmp && <> · <em className={`cmp ${cmp}`}>{CMP[cmp]}</em></>}</> : null}
+      </p>
       <label className="field"><span className="field-label">Mesaj (opțional)</span><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="ex. pot încărca mâine dimineață" /></label>
-      <button className="btn primary wide">{myBid ? 'Actualizează oferta' : 'Trimite oferta'}</button>
+      <button className="btn primary wide lg">{myBid ? 'Actualizează oferta' : 'Trimite oferta'}</button>
       {onWithdraw && <button type="button" className="btn small danger wide" onClick={onWithdraw}>Retrage oferta</button>}
       <p className="hint">Oferta e fermă: dacă expeditorul o acceptă, cursa îți este atribuită.</p>
     </form>
@@ -372,8 +450,8 @@ function RatingForm({ target, onSubmit }) {
   return (
     <form className="rating-form" onSubmit={(e) => { e.preventDefault(); onSubmit(stars, comment); }}>
       <p><b>Evaluează {target?.name}</b></p>
-      <div className="star-pick">{[1, 2, 3, 4, 5].map((s) => <button type="button" key={s} className={s <= stars ? 'on' : ''} onClick={() => setStars(s)} aria-label={`${s} stele`}>★</button>)}</div>
-      <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Cum a decurs colaborarea?" />
+      <div className="star-pick" role="radiogroup" aria-label="Număr de stele">{[1, 2, 3, 4, 5].map((s) => <button type="button" key={s} className={s <= stars ? 'on' : ''} onClick={() => setStars(s)} aria-label={`${s} stele`} aria-checked={s === stars} role="radio"><Star className="ico" fill={s <= stars ? 'currentColor' : 'none'} /></button>)}</div>
+      <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Cum a decurs colaborarea?" aria-label="Comentariu" />
       <button className="btn primary wide">Trimite evaluarea</button>
     </form>
   );

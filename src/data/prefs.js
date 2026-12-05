@@ -1,0 +1,41 @@
+// Preferințe UI locale (per utilizator, în localStorage): temă, sidebar, favorite, căutări salvate.
+// Nu sunt date de business și nu ajung pe server.
+const get = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* mod privat */ } };
+
+export const THEME_KEY = 'bt:theme';
+export function getThemePref() { return get(THEME_KEY, 'system'); }
+export function resolveTheme(pref = getThemePref()) {
+  if (pref === 'light' || pref === 'dark') return pref;
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+export function applyTheme(pref = getThemePref()) {
+  const t = resolveTheme(pref);
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#060b16' : '#0a1730');
+  return t;
+}
+export function setThemePref(pref) { set(THEME_KEY, pref); return applyTheme(pref); }
+
+export const getSidebarCollapsed = () => get('bt:sidebar', false);
+export const setSidebarCollapsed = (v) => set('bt:sidebar', !!v);
+
+const who = (uid) => uid || 'guest';
+export const getFavs = (uid) => new Set(get(`bt:fav:${who(uid)}`, []));
+export function toggleFav(uid, id) {
+  const s = getFavs(uid);
+  if (s.has(id)) s.delete(id); else s.add(id);
+  set(`bt:fav:${who(uid)}`, [...s]);
+  return s;
+}
+export const getSaved = (uid) => get(`bt:saved:${who(uid)}`, []);
+export function saveSearch(uid, name, filters) {
+  const list = getSaved(uid).filter((s) => s.name !== name);
+  list.unshift({ name, filters, at: Date.now() });
+  set(`bt:saved:${who(uid)}`, list.slice(0, 12));
+  return getSaved(uid);
+}
+export function deleteSearch(uid, name) {
+  set(`bt:saved:${who(uid)}`, getSaved(uid).filter((s) => s.name !== name));
+  return getSaved(uid);
+}

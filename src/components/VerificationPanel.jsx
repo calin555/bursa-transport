@@ -22,9 +22,9 @@ export default function VerificationPanel({ company, say, onChanged }) {
     setBusy(kind);
     try {
       const v = await api.verifyCompany(kind);
-      say(v.status === 'verified' ? 'Verificare reușită ✔' : `Rezultat: ${api.VERIFICATION_STATUS[v.status]}${v.summary?.reason ? ' – ' + v.summary.reason : ''}`);
+      say(v.status === 'verified' ? 'Verificare reușită' : `Rezultat: ${api.VERIFICATION_STATUS[v.status]}${v.summary?.reason ? ' – ' + v.summary.reason : ''}`, v.status === 'verified' ? 'ok' : 'info');
       await reload(); onChanged && onChanged();
-    } catch (e) { say('⚠️ ' + e.message); } finally { setBusy(''); }
+    } catch (e) { say(e.message, 'err'); } finally { setBusy(''); }
   };
   const submitManual = async (e) => {
     e.preventDefault();
@@ -33,7 +33,7 @@ export default function VerificationPanel({ company, say, onChanged }) {
     const data = Object.fromEntries(fields.map(([k]) => [k, String(fd.get(k) || '').trim()]).filter(([, v]) => v));
     setBusy(kind);
     try { await api.requestVerification(kind, data, fd.get('file')); say('Document trimis – intră în revizuirea administratorului'); setForm(null); await reload(); }
-    catch (err) { say('⚠️ ' + err.message); } finally { setBusy(''); }
+    catch (err) { say(err.message, 'err'); } finally { setBusy(''); }
   };
 
   return (

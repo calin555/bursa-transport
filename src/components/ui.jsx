@@ -1,14 +1,18 @@
-import { useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle, ArrowRight, Ban, CheckCircle2, Circle, CircleCheck, Clock, Info, Star, X } from 'lucide-react';
 import { serverNow } from '../data/clock';
+import { FLAGS } from '../data/flags';
+import { countryName } from '../data/constants';
 
 export const money = (n) => (n == null || n === '' ? '—' : `${Number(n).toLocaleString('ro-RO')} €`);
+export const perKmText = (price, km) => (price && km ? `${(Number(price) / Number(km)).toFixed(2)} €/km` : '');
 export const fmtDateTime = (iso) => {
   if (!iso) return 'nespecificat';
   const d = new Date(iso);
   return d.toLocaleString('ro-RO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 };
 export const timeAgo = (iso) => {
-  const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
+  const s = Math.max(0, (Date.now() - (typeof iso === 'number' ? iso : Date.parse(iso))) / 1000);
   if (s < 60) return 'acum';
   if (s < 3600) return `acum ${Math.floor(s / 60)} min`;
   if (s < 86400) return `acum ${Math.floor(s / 3600)} h`;
@@ -29,21 +33,26 @@ export function remaining(iso, now = serverNow()) {
   if (h > 0) return `${h}h ${m}m`;
   return `${m}m ${String(sec).padStart(2, '0')}s`;
 }
+export const URGENT_MS = 3 * 3600e3;
 export function Countdown({ iso, compact }) {
   const now = useNow(compact ? 30000 : 1000);
-  const r = remaining(iso, now);
-  const urgent = r && Date.parse(iso) - now < 3 * 3600e3;
   if (!iso) return null;
-  return <span className={`countdown${urgent ? ' urgent' : ''}${r ? '' : ' closed'}`}>⏱ {r ? (compact ? r.replace(/ \d+s$/, '') : r) : 'Licitație încheiată'}</span>;
+  const r = remaining(iso, now);
+  const urgent = r && Date.parse(iso) - now < URGENT_MS;
+  return (
+    <span className={`countdown${urgent ? ' urgent' : ''}${r ? '' : ' closed'}`} aria-label={r ? `Timp rămas ${r}` : 'Licitație încheiată'}>
+      <Clock className="ico-sm" aria-hidden /> {r ? (compact ? r.replace(/ \d+s$/, '') : r) : 'Încheiată'}
+    </span>
+  );
 }
 
 export function Stars({ value, count, small }) {
   if (value == null) return <span className="stars muted">fără evaluări</span>;
   const full = Math.round(value);
   return (
-    <span className={`stars${small ? ' small' : ''}`} title={`${value} din 5`}>
-      {'★★★★★'.slice(0, full)}<span className="off">{'★★★★★'.slice(full)}</span>
-      <b> {value.toFixed(1)}</b>{count != null && <span className="muted"> ({count})</span>}
+    <span className={`stars${small ? ' small' : ''}`} title={`${value} din 5`} aria-label={`Rating ${Number(value).toFixed(1)} din 5`}>
+      {[1, 2, 3, 4, 5].map((i) => <Star key={i} className={`ico-sm${i <= full ? '' : ' off'}`} fill={i <= full ? 'currentColor' : 'none'} aria-hidden style={{ verticalAlign: -2 }} />)}
+      <b> {Number(value).toFixed(1)}</b>{count != null && <span className="muted"> ({count})</span>}
     </span>
   );
 }
@@ -57,7 +66,7 @@ export function VerifyBadges({ c, full }) {
   items.push([c.cuiVerified, 'CUI verificat ANAF', c.cuiVerified ? `CUI ${c.cui} – activ la ANAF${c.officialName ? ` (${c.officialName})` : ''}` : c.cui ? `CUI ${c.cui} – declarat, neverificat` : 'CUI nedeclarat']);
   if (c.viesVerified || full) items.push([c.viesVerified, 'TVA UE (VIES)', c.viesVerified ? 'Cod TVA valid în VIES' : 'Cod TVA intracomunitar neverificat în VIES']);
   if (c.type !== 'shipper') {
-    items.push([c.licenseVerified, 'Licență verificată', c.licenseVerified ? `Licență transport ${c.license || ''} – document verificat` : c.license ? `Licență ${c.license} – declarată, neverificată` : 'Licență transport nedeclarată']);
+    items.push([c.licenseVerified, 'Licență verificată', c.licenseVerified ? `Licență transport ${c.license || ''} – document verificat` : c.license ? `${/^licen/i.test(c.license) ? '' : 'Licență '}${c.license} – declarată, neverificată` : 'Licență transport nedeclarată']);
     const cmrOk = c.cmrVerified && c.cmrInsurance && c.cmrInsurance.validUntil >= new Date().toISOString().slice(0, 10);
     items.push([cmrOk, 'CMR verificat', cmrOk ? `Asigurare CMR ${money(c.cmrInsurance.amount)}, valabilă până la ${c.cmrInsurance.validUntil.split('-').reverse().join('.')} – poliță verificată` : c.cmrInsurance ? `Asigurare CMR ${money(c.cmrInsurance.amount)} – declarată, neverificată` : 'Asigurare CMR nedeclarată']);
   }
@@ -65,11 +74,14 @@ export function VerifyBadges({ c, full }) {
     items.push([c.ibanVerified, 'IBAN verificat', c.ibanVerified ? 'Titularul contului IBAN verificat (extras/adeverință bancară)' : 'Titular IBAN neverificat']);
     items.push([c.representativeVerified, 'Reprezentant verificat', c.representativeVerified ? 'Identitatea reprezentantului legal verificată' : 'Reprezentant legal neverificat']);
   }
+  const Ico = (ok, cls) => (ok ? CircleCheck : cls ? Ban : Circle);
   return (
     <span className="vbadges">
-      {items.map(([ok, label, title, cls]) => (full || ok || cls) && (
-        <span key={label} className={`vbadge ${ok ? 'ok' : cls || 'na'}`} title={title}>{ok ? '✔' : cls ? '⛔' : '○'} {full ? title : label}</span>
-      ))}
+      {items.map(([ok, label, title, cls]) => {
+        if (!(full || ok || cls)) return null;
+        const I = Ico(ok, cls);
+        return <span key={label} className={`vbadge ${ok ? 'ok' : cls || 'na'}`} title={title}><I className="ico-sm" aria-hidden /> {full ? title : label}</span>;
+      })}
     </span>
   );
 }
@@ -86,3 +98,80 @@ export function StatusChip({ l }) {
   return <span className={`status-chip ${cls}`}>{label}</span>;
 }
 export const BID_STATUS = { activa: 'Activă', contraoferta: 'Contraofertă', acceptata: 'Acceptată', respinsa: 'Respinsă', retrasa: 'Retrasă' };
+
+/* ---------- identitate vizuală ---------- */
+export function Logo({ size = 30, className = 'logo-mark' }) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 32 32" role="img" aria-label="Bursa Transport">
+      <rect width="32" height="32" rx="7" fill="#1d5cff" />
+      <path d="M7 22h8M7 15.5h11.5M7 9.5h18" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M20.5 19.5l4.5 3.3-4.5 3.3" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </svg>
+  );
+}
+
+export function Flag({ code }) {
+  const src = FLAGS[code];
+  if (!src) return code ? <span className="badge" style={{ height: 16, padding: '0 4px' }}>{code}</span> : null;
+  return <img className="flag" src={src} alt={countryName(code)} title={countryName(code)} width="18" height="12" loading="lazy" />;
+}
+export function Place({ city, country, sub }) {
+  return (
+    <span className="place"><Flag code={country} /><b>{city || countryName(country) || 'nespecificat'}</b>{sub ? <small>{sub}</small> : country ? <small>{country}</small> : null}</span>
+  );
+}
+export function RouteText({ from, fromC, to, toC }) {
+  return (
+    <span className="route-txt"><Place city={from} country={fromC} /><ArrowRight className="ico-sm sep" aria-hidden /><Place city={to} country={toC} /></span>
+  );
+}
+
+export function DemoBadge({ title = 'Date demonstrative – nu sunt tranzacții reale' }) {
+  return <span className="badge demo" title={title}>Date demonstrative</span>;
+}
+
+export function EmptyState({ icon: I = Info, title, children, action }) {
+  return (
+    <div className="empty-state" role="status">
+      <div className="ico-wrap"><I className="ico" aria-hidden /></div>
+      {title && <b>{title}</b>}
+      {children && <p>{children}</p>}
+      {action}
+    </div>
+  );
+}
+
+export function Skeleton({ rows = 5, kind = 'row' }) {
+  return <div aria-busy="true" aria-label="Se încarcă">{Array.from({ length: rows }, (_, i) => <div key={i} className={`sk sk-${kind}`} />)}</div>;
+}
+
+/* ---------- toasts ---------- */
+const ToastCtx = createContext(() => {});
+export const useToast = () => useContext(ToastCtx);
+export function ToastProvider({ children }) {
+  const [list, setList] = useState([]);
+  const idRef = useRef(0);
+  const push = useCallback((text, type = 'info', ms = 4200) => {
+    const id = ++idRef.current;
+    setList((l) => [...l.slice(-3), { id, text, type }]);
+    setTimeout(() => setList((l) => l.filter((t) => t.id !== id)), ms);
+  }, []);
+  const api = useMemo(() => push, [push]);
+  const I = { ok: CheckCircle2, err: AlertTriangle, info: Info };
+  return (
+    <ToastCtx.Provider value={api}>
+      {children}
+      <div className="toasts" aria-live="polite" role="status">
+        {list.map((t) => {
+          const Ic = I[t.type] || Info;
+          return (
+            <div key={t.id} className={`toast ${t.type}`}>
+              <Ic className="ico" aria-hidden /><span className="grow">{t.text}</span>
+              <button className="fav-btn" aria-label="Închide notificarea" onClick={() => setList((l) => l.filter((x) => x.id !== t.id))}><X className="ico-sm" /></button>
+            </div>
+          );
+        })}
+      </div>
+    </ToastCtx.Provider>
+  );
+}

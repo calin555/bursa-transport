@@ -44,3 +44,17 @@ export function estimateKm(fromCity, toCity) {
   const km = 2 * R * Math.asin(Math.sqrt(h)) * ROAD_FACTOR;
   return Math.max(10, Math.round(km / 10) * 10);
 }
+
+// Centrul aproximativ al țării – folosit pe hartă doar când orașul nu e în dicționar (marcat „aproximativ”).
+const COUNTRY_CENTER = {
+  RO: [45.9, 24.9], HU: [47.2, 19.5], DE: [51.1, 10.4], AT: [47.6, 14.1], IT: [42.8, 12.6], FR: [46.6, 2.4],
+  ES: [40.2, -3.6], PL: [52.1, 19.4], CZ: [49.8, 15.5], SK: [48.7, 19.7], BG: [42.7, 25.5], GR: [39.1, 22.0],
+  NL: [52.2, 5.3], BE: [50.6, 4.6], TR: [39.0, 35.2], RS: [44.0, 20.9], HR: [45.1, 15.2], SI: [46.1, 14.8],
+  MD: [47.2, 28.5], UA: [49.0, 31.4], DK: [56.0, 9.5], SE: [62.0, 15.0], GB: [53.0, -1.5], CH: [46.8, 8.2], PT: [39.6, -8.0],
+};
+// { pos: [lat, lon], exact: bool } sau null
+export function coordsOf(city, country) {
+  if (C[city]) return { pos: C[city], exact: true };
+  if (COUNTRY_CENTER[country]) return { pos: COUNTRY_CENTER[country], exact: false };
+  return null;
+}

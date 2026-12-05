@@ -1,3 +1,4 @@
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import * as api from '../data/api';
 import ListingCard from './ListingCard';
@@ -22,7 +23,7 @@ export default function MyListings({ items, session, onOpen, onEdit, onDelete, g
       <section>
         <div className="page-head">
           <div><h1>Încărcările mele</h1><p className="muted">Rol: Expeditor · {companies[session.companyId]?.name} · {pending} oferte primite pe încărcările active</p></div>
-          <div className="head-btns"><button className="btn primary" onClick={() => go('add-load')}>＋ Încărcare nouă</button></div>
+          <div className="head-btns"><button className="btn primary" onClick={() => go('add-load')}><Plus className="ico-sm" aria-hidden /> Încărcare nouă</button></div>
         </div>
         {groups.map(([title, list]) => (
           <div key={title}>
@@ -31,8 +32,8 @@ export default function MyListings({ items, session, onOpen, onEdit, onDelete, g
               <div className="list">{list.map((l) => (
                 <ListingCard key={l.id} l={l} onOpen={onOpen} actions={<>
                   <button className="btn small primary" onClick={() => onOpen(l)}>{l.status === 'activ' && l.bidCount ? `Vezi ${l.bidCount} oferte` : 'Deschide'}</button>
-                  {l.status === 'activ' && !l.bidCount && <button className="btn small" onClick={() => onEdit(l)}>✏️ Editează</button>}
-                  {(l.status === 'activ' && !l.bidCount) && <button className="btn small danger" onClick={() => onDelete(l)}>🗑 Șterge</button>}
+                  {l.status === 'activ' && !l.bidCount && <button className="btn small" onClick={() => onEdit(l)}><Pencil className="ico-sm" aria-hidden /> Editează</button>}
+                  {(l.status === 'activ' && !l.bidCount) && <button className="btn small danger" onClick={() => onDelete(l)}><Trash2 className="ico-sm" aria-hidden /> Șterge</button>}
                 </>} />
               ))}</div>
             )}
@@ -64,7 +65,7 @@ export default function MyListings({ items, session, onOpen, onEdit, onDelete, g
     <section>
       <div className="page-head">
         <div><h1>Activitatea mea</h1><p className="muted">Rol: Transportator · {companies[session.companyId]?.name}</p></div>
-        <div className="head-btns"><button className="btn primary" onClick={() => go('loads')}>Caută încărcături</button><button className="btn" onClick={() => go('add-truck')}>＋ Camion liber</button></div>
+        <div className="head-btns"><button className="btn primary" onClick={() => go('loads')}>Caută încărcături</button><button className="btn" onClick={() => go('add-truck')}><Plus className="ico-sm" aria-hidden /> Camion liber</button></div>
       </div>
       <h2>Ofertele mele active ({activeBids.length})</h2>
       {activeBids.length === 0 ? <div className="card empty small">Nu ai oferte active. Licitează la o încărcare din listă.</div> : activeBids.map(bidRow)}
@@ -74,8 +75,8 @@ export default function MyListings({ items, session, onOpen, onEdit, onDelete, g
       {trucks.length === 0 ? <div className="card empty small">Nu ai camioane publicate.</div> : (
         <div className="list">{trucks.map((l) => (
           <ListingCard key={l.id} l={l} onOpen={onOpen} actions={<>
-            <button className="btn small" onClick={() => onEdit(l)}>✏️ Editează</button>
-            <button className="btn small danger" onClick={() => onDelete(l)}>🗑 Șterge</button>
+            <button className="btn small" onClick={() => onEdit(l)}><Pencil className="ico-sm" aria-hidden /> Editează</button>
+            <button className="btn small danger" onClick={() => onDelete(l)}><Trash2 className="ico-sm" aria-hidden /> Șterge</button>
           </>} />
         ))}</div>
       )}

@@ -1,3 +1,4 @@
+import { ExternalLink, MessageCircle, Phone, User, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { countryName, vehicleLabel } from '../data/constants';
 import { fmtDate, telHref, waHref, hasVal, orUnspec } from '../utils';
@@ -23,7 +24,7 @@ export default function DetailModal({ l, onClose, company, onCompany }) {
   return (
     <div className="overlay" onClick={onClose} role="presentation">
       <div className="modal" role="dialog" aria-modal="true" aria-label="Detalii anunț" onClick={(e) => e.stopPropagation()}>
-        <button className="close" onClick={onClose} aria-label="Închide">×</button>
+        <button className="icon-btn close" onClick={onClose} aria-label="Închide"><X className="ico" /></button>
         <div className="modal-head">
           <div className="kind-tag">{isLoad ? 'Încărcare' : 'Camion liber'}</div>
           <h2>
@@ -57,15 +58,15 @@ export default function DetailModal({ l, onClose, company, onCompany }) {
         </dl>
 
         <div className="contact">
-          <div className="contact-name">👤 {orUnspec(l.contactName)}{hasVal(l.phone) ? <span className="phone-text">{l.phone}</span> : null}</div>
+          <div className="contact-name"><User className="ico-sm" aria-hidden /> {orUnspec(l.contactName)}{hasVal(l.phone) ? <span className="phone-text">{l.phone}</span> : null}</div>
           <div className="contact-btns">
             {hasVal(l.phone) ? (
               <>
-                <a className="btn primary" href={telHref(l.phone)}>📞 Sună</a>
-                <a className="btn wa" href={waHref(l.phone, waText)} target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>
+                <a className="btn primary" href={telHref(l.phone)}><Phone className="ico-sm" aria-hidden /> Sună</a>
+                <a className="btn wa" href={waHref(l.phone, waText)} target="_blank" rel="noopener noreferrer"><MessageCircle className="ico-sm" aria-hidden /> WhatsApp</a>
               </>
             ) : l.sourceUrl ? (
-              <a className="btn primary fb-contact" href={l.sourceUrl} target="_blank" rel="noopener noreferrer">💬 Contact prin Facebook</a>
+              <a className="btn primary fb-contact" href={l.sourceUrl} target="_blank" rel="noopener noreferrer"><MessageCircle className="ico-sm" aria-hidden /> Contact prin Facebook</a>
             ) : (
               <span className="muted">Fără telefon — nespecificat</span>
             )}
@@ -84,7 +85,7 @@ export default function DetailModal({ l, onClose, company, onCompany }) {
         {l.source === 'facebook' && (
           <div className="fb-source">
             <div><strong>Sursă:</strong> {l.sourceGroup ? `grupul „${l.sourceGroup}”` : 'Facebook'}{l.sourceAuthor ? ` · ${l.sourceAuthor}` : ''}</div>
-            {l.sourceUrl && <a href={l.sourceUrl} target="_blank" rel="noopener noreferrer">Vezi postarea originală ↗</a>}
+            {l.sourceUrl && <a href={l.sourceUrl} target="_blank" rel="noopener noreferrer">Vezi postarea originală <ExternalLink className="ico-sm" aria-hidden /></a>}
             {(l.sourceText || l.notes) && <details><summary>Text original</summary><p>{l.sourceText || l.notes}</p></details>}
             <p className="hint">Anunț preluat din Facebook; detaliile au fost extrase automat – verifică-le în postarea originală.</p>
           </div>

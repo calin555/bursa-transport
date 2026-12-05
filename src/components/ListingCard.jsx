@@ -3,16 +3,17 @@ import { countryName, vehicleLabel } from '../data/constants';
 import { perKm } from '../data/market';
 import { fmtDate, fmtShort, hasVal, orUnspec } from '../utils';
 import { isExpired } from '../validation';
-import { Countdown, StatusChip, money } from './ui';
+import { ArrowRight, Building2, CalendarDays, Package, Truck, Weight, Zap } from 'lucide-react';
+import { Countdown, Flag, StatusChip, money } from './ui';
 
 export function Badges({ l }) {
   const contactOnly = l.kind === 'load' && (l.bidMode === 'contact' || l.source === 'facebook');
   return (
     <>
-      {l.demo && <span className="badge demo" title="Date demo – anunț fictiv">DEMO</span>}
+      {l.demo && <span className="badge demo" title="Anunț demonstrativ, cu date fictive">Date demonstrative</span>}
       {l.source === 'facebook' && <span className="badge fb">Preluat din Facebook</span>}
       {contactOnly && <span className="badge contact" title="Fără licitație: contactezi direct expeditorul">Doar contact</span>}
-      {l.kind === 'load' && String(l.bidMode).includes('fix') && l.status === 'activ' && <span className="badge book">⚡ Rezervă acum</span>}
+      {l.kind === 'load' && String(l.bidMode).includes('fix') && l.status === 'activ' && <span className="badge book"><Zap className="ico-sm" aria-hidden /> Rezervă acum</span>}
       {!l.demo && l.source !== 'facebook' && !l.readOnly && l.ownerId && l.ownerId === getCurrentUserId() && <span className="badge mine">Al meu</span>}
       {l.status === 'activ' && isExpired(l) && <span className="badge expired">Expirat</span>}
     </>
@@ -40,7 +41,7 @@ function LoadPrice({ l }) {
       {isAuction && (l.bestBid
         ? <><div className="price">{money(l.bestBid)}</div><div className="sub">cea mai bună · {l.bidCount} {l.bidCount === 1 ? 'ofertă' : 'oferte'}</div></>
         : <><div className="price nego">Fără oferte</div><div className="sub">fii primul</div></>)}
-      {l.bookNowPrice && String(l.bidMode).includes('fix') ? <div className="booknow">⚡ {money(l.bookNowPrice)}{km ? ` · ${perKm(l.bookNowPrice, km).toFixed(2)} €/km` : ''}</div> : null}
+      {l.bookNowPrice && String(l.bidMode).includes('fix') ? <div className="booknow"><Zap className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> {money(l.bookNowPrice)}{km ? ` · ${perKm(l.bookNowPrice, km).toFixed(2)} €/km` : ''}</div> : null}
       {isAuction && l.bidDeadline && <Countdown iso={l.bidDeadline} compact />}
     </div>
   );
@@ -53,17 +54,17 @@ export default function ListingCard({ l, onOpen, actions, company }) {
     <article className="listing" onClick={() => onOpen?.(l)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen?.(l)}>
       <div className="listing-main">
         <div className="route">
-          <span className="city">{r.from}<small>{r.fromC}</small></span>
-          <span className="arrow" aria-hidden>→</span>
-          <span className="city">{r.to}<small>{r.toC}</small></span>
+          <span className="city"><Flag code={r.fromC} />{r.from}<small>{r.fromC}</small></span>
+          <ArrowRight className="ico-sm arrow" aria-label="către" />
+          <span className="city"><Flag code={r.toC} />{r.to}<small>{r.toC}</small></span>
           {isLoad && l.distanceKm ? <span className="km">{l.distanceKm} km</span> : null}
         </div>
         <div className="meta">
-          <span>📅 {isLoad ? (hasVal(l.loadDate) ? `${fmtShort(l.loadDate)}${l.unloadDate ? ' → ' + fmtShort(l.unloadDate) : ''}` : 'nespecificat') : (hasVal(l.availDate) ? `din ${fmtDate(l.availDate)}` : 'nespecificat')}</span>
-          <span>🚚 {vehicleLabel(l.vehicleType)}</span>
-          <span>⚖️ {hasVal(isLoad ? l.weight : l.capacity) ? `${isLoad ? l.weight : l.capacity} t` : 'nespecificat'}</span>
-          {l.pallets ? <span>📦 {l.pallets} paleți</span> : null}
-          {company && <span>🏢 {company.name}</span>}
+          <span><CalendarDays className="ico-sm" aria-hidden />{isLoad ? (hasVal(l.loadDate) ? `${fmtShort(l.loadDate)}${l.unloadDate ? ' → ' + fmtShort(l.unloadDate) : ''}` : 'nespecificat') : (hasVal(l.availDate) ? `din ${fmtDate(l.availDate)}` : 'nespecificat')}</span>
+          <span><Truck className="ico-sm" aria-hidden />{vehicleLabel(l.vehicleType)}</span>
+          <span><Weight className="ico-sm" aria-hidden />{hasVal(isLoad ? l.weight : l.capacity) ? `${isLoad ? l.weight : l.capacity} t` : 'nespecificat'}</span>
+          {l.pallets ? <span><Package className="ico-sm" aria-hidden />{l.pallets} paleți</span> : null}
+          {company && <span><Building2 className="ico-sm" aria-hidden />{company.name}</span>}
         </div>
         <div className="badges">{isLoad && <StatusChip l={l} />}<Badges l={l} />{l.myBid && <span className="badge mybid">Oferta ta: {money(l.myBid.status === 'contraoferta' ? l.myBid.counterPrice : l.myBid.price)}{l.myBid.status === 'contraoferta' ? ' (contraofertă)' : ''}</span>}</div>
       </div>

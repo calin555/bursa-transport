@@ -1,3 +1,4 @@
+import { TrendingUp } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import ListingFields from './ListingFields';
 import { emptyFor, validate, normalizeFields } from '../validation';
@@ -52,7 +53,7 @@ export default function ListingForm({ kind, initial, onSave, onCancel }) {
 
   const insightBox = ins ? (
     <div className="alert info-alert insight-inline">
-      <span>📈 Media pieței pe rută: <b>{ins.avgPerKm.toFixed(2)} €/km</b> → aprox. <b>{money(ins.suggested)}</b> ({ins.basis}).</span>
+      <span><TrendingUp className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> Media pieței pe rută: <b>{ins.avgPerKm.toFixed(2)} €/km</b> → aprox. <b>{money(ins.suggested)}</b> ({ins.basis}; include date demonstrative).</span>
       {String(values.bidMode).includes('fix') && <button type="button" className="btn small" onClick={() => setValues((v) => ({ ...v, bookNowPrice: String(ins.suggested) }))}>Folosește ca preț „Rezervă acum”</button>}
     </div>
   ) : null;
