@@ -24,7 +24,7 @@ export default function CompanyProfile({ id, items, go, onOpen }) {
       <div className="card profile-head">
         <div className="avatar">{c.name.split(' ').slice(0, 2).map((w) => w[0]).join('')}</div>
         <div>
-          <div className="kind-tag">{isCarrier ? 'Transportator' : 'Expeditor'}{c.me ? ' · contul tău (demo)' : ''}</div>
+          <div className="kind-tag">{isCarrier ? 'Transportator' : 'Expeditor'}{c.me ? ' · firma ta' : ''}{c.demo ? ' · DEMO' : ''}</div>
           <h1>{c.name}</h1>
           <p className="muted">📍 {c.city} · membru din {c.memberSince.split('-').reverse().join('.')} · CUI {c.cui}</p>
           <Stars value={c.ratingAvg} count={c.ratingCount} />

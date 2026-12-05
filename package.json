@@ -10,6 +10,7 @@
     "import:fb": "node scripts/import-facebook.mjs --commit --push"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

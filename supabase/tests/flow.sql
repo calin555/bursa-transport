@@ -12,7 +12,7 @@ set role authenticated;
 select as_user('11111111-1111-1111-1111-111111111111');
 select name from register_company('Expeditor SRL','shipper','RO1','Cluj','+40700','Ion');
 insert into loads(shipper_company_id, created_by, from_city, from_country, to_city, to_country, vehicle_type, weight_t, distance_km, bid_mode, bid_deadline, book_now_eur)
- values (my_company_id(), auth.uid(), 'Cluj-Napoca','RO','Munchen','DE','prelata',20,1100,'licitatie_fix', now() + interval '1 day', 1400) ;
+ values (private.my_company_id(), auth.uid(), 'Cluj-Napoca','RO','Munchen','DE','prelata',20,1100,'licitatie_fix', now() + interval '1 day', 1400) ;
 select as_user('22222222-2222-2222-2222-222222222222');
 select name from register_company('Trans A SRL','carrier','RO2','Sibiu','+40711','Ana');
 select price_eur, status from place_bid((select id from loads limit 1), 1300, 'ok');
@@ -58,10 +58,18 @@ select name, rating_avg, rating_count, completed from companies_public order by 
 select * from lane_rates;
 select array_agg(status order by at) as events from load_status_events;
 -- verificarea nu poate fi setată de utilizator
-do $$ begin update companies set cui_verified = true where id = my_company_id(); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok verification protected'; end $$;
+do $$ begin update companies set cui_verified = true where id = private.my_company_id(); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok verification protected'; end $$;
 -- nu se poate muta în altă firmă
 do $$ begin update profiles set company_id = (select id from companies where name='Expeditor SRL'); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok company switch protected'; end $$;
 reset role;
 set role anon;
 select count(*) as anon_sees_loads from loads;
 do $$ begin perform count(*) from bids; raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok anon cannot read bids'; end $$;
+-- contacte: anonimul nu vede telefonul; părțile îl văd
+reset role; set role authenticated;
+select as_user('33333333-3333-3333-3333-333333333333');
+do $$ begin perform phone from loads; raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok phone column hidden'; end $$;
+select count(*) as outsider_contact_rows from load_contact((select id from loads limit 1));
+select as_user('22222222-2222-2222-2222-222222222222');
+select count(*) as party_deal_contacts from my_deal_contacts();
+select bid_count, best_bid_eur from loads;

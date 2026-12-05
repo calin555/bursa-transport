@@ -27,7 +27,13 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
     setBids(b); setMsgs(m); setCompanies(Object.fromEntries(cs.map((c) => [c.id, c]))); setMyRating(r);
     setIns(x.distanceKm ? await api.laneInsights({ fromCity: x.fromCity, toCity: x.toCity, fromCountry: x.fromCountry, toCountry: x.toCountry, vehicleType: x.vehicleType, distanceKm: x.distanceKm }) : null);
   }, [id]);
-  useEffect(() => { reload(); }, [reload, session.role]);
+  useEffect(() => { reload(); }, [reload, session.role, session.companyId]);
+  // în modul live, ofertele altor firme apar fără reîncărcarea paginii
+  useEffect(() => {
+    if (!session.live) return undefined;
+    const t = setInterval(() => { if (document.visibilityState === 'visible') reload(); }, 15000);
+    return () => clearInterval(t);
+  }, [reload, session.live]);
 
   const act = async (fn, okMsg) => {
     try { await fn(); say(okMsg); await reload(); onChanged(); }
@@ -121,10 +127,11 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                   </div>
                 ))}
               </div>
-              <form className="msg-form" onSubmit={(e) => { e.preventDefault(); const t = e.target.elements.msg.value; act(() => api.sendMessage(l.id, t), 'Mesaj trimis'); e.target.reset(); }}>
+              {!session.companyId && session.live && <p className="hint">Întrebările sunt vizibile firmelor înregistrate. <button className="link" onClick={() => go('account')}>Intră în cont</button></p>}
+              {(session.companyId || !session.live) && <form className="msg-form" onSubmit={(e) => { e.preventDefault(); const t = e.target.elements.msg.value; act(() => api.sendMessage(l.id, t), 'Mesaj trimis'); e.target.reset(); }}>
                 <input name="msg" placeholder={`Scrie ca ${companies[session.companyId]?.name}…`} />
                 <button className="btn">Trimite</button>
-              </form>
+              </form>}
               <p className="hint">Nu publica telefonul înainte de atribuire; datele de contact se deschid automat după rezervare.</p>
             </div>
           )}
@@ -160,8 +167,8 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                 <div className="card auction">
                   {isAuction && <div className="auction-top"><span>Termen licitație</span><Countdown iso={l.bidDeadline} /><small className="muted">{fmtDateTime(l.bidDeadline)}</small></div>}
                   <div className="auction-stats">
-                    {isAuction && <div><b>{bids.filter((b) => b.status !== 'retrasa').length}</b><span>oferte</span></div>}
-                    {isAuction && <div><b>{(() => { const a = bids.filter((b) => ['activa', 'contraoferta'].includes(b.status)); return a.length ? money(Math.min(...a.map((b) => b.price))) : '—'; })()}</b><span>cea mai bună</span></div>}
+                    {isAuction && <div><b>{bids.length ? bids.filter((b) => b.status !== 'retrasa').length : (l.bidCount || 0)}</b><span>oferte</span></div>}
+                    {isAuction && <div><b>{(() => { const a = bids.filter((b) => ['activa', 'contraoferta'].includes(b.status)); return a.length ? money(Math.min(...a.map((b) => b.price))) : l.bestBid ? money(l.bestBid) : '—'; })()}</b><span>cea mai bună</span></div>}
                     {l.bookNowPrice && String(l.bidMode).includes('fix') && <div><b>{money(l.bookNowPrice)}</b><span>Rezervă acum</span></div>}
                   </div>
 
@@ -185,7 +192,13 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                         : isAuction && <p className="muted">Licitația s-a încheiat; expeditorul alege o ofertă.{myBid ? ` Oferta ta: ${money(myBid.price)}.` : ''}</p>}
                     </>
                   )}
-                  {session.role === 'shipper' && !isOwner && <p className="hint">Ești în rolul „Expeditor”. Comută pe „Transportator” (sus) ca să licitezi sau să rezervi.</p>}
+                  {session.role === 'shipper' && !isOwner && <p className="hint">{session.canSwitch ? 'Ești în rolul „Expeditor”. Comută pe „Transportator” (sus) ca să licitezi sau să rezervi.' : 'Firma ta este înregistrată ca expeditor: doar transportatorii pot licita sau rezerva.'}</p>}
+                  {session.live && !session.role && (
+                    <div className="guest-cta">
+                      <p className="hint">{session.loggedIn ? 'Înregistrează-ți firma ca transportator ca să licitezi sau să rezervi.' : 'Intră în cont (gratuit) ca să licitezi sau să rezervi această încărcare.'}</p>
+                      <button className="btn primary wide" onClick={() => go('account')}>{session.loggedIn ? 'Înregistrează firma' : 'Intră în cont ca să licitezi'}</button>
+                    </div>
+                  )}
                   {isOwner && (
                     <div className="owner-tools">
                       <p className="hint">Ești expeditorul acestei încărcări: alege o ofertă, fă o contraofertă sau așteaptă o rezervare la preț fix.{isAuction && !open ? ' Licitația s-a încheiat – poți accepta în continuare una dintre oferte.' : ''}</p>
