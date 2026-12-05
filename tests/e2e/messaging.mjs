@@ -4,6 +4,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { chromium } from 'playwright-core';
+import { adminApprove, setFirstPassword, wizardSignUp } from './lib/onboard.mjs';
 
 const BASE = process.env.E2E_URL || 'https://calin555.github.io/bursa-transport/dev/';
 const SHOTS = process.env.SHOTS || '';
@@ -26,19 +27,11 @@ async function newPage(opts = {}) {
 const go = async (p, hash) => { await p.goto(BASE + hash, { waitUntil: 'networkidle' }); await p.waitForTimeout(400); };
 const email = (who) => `bt-smoke-${who}-${tag}@example.com`;
 async function signUp(p, who, type, company) {
-  await go(p, '#/cont');
-  await p.getByRole('tab', { name: 'Cont nou' }).click();
-  await p.fill('input[name=email]', email(who));
-  await p.fill('input[name=password]', pw);
-  await p.getByRole('button', { name: 'Creează cont' }).click();
-  await p.getByRole('heading', { name: 'Înregistrează firma' }).waitFor({ timeout: 20000 });
-  await p.locator(`input[name=type][value=${type}]`).check();
-  await p.fill('input[name=company]', company);
-  await p.fill('input[name=city]', 'Oradea');
-  await p.fill('input[name=phone]', '+40 700 555 ' + String(100 + Math.floor(Math.random() * 800)));
-  await p.fill('input[name=contact]', 'Smoke ' + who);
-  await p.locator('form button.btn.primary', { hasText: 'Înregistrează firma' }).click();
-  await p.getByText(/Firma a fost înregistrată/).waitFor({ timeout: 20000 });
+  // noul flux: cont în 60 s (CUI primul) → prima parolă setată din Cont → aprobare comercială de către adminul de test
+  await wizardSignUp(p, BASE, { email: email(who), type, company, person: 'Smoke ' + who });
+  await setFirstPassword(p, BASE, pw);
+  await adminApprove(company);
+  await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(500);
 }
 const shot = async (p, name, full = false) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: full }); };
 const mobile = { viewport: { width: 390, height: 844 }, colorScheme: 'light', isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
