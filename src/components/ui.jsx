@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { serverNow } from '../data/clock';
 
 export const money = (n) => (n == null || n === '' ? '—' : `${Number(n).toLocaleString('ro-RO')} €`);
 export const fmtDateTime = (iso) => {
@@ -14,12 +15,13 @@ export const timeAgo = (iso) => {
   return `acum ${Math.floor(s / 86400)} zile`;
 };
 
+// ora SERVERULUI (offset calculat din rpc server_now), nu ceasul dispozitivului
 export function useNow(ms = 1000) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t); }, [ms]);
+  const [now, setNow] = useState(serverNow());
+  useEffect(() => { const t = setInterval(() => setNow(serverNow()), ms); return () => clearInterval(t); }, [ms]);
   return now;
 }
-export function remaining(iso, now = Date.now()) {
+export function remaining(iso, now = serverNow()) {
   const ms = Date.parse(iso) - now;
   if (!(ms > 0)) return null;
   const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
@@ -46,26 +48,34 @@ export function Stars({ value, count, small }) {
   );
 }
 
+// Insigna „verificat” apare DOAR când serverul are o verificare reală reușită (ANAF / VIES automat sau document
+// aprobat de admin). Datele doar declarate de firmă sunt marcate explicit „declarat, neverificat”.
 export function VerifyBadges({ c, full }) {
   if (!c) return null;
   const items = [];
-  items.push([c.cuiVerified, 'CUI verificat', `CUI ${c.cui}${c.cuiVerified ? ' – verificat la ANAF (demo)' : ' – neverificat'}`]);
-  if (c.type === 'carrier') {
-    items.push([c.licenseVerified, 'Licență transport', c.license ? `${c.license}${c.licenseVerified ? ' – verificată' : ' – neverificată'}` : 'Fără licență încărcată']);
-    const cmrOk = c.cmrInsurance && c.cmrInsurance.validUntil >= new Date().toISOString().slice(0, 10);
-    items.push([cmrOk, 'Asigurare CMR', c.cmrInsurance ? `Asigurare CMR ${money(c.cmrInsurance.amount)}, valabilă până la ${c.cmrInsurance.validUntil.split('-').reverse().join('.')}` : 'Fără asigurare CMR încărcată']);
+  if (c.blocked) items.push([false, 'Firmă blocată', 'Firmă blocată temporar de administrator', 'blocked']);
+  items.push([c.cuiVerified, 'CUI verificat ANAF', c.cuiVerified ? `CUI ${c.cui} – activ la ANAF${c.officialName ? ` (${c.officialName})` : ''}` : c.cui ? `CUI ${c.cui} – declarat, neverificat` : 'CUI nedeclarat']);
+  if (c.viesVerified || full) items.push([c.viesVerified, 'TVA UE (VIES)', c.viesVerified ? 'Cod TVA valid în VIES' : 'Cod TVA intracomunitar neverificat în VIES']);
+  if (c.type !== 'shipper') {
+    items.push([c.licenseVerified, 'Licență verificată', c.licenseVerified ? `Licență transport ${c.license || ''} – document verificat` : c.license ? `Licență ${c.license} – declarată, neverificată` : 'Licență transport nedeclarată']);
+    const cmrOk = c.cmrVerified && c.cmrInsurance && c.cmrInsurance.validUntil >= new Date().toISOString().slice(0, 10);
+    items.push([cmrOk, 'CMR verificat', cmrOk ? `Asigurare CMR ${money(c.cmrInsurance.amount)}, valabilă până la ${c.cmrInsurance.validUntil.split('-').reverse().join('.')} – poliță verificată` : c.cmrInsurance ? `Asigurare CMR ${money(c.cmrInsurance.amount)} – declarată, neverificată` : 'Asigurare CMR nedeclarată']);
+  }
+  if (full) {
+    items.push([c.ibanVerified, 'IBAN verificat', c.ibanVerified ? 'Titularul contului IBAN verificat (extras/adeverință bancară)' : 'Titular IBAN neverificat']);
+    items.push([c.representativeVerified, 'Reprezentant verificat', c.representativeVerified ? 'Identitatea reprezentantului legal verificată' : 'Reprezentant legal neverificat']);
   }
   return (
     <span className="vbadges">
-      {items.map(([ok, label, title]) => (full || ok) && (
-        <span key={label} className={`vbadge ${ok ? 'ok' : 'no'}`} title={title}>{ok ? '✔' : '✖'} {full ? title : label}</span>
+      {items.map(([ok, label, title, cls]) => (full || ok || cls) && (
+        <span key={label} className={`vbadge ${ok ? 'ok' : cls || 'na'}`} title={title}>{ok ? '✔' : cls ? '⛔' : '○'} {full ? title : label}</span>
       ))}
     </span>
   );
 }
 
 export const STATUS_LABEL = { activ: 'Publicat', atribuit: 'Atribuit', in_tranzit: 'În tranzit', livrat: 'Livrat', anulat: 'Anulat' };
-export function loadStatusLabel(l, now = Date.now()) {
+export function loadStatusLabel(l, now = serverNow()) {
   if (l.status !== 'activ') return STATUS_LABEL[l.status] || l.status;
   if (String(l.bidMode).includes('licitatie')) return l.bidDeadline && Date.parse(l.bidDeadline) > now ? 'Licitație deschisă' : 'Licitație închisă';
   return 'Publicat';

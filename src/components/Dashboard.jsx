@@ -3,7 +3,7 @@ import { biddingOpen, canBookNow } from '../data/api';
 import { isExpired } from '../validation';
 import ListingCard from './ListingCard';
 
-export default function Dashboard({ items, session, go, onOpen, onReset, companies }) {
+export default function Dashboard({ items, session, go, onOpen, companies }) {
   const available = items.filter((l) => !isExpired(l) && (l.kind !== 'load' || l.status === 'activ'));
   const loads = available.filter((l) => l.kind === 'load');
   const trucks = available.filter((l) => l.kind === 'truck');
@@ -25,7 +25,9 @@ export default function Dashboard({ items, session, go, onOpen, onReset, compani
         <h1>Bursa de transport cu licitație</h1>
         <p>Expeditorii publică încărcări, transportatorii verificați licitează sau rezervă instant la preț fix. Plus anunțurile din grupurile de Facebook, într-un singur loc.</p>
         <div className="hero-actions">
-          {session.role === 'shipper'
+          {session.live && !session.role
+            ? <><button className="btn primary" onClick={() => go('loads')}>Vezi încărcările</button><button className="btn" onClick={() => go('account')}>{session.loggedIn ? 'Înregistrează firma' : 'Intră în cont / Cont nou'}</button></>
+            : session.role === 'shipper'
             ? <><button className="btn primary" onClick={() => go('add-load')}>＋ Publică o încărcare</button><button className="btn" onClick={() => go('mine')}>Ofertele primite</button></>
             : <><button className="btn primary" onClick={() => go('loads')}>Licitează la încărcări</button><button className="btn" onClick={() => go('add-truck')}>＋ Camion liber</button></>}
           <button className="btn" onClick={() => go('import')}>📥 Import din Facebook</button>
@@ -40,8 +42,11 @@ export default function Dashboard({ items, session, go, onOpen, onReset, compani
       </div>
 
       <div className="alert info-alert">
-        <span><strong>Mod demo.</strong> Comută sus între <b>Expeditor</b> și <b>Transportator</b> ca să încerci ambele roluri. Firmele și ofertele marcate <span className="badge demo">DEMO</span> sunt fictive; datele se salvează doar în acest browser.</span>
-        <button className="btn small" onClick={onReset}>Resetează datele demo</button>
+        {!session.loggedIn
+          ? <span><strong>Platformă live.</strong> Poți vedea încărcările fără cont. Ca să licitezi sau să publici, <button className="link" onClick={() => go('account')}>intră în cont și înregistrează-ți firma</button>. Anunțurile marcate <span className="badge demo">DEMO</span> sunt exemple fictive.</span>
+          : session.needsCompany
+            ? <span><strong>Mai ai un pas:</strong> <button className="link" onClick={() => go('account')}>înregistrează-ți firma</button> ca Expeditor sau Transportator.</span>
+            : <span>Ești conectat ca <b>{session.company?.name}</b> ({session.role === 'carrier' ? 'Transportator' : 'Expeditor'}). Anunțurile marcate <span className="badge demo">DEMO</span> sunt exemple fictive.</span>}
       </div>
 
       <div className="stats">

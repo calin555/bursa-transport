@@ -1,3 +1,4 @@
+import { getCurrentUserId } from '../data/api';
 import { countryName, vehicleLabel } from '../data/constants';
 import { perKm } from '../data/market';
 import { fmtDate, fmtShort, hasVal, orUnspec } from '../utils';
@@ -12,7 +13,7 @@ export function Badges({ l }) {
       {l.source === 'facebook' && <span className="badge fb">Preluat din Facebook</span>}
       {contactOnly && <span className="badge contact" title="Fără licitație: contactezi direct expeditorul">Doar contact</span>}
       {l.kind === 'load' && String(l.bidMode).includes('fix') && l.status === 'activ' && <span className="badge book">⚡ Rezervă acum</span>}
-      {l.ownerId !== 'demo' && l.source !== 'facebook' && !l.readOnly && !l.demo && <span className="badge mine">Al meu</span>}
+      {!l.demo && l.source !== 'facebook' && !l.readOnly && l.ownerId && l.ownerId === getCurrentUserId() && <span className="badge mine">Al meu</span>}
       {l.status === 'activ' && isExpired(l) && <span className="badge expired">Expirat</span>}
     </>
   );

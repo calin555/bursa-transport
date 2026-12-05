@@ -7,14 +7,23 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "import:fb": "node scripts/import-facebook.mjs --commit --push"
+    "import:fb": "node scripts/import-facebook.mjs --commit --push",
+    "test": "vitest run",
+    "test:sql": "bash supabase/tests/run-local.sh",
+    "test:load": "AFTER=\"node ../tests/load/concurrency-local.mjs\" bash supabase/tests/run-local.sh",
+    "test:live": "node tests/live/integration.mjs",
+    "test:e2e": "node tests/e2e/smoke.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^5.4.11"
+    "pg": "^8.23.1",
+    "playwright-core": "^1.65.2",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.9"
   }
 }

@@ -8,6 +8,10 @@
 
 create extension if not exists pgcrypto;
 
+-- funcții ajutătoare interne: schema `private` nu e expusă prin API
+create schema if not exists private;
+grant usage on schema private to authenticated;
+
 -- ---------- tipuri ----------
 do $$ begin
   create type company_type as enum ('shipper', 'carrier', 'both');
@@ -42,6 +46,11 @@ create table if not exists companies (
   phone                     text,
   contact_name              text,
   days_to_pay_avg           int,                         -- calculat periodic din bookings
+  on_time_pct               int,
+  credit_score              int,
+  completed_count           int not null default 0,      -- curse livrate (actualizat de set_load_status)
+  member_since              date not null default current_date,
+  is_demo                   boolean not null default false,
   created_at                timestamptz not null default now()
 );
 
@@ -54,29 +63,29 @@ create table if not exists profiles (
 );
 
 -- firma utilizatorului logat (folosită în RLS și RPC)
-create or replace function my_company_id() returns uuid
-language sql stable security definer set search_path = public as $$
+create or replace function private.my_company_id() returns uuid
+language sql stable security definer set search_path = public, private as $$
   select company_id from profiles where id = auth.uid()
 $$;
-create or replace function my_company_type() returns company_type
-language sql stable security definer set search_path = public as $$
+create or replace function private.my_company_type() returns company_type
+language sql stable security definer set search_path = public, private as $$
   select c.type from profiles p join companies c on c.id = p.company_id where p.id = auth.uid()
 $$;
 
 -- profil creat automat la înregistrare (Supabase Auth)
-create or replace function handle_new_user() returns trigger
-language plpgsql security definer set search_path = public as $$
+create or replace function private.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public, private as $$
 begin
   insert into profiles(id, full_name) values (new.id, coalesce(new.raw_user_meta_data->>'full_name', new.email))
   on conflict (id) do nothing;
   return new;
 end $$;
 drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created after insert on auth.users for each row execute function handle_new_user();
+create trigger on_auth_user_created after insert on auth.users for each row execute function private.handle_new_user();
 
 -- creează firma utilizatorului (o singură dată) și îl leagă de ea; verificările rămân false până la validare
 create or replace function register_company(p_name text, p_type company_type, p_cui text, p_city text, p_phone text, p_contact text)
-returns companies language plpgsql security definer set search_path = public as $$
+returns companies language plpgsql security definer set search_path = public, private as $$
 declare c companies;
 begin
   if auth.uid() is null then raise exception 'Trebuie să fii autentificat'; end if;
@@ -121,6 +130,9 @@ create table if not exists loads (
   source_author       text,
   source_text         text,
   source_posted_at    timestamptz,
+  bid_count           int not null default 0,                   -- denormalizat (trigger pe bids)
+  best_bid_eur        numeric(12,2),
+  is_demo             boolean not null default false,
   created_at          timestamptz not null default now(),
   updated_at          timestamptz not null default now(),
   constraint auction_needs_deadline check (bid_mode not in ('licitatie','licitatie_fix') or bid_deadline is not null),
@@ -130,6 +142,9 @@ create table if not exists loads (
 );
 create index if not exists loads_status_idx on loads(status, bid_deadline);
 create index if not exists loads_lane_idx on loads(from_country, to_country, vehicle_type);
+create index if not exists loads_shipper_idx on loads(shipper_company_id);
+create index if not exists loads_carrier_idx on loads(carrier_company_id);
+create index if not exists loads_created_by_idx on loads(created_by);
 
 create table if not exists trucks (
   id                  uuid primary key default gen_random_uuid(),
@@ -153,8 +168,11 @@ create table if not exists trucks (
   source_author       text,
   source_text         text,
   source_posted_at    timestamptz,
+  is_demo             boolean not null default false,
   created_at          timestamptz not null default now()
 );
+create index if not exists trucks_carrier_idx on trucks(carrier_company_id);
+create index if not exists trucks_created_by_idx on trucks(created_by);
 
 -- ---------- oferte, rezervări, status, evaluări, mesaje ----------
 create table if not exists bids (
@@ -173,6 +191,8 @@ create table if not exists bids (
 -- o singură ofertă activă per transportator per încărcare
 create unique index if not exists bids_one_active on bids(load_id, carrier_company_id) where status in ('activa','contraoferta');
 create index if not exists bids_load_idx on bids(load_id);
+create index if not exists bids_carrier_idx on bids(carrier_company_id);
+create index if not exists bids_created_by_idx on bids(created_by);
 
 create table if not exists bookings (
   id                  uuid primary key default gen_random_uuid(),
@@ -187,6 +207,9 @@ create table if not exists bookings (
   delivered_at        timestamptz,
   paid_at             timestamptz
 );
+create index if not exists bookings_bid_idx on bookings(bid_id);
+create index if not exists bookings_shipper_idx on bookings(shipper_company_id);
+create index if not exists bookings_carrier_idx on bookings(carrier_company_id);
 
 create table if not exists load_status_events (
   id             bigint generated always as identity primary key,
@@ -195,10 +218,12 @@ create table if not exists load_status_events (
   by_company_id  uuid references companies(id),
   at             timestamptz not null default now()
 );
+create index if not exists status_events_load_idx on load_status_events(load_id);
+create index if not exists status_events_by_idx on load_status_events(by_company_id);
 
 create table if not exists ratings (
   id             uuid primary key default gen_random_uuid(),
-  booking_id     uuid not null references bookings(id) on delete cascade,
+  booking_id     uuid references bookings(id) on delete cascade,   -- null doar la recenziile demo
   company_id     uuid not null references companies(id),   -- firma evaluată
   by_company_id  uuid not null references companies(id),   -- firma care evaluează
   stars          int not null check (stars between 1 and 5),
@@ -206,6 +231,8 @@ create table if not exists ratings (
   created_at     timestamptz not null default now(),
   unique (booking_id, by_company_id)
 );
+create index if not exists ratings_company_idx on ratings(company_id);
+create index if not exists ratings_by_idx on ratings(by_company_id);
 
 create table if not exists messages (
   id          uuid primary key default gen_random_uuid(),
@@ -215,38 +242,69 @@ create table if not exists messages (
   body        text not null check (char_length(body) between 1 and 1000),
   created_at  timestamptz not null default now()
 );
+create index if not exists messages_load_idx on messages(load_id);
+create index if not exists messages_company_idx on messages(company_id);
+create index if not exists messages_author_idx on messages(author_id);
+create index if not exists profiles_company_idx on profiles(company_id);
+
+-- nr. de oferte și cea mai bună ofertă, denormalizate pe încărcare (citibile public fără acces la bids)
+create or replace function private._refresh_bid_stats() returns trigger
+language plpgsql security definer set search_path = public, private as $$
+declare lid uuid := coalesce(new.load_id, old.load_id);
+begin
+  update loads set
+    bid_count = (select count(*) from bids b where b.load_id = lid and b.status <> 'retrasa'),
+    best_bid_eur = (select min(b.price_eur) from bids b where b.load_id = lid and b.status in ('activa','contraoferta'))
+  where id = lid;
+  return null;
+end $$;
+drop trigger if exists bids_stats on bids;
+create trigger bids_stats after insert or update or delete on bids for each row execute function private._refresh_bid_stats();
 
 -- ---------- view-uri ----------
--- Rulează cu drepturile proprietarului: expun doar agregate (rating, nr. curse, nr. oferte, tarife medii),
--- nu rândurile din bookings/bids, care rămân protejate de RLS.
-create or replace view companies_public as
+-- security_invoker: respectă RLS și drepturile pe coloane ale celui care citește.
+drop view if exists loads_with_bid_stats;
+drop view if exists companies_public;
+create view companies_public with (security_invoker = true) as
 select c.id, c.name, c.type, c.city, c.country, c.cui, c.cui_verified, c.transport_license, c.license_verified,
-       c.cmr_insurance_eur, c.cmr_insurance_valid_until, c.fleet_size, c.days_to_pay_avg, c.created_at,
-       round(avg(r.stars)::numeric, 1) as rating_avg, count(r.id) as rating_count,
-       (select count(*) from bookings b where (b.carrier_company_id = c.id or b.shipper_company_id = c.id) and b.delivered_at is not null) as completed
-from companies c left join ratings r on r.company_id = c.id
-group by c.id;
+       c.cmr_insurance_eur, c.cmr_insurance_valid_until, c.fleet_size, c.days_to_pay_avg, c.on_time_pct, c.credit_score,
+       c.completed_count as completed, c.member_since, c.is_demo, c.created_at,
+       (select round(avg(r.stars)::numeric, 1) from ratings r where r.company_id = c.id) as rating_avg,
+       (select count(*) from ratings r where r.company_id = c.id) as rating_count
+from companies c;
 
-create or replace view loads_with_bid_stats as
-select l.*,
-       (select count(*) from bids b where b.load_id = l.id and b.status <> 'retrasa') as bid_count,
-       (select min(b.price_eur) from bids b where b.load_id = l.id and b.status in ('activa','contraoferta')) as best_bid_eur
-from loads l;
-
--- tarif mediu pe rută (ultimele 30 de zile, din curse rezervate)
-create or replace view lane_rates as
+-- tarif mediu pe rută (ultimele 30 de zile, din încărcări atribuite)
+drop view if exists lane_rates;
+create view lane_rates with (security_invoker = true) as
 select l.from_country, l.to_country, l.vehicle_type,
        count(*) as n,
-       round(avg(b.price_eur / nullif(b.distance_km, 0))::numeric, 2) as avg_eur_km,
-       round(min(b.price_eur / nullif(b.distance_km, 0))::numeric, 2) as min_eur_km,
-       round(max(b.price_eur / nullif(b.distance_km, 0))::numeric, 2) as max_eur_km
-from bookings b join loads l on l.id = b.load_id
-where b.booked_at > now() - interval '30 days' and b.distance_km > 0
+       round(avg(l.final_price_eur / l.distance_km)::numeric, 2) as avg_eur_km,
+       round(min(l.final_price_eur / l.distance_km)::numeric, 2) as min_eur_km,
+       round(max(l.final_price_eur / l.distance_km)::numeric, 2) as max_eur_km
+from loads l
+where l.status in ('atribuit','in_tranzit','livrat') and l.final_price_eur > 0 and l.distance_km > 0
+  and l.updated_at > now() - interval '30 days'
 group by 1, 2, 3;
+
+-- contactele se văd doar de părți (sau la anunțurile „doar contact”)
+create or replace function load_contact(p_load_id uuid) returns table(contact_name text, phone text)
+language sql stable security definer set search_path = public, private as $$
+  select l.contact_name, l.phone from loads l
+  where l.id = p_load_id
+    and (l.bid_mode = 'contact' or my_company_id() in (l.shipper_company_id, l.carrier_company_id))
+$$;
+create or replace function my_deal_contacts() returns table(load_id uuid, company_id uuid, contact_name text, phone text)
+language sql stable security definer set search_path = public, private as $$
+  select bk.load_id, c.id, c.contact_name, c.phone
+  from bookings bk join companies c on c.id in (bk.shipper_company_id, bk.carrier_company_id)
+  where my_company_id() in (bk.shipper_company_id, bk.carrier_company_id)
+  union all
+  select null, c.id, c.contact_name, c.phone from companies c where c.id = my_company_id()
+$$;
 
 -- ---------- RPC: licitație ----------
 create or replace function place_bid(p_load_id uuid, p_price numeric, p_note text default null) returns bids
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, private as $$
 declare l loads; me uuid := my_company_id(); b bids;
 begin
   if me is null or my_company_type() not in ('carrier','both') then raise exception 'Doar transportatorii pot licita'; end if;
@@ -264,7 +322,7 @@ begin
 end $$;
 
 create or replace function withdraw_bid(p_bid_id uuid) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, private as $$
 begin
   update bids set status = 'retrasa', updated_at = now()
    where id = p_bid_id and carrier_company_id = my_company_id() and status in ('activa','contraoferta');
@@ -272,7 +330,7 @@ begin
 end $$;
 
 create or replace function counter_bid(p_bid_id uuid, p_price numeric) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, private as $$
 declare b bids; l loads;
 begin
   select * into b from bids where id = p_bid_id for update;
@@ -283,7 +341,7 @@ begin
 end $$;
 
 create or replace function decline_bid(p_bid_id uuid) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, private as $$
 declare b bids; l loads; me uuid := my_company_id();
 begin
   select * into b from bids where id = p_bid_id for update;
@@ -298,8 +356,8 @@ begin
 end $$;
 
 -- atribuire internă (apelată doar din RPC-urile de mai jos)
-create or replace function _award(p_load loads, p_bid bids, p_price numeric) returns bookings
-language plpgsql security definer set search_path = public as $$
+create or replace function private._award(p_load loads, p_bid bids, p_price numeric) returns bookings
+language plpgsql security definer set search_path = public, private as $$
 declare bk bookings;
 begin
   update bids set status = 'acceptata', price_eur = p_price, updated_at = now() where id = p_bid.id;
@@ -310,10 +368,10 @@ begin
   insert into load_status_events(load_id, status, by_company_id) values (p_load.id, 'atribuit', my_company_id());
   return bk;
 end $$;
-revoke all on function _award(loads, bids, numeric) from public;
+revoke all on function private._award(loads, bids, numeric) from public;
 
 create or replace function accept_bid(p_bid_id uuid) returns bookings
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, private as $$
 declare b bids; l loads;
 begin
   select * into b from bids where id = p_bid_id for update;
@@ -326,7 +384,7 @@ begin
 end $$;
 
 create or replace function accept_counter(p_bid_id uuid) returns bookings
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, private as $$
 declare b bids; l loads;
 begin
   select * into b from bids where id = p_bid_id for update;
@@ -337,7 +395,7 @@ begin
 end $$;
 
 create or replace function book_now(p_load_id uuid) returns bookings
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, private as $$
 declare l loads; b bids; me uuid := my_company_id();
 begin
   if me is null or my_company_type() not in ('carrier','both') then raise exception 'Doar transportatorii pot rezerva'; end if;
@@ -351,7 +409,7 @@ begin
 end $$;
 
 create or replace function set_load_status(p_load_id uuid, p_status load_status) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, private as $$
 declare l loads; me uuid := my_company_id(); party boolean;
 begin
   select * into l from loads where id = p_load_id for update;
@@ -360,6 +418,7 @@ begin
     update bookings set picked_up_at = now() where load_id = p_load_id;
   elsif p_status = 'livrat' and l.status = 'in_tranzit' and party then
     update bookings set delivered_at = now() where load_id = p_load_id;
+    update companies set completed_count = completed_count + 1 where id in (l.shipper_company_id, l.carrier_company_id);
   elsif p_status = 'anulat' and l.status = 'activ' and me = l.shipper_company_id then
     update bids set status = 'respinsa' where load_id = p_load_id and status in ('activa','contraoferta');
   else
@@ -384,35 +443,42 @@ alter table messages           enable row level security;
 drop policy if exists companies_read on companies;
 create policy companies_read on companies for select using (true);
 drop policy if exists companies_update on companies;
-create policy companies_update on companies for update to authenticated using (id = my_company_id())
-  with check (id = my_company_id());
+create policy companies_update on companies for update to authenticated using (id = (select private.my_company_id()))
+  with check (id = (select private.my_company_id()));
 
 drop policy if exists profiles_self on profiles;
-create policy profiles_self on profiles for select to authenticated using (id = auth.uid());
+create policy profiles_self on profiles for select to authenticated using (id = (select auth.uid()));
 drop policy if exists profiles_update on profiles;
-create policy profiles_update on profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
+create policy profiles_update on profiles for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
 
 -- încărcări: toată lumea le vede; expeditorul le creează/editează cât sunt „activ” și fără oferte
 drop policy if exists loads_read on loads;
 create policy loads_read on loads for select using (true);
 drop policy if exists loads_insert on loads;
 create policy loads_insert on loads for insert to authenticated
-  with check (shipper_company_id = my_company_id() and created_by = auth.uid() and status = 'activ' and source = 'platforma' and carrier_company_id is null);
+  with check (shipper_company_id = (select private.my_company_id()) and created_by = (select auth.uid()) and status = 'activ'
+              and carrier_company_id is null and (source = 'platforma' or (source = 'facebook' and bid_mode = 'contact')));
 drop policy if exists loads_update on loads;
 create policy loads_update on loads for update to authenticated
-  using (shipper_company_id = my_company_id() and status = 'activ'
+  using (shipper_company_id = (select private.my_company_id()) and status = 'activ'
          and not exists (select 1 from bids b where b.load_id = loads.id and b.status <> 'retrasa'))
-  with check (shipper_company_id = my_company_id() and status = 'activ' and carrier_company_id is null);
+  with check (shipper_company_id = (select private.my_company_id()) and status = 'activ' and carrier_company_id is null);
 drop policy if exists loads_delete on loads;
 create policy loads_delete on loads for delete to authenticated
-  using (shipper_company_id = my_company_id() and status = 'activ'
+  using (shipper_company_id = (select private.my_company_id()) and status = 'activ'
          and not exists (select 1 from bids b where b.load_id = loads.id and b.status <> 'retrasa'));
 
 drop policy if exists trucks_read on trucks;
 create policy trucks_read on trucks for select using (true);
 drop policy if exists trucks_write on trucks;
-create policy trucks_write on trucks for all to authenticated
-  using (carrier_company_id = my_company_id()) with check (carrier_company_id = my_company_id() and source = 'platforma');
+drop policy if exists trucks_insert on trucks;
+create policy trucks_insert on trucks for insert to authenticated
+  with check (carrier_company_id = (select private.my_company_id()) and source in ('platforma','facebook'));
+drop policy if exists trucks_update on trucks;
+create policy trucks_update on trucks for update to authenticated
+  using (carrier_company_id = (select private.my_company_id())) with check (carrier_company_id = (select private.my_company_id()));
+drop policy if exists trucks_delete on trucks;
+create policy trucks_delete on trucks for delete to authenticated using (carrier_company_id = (select private.my_company_id()));
 
 -- oferte: vizibile utilizatorilor logați (licitație transparentă); scrierea doar prin RPC
 drop policy if exists bids_read on bids;
@@ -421,7 +487,7 @@ create policy bids_read on bids for select to authenticated using (true);
 -- rezervări: doar părțile
 drop policy if exists bookings_read on bookings;
 create policy bookings_read on bookings for select to authenticated
-  using (my_company_id() in (shipper_company_id, carrier_company_id));
+  using ((select private.my_company_id()) in (shipper_company_id, carrier_company_id));
 
 drop policy if exists status_read on load_status_events;
 create policy status_read on load_status_events for select using (true);
@@ -431,7 +497,7 @@ drop policy if exists ratings_read on ratings;
 create policy ratings_read on ratings for select using (true);
 drop policy if exists ratings_insert on ratings;
 create policy ratings_insert on ratings for insert to authenticated with check (
-  by_company_id = my_company_id() and exists (
+  by_company_id = (select private.my_company_id()) and exists (
     select 1 from bookings bk where bk.id = booking_id and bk.delivered_at is not null
       and ((bk.shipper_company_id = by_company_id and bk.carrier_company_id = company_id)
         or (bk.carrier_company_id = by_company_id and bk.shipper_company_id = company_id))));
@@ -441,14 +507,22 @@ drop policy if exists messages_read on messages;
 create policy messages_read on messages for select to authenticated using (true);
 drop policy if exists messages_insert on messages;
 create policy messages_insert on messages for insert to authenticated
-  with check (company_id = my_company_id() and author_id = auth.uid());
+  with check (company_id = (select private.my_company_id()) and author_id = (select auth.uid()));
 
 -- ---------- permisiuni ----------
--- Supabase dă implicit ALL pe tabelele din public; le retragem și acordăm explicit (inclusiv pe coloane).
+-- Supabase dă implicit ALL pe tabele și EXECUTE pe funcții rolurilor anon/authenticated; retragem și acordăm explicit.
 revoke all on companies, profiles, loads, trucks, bids, bookings, load_status_events, ratings, messages,
-  companies_public, loads_with_bid_stats, lane_rates from anon, authenticated;
+  companies_public, lane_rates from anon, authenticated;
 grant usage on schema public to anon, authenticated;
-grant select on companies, loads, trucks, load_status_events, ratings, companies_public, loads_with_bid_stats, lane_rates to anon, authenticated;
+-- telefon / persoană de contact NU sunt citibile direct (load_contact / my_deal_contacts)
+grant select (id, shipper_company_id, created_by, from_city, from_country, to_city, to_country, load_date, unload_date, load_window,
+  unload_window, weight_t, volume_m3, pallets, vehicle_type, distance_km, budget_eur, bid_mode, bid_deadline, book_now_eur,
+  payment_terms_days, notes, status, carrier_company_id, final_price_eur, source, source_url, source_group, source_author, source_text,
+  source_posted_at, bid_count, best_bid_eur, is_demo, created_at, updated_at) on loads to anon, authenticated;
+grant select (id, name, type, cui, cui_verified, transport_license, license_verified, cmr_insurance_eur, cmr_insurance_valid_until,
+  fleet_size, city, country, days_to_pay_avg, on_time_pct, credit_score, completed_count, member_since, is_demo, created_at)
+  on companies to anon, authenticated;
+grant select on trucks, load_status_events, ratings, companies_public, lane_rates to anon, authenticated;
 grant select on bids, bookings, messages, profiles to authenticated;
 grant insert, delete on loads to authenticated;
 grant update (from_city, from_country, to_city, to_country, load_date, unload_date, load_window, unload_window, weight_t, volume_m3,
@@ -460,9 +534,14 @@ grant update (name, transport_license, cmr_insurance_eur, cmr_insurance_valid_un
   on companies to authenticated;
 grant update (full_name) on profiles to authenticated;        -- company_id se setează doar prin register_company()
 grant insert on ratings, messages to authenticated;
-grant execute on function register_company(text, company_type, text, text, text, text), place_bid(uuid, numeric, text), withdraw_bid(uuid), counter_bid(uuid, numeric), decline_bid(uuid),
-  accept_bid(uuid), accept_counter(uuid), book_now(uuid), set_load_status(uuid, load_status), my_company_id(), my_company_type() to authenticated;
-revoke execute on function _award(loads, bids, numeric) from anon, authenticated;
+
+revoke execute on all functions in schema public from public, anon, authenticated;
+grant execute on function register_company(text, company_type, text, text, text, text), place_bid(uuid, numeric, text), withdraw_bid(uuid),
+  counter_bid(uuid, numeric), decline_bid(uuid), accept_bid(uuid), accept_counter(uuid), book_now(uuid), set_load_status(uuid, load_status),
+  my_deal_contacts() to authenticated;
+grant execute on function load_contact(uuid) to anon, authenticated;
+revoke execute on all functions in schema private from public, anon;
+grant execute on function private.my_company_id(), private.my_company_type() to authenticated;
 
 -- Realtime (oferte și mesaje live), dacă publicația există
 do $$ begin
@@ -470,3 +549,5 @@ do $$ begin
     alter publication supabase_realtime add table bids, messages, loads;
   end if;
 exception when duplicate_object then null; end $$;
+
+-- date DEMO „vii” (pg_cron) – vezi migrations/20261205171000_fb_import_and_demo_refresh.sql

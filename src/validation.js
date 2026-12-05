@@ -3,7 +3,7 @@ import { isValidPhone, todayISO } from './utils';
 export const EMPTY_LOAD = {
   fromCity: '', fromCountry: 'RO', toCity: '', toCountry: 'DE', loadDate: '', unloadDate: '',
   weight: '', volume: '', pallets: '', vehicleType: '', price: '', contactName: '', phone: '', notes: '',
-  bidMode: 'licitatie', bidDeadline: '', bookNowPrice: '', distanceKm: '', loadWindow: '', unloadWindow: '', paymentTerms: '30',
+  bidMode: 'licitatie', bidDeadline: '', bookNowPrice: '', auctionVisibility: 'public', autoAward: false, minDecrement: '10', distanceKm: '', loadWindow: '', unloadWindow: '', paymentTerms: '30',
 };
 export const EMPTY_TRUCK = {
   locCity: '', locCountry: 'RO', destCity: '', destCountry: '', availDate: '',
@@ -35,7 +35,10 @@ export function validate(kind, v) {
     const mode = v.bidMode || 'contact';
     if (mode.includes('licitatie')) {
       if (!v.bidDeadline) e.bidDeadline = 'Alege termenul licitației';
-      else if (Date.parse(v.bidDeadline) <= Date.now()) e.bidDeadline = 'Termenul trebuie să fie în viitor';
+      else if (Date.parse(v.bidDeadline) < Date.now() + 2 * 60e3) e.bidDeadline = 'Termenul trebuie să fie peste cel puțin 2 minute';
+      else if (Date.parse(v.bidDeadline) > Date.now() + 60 * 86400e3) e.bidDeadline = 'Termen maxim: 60 de zile';
+      const d = num(v.minDecrement);
+      if (v.minDecrement !== '' && v.minDecrement != null && (!(d >= 1) || d > 1000)) e.minDecrement = 'Pas minim între 1 și 1000 EUR';
     }
     if (mode.includes('fix')) {
       const b = num(v.bookNowPrice);
@@ -67,6 +70,9 @@ export function normalizeFields(kind, v) {
     out.bookNowPrice = mode.includes('fix') && v.bookNowPrice !== '' ? Number(v.bookNowPrice) : null;
     out.bidDeadline = mode.includes('licitatie') && v.bidDeadline ? new Date(v.bidDeadline).toISOString() : null;
     out.paymentTerms = v.paymentTerms ? Number(v.paymentTerms) : null;
+    out.minDecrement = v.minDecrement === '' || v.minDecrement == null ? 10 : Number(v.minDecrement);
+    out.autoAward = !!v.autoAward;
+    out.auctionVisibility = v.auctionVisibility === 'sealed' ? 'sealed' : 'public';
     if (out.distanceKm === '') out.distanceKm = null;
   }
   for (const k of Object.keys(out)) if (typeof out[k] === 'string') out[k] = out[k].trim();

@@ -81,7 +81,22 @@ export default function ListingFields({ kind, values: v, errors = {}, onChange, 
                 <option value="contact">Fără licitație – doar date de contact</option>
               </select>
             </Field>
-            {String(v.bidMode).includes('licitatie') && <Field label="Termen licitație" required error={errors.bidDeadline}>{text('bidDeadline', { type: 'datetime-local' })}</Field>}
+            {String(v.bidMode).includes('licitatie') && <Field label="Termen licitație" required error={errors.bidDeadline} hint="O ofertă în ultimul minut prelungește automat cu 60 s">{text('bidDeadline', { type: 'datetime-local' })}</Field>}
+            {String(v.bidMode).includes('licitatie') && (<>
+              <Field label="Tip licitație">
+                <select value={v.auctionVisibility || 'public'} onChange={set('auctionVisibility')}>
+                  <option value="public">Publică – toți văd cea mai bună ofertă</option>
+                  <option value="sealed">Confidențială – fiecare își vede doar oferta</option>
+                </select>
+              </Field>
+              <Field label="Pas minim (EUR)" error={errors.minDecrement} hint="Cu cât trebuie să coboare următoarea ofertă">{text('minDecrement', { inputMode: 'numeric', placeholder: '10' })}</Field>
+              <Field label="La închiderea licitației" wide>
+                <select value={v.autoAward ? '1' : '0'} onChange={(e) => set('autoAward')({ target: { value: e.target.value === '1' } })}>
+                  <option value="0">Aleg eu manual oferta câștigătoare</option>
+                  <option value="1">Atribuie automat cea mai mică ofertă</option>
+                </select>
+              </Field>
+            </>)}
             {String(v.bidMode).includes('fix') && <Field label="Preț „Rezervă acum” (EUR)" required error={errors.bookNowPrice}>{text('bookNowPrice', { inputMode: 'numeric', placeholder: 'ex. 950' })}</Field>}
             <Field label="Termen de plată">
               <select value={v.paymentTerms} onChange={set('paymentTerms')}>

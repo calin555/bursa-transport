@@ -9,3 +9,8 @@ alter default privileges in schema public grant all on tables to anon, authentic
 alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
 create publication supabase_realtime;
+-- utilitare de test (create după migrații ar primi grant implicit; le definim aici)
+create or replace function public.t_ok(cond boolean, msg text) returns void language plpgsql as $$
+begin if cond is distinct from true then raise exception 'FAIL: %', msg; end if; raise notice 'ok %', msg; end $$;
+create or replace function public.as_user(u text) returns void language sql as $$ select set_config('request.jwt.claim.sub', u, false) $$;
+grant execute on function public.t_ok(boolean, text), public.as_user(text) to anon, authenticated;
