@@ -22,7 +22,7 @@ Emailul implicit Supabase trimite doar câteva mesaje pe oră.
 1. Authentication → **Emails** → **SMTP Settings** → Enable custom SMTP. Completează datele de la Resend, Brevo, Postmark etc.: host, port 465 sau 587, utilizator, parolă și expeditor de pe un **domeniu verificat** la furnizor.
 2. Authentication → **Rate Limits** → mărește „emails sent per hour”.
 3. Authentication → **Emails** → **Templates** → **Magic Link**: adaugă în text `Codul tău: {{ .Token }}`. Așa merge și confirmarea prin cod. Confirmarea prin link merge deja.
-4. Opțional, pentru siguranță: Authentication → **Sign In / Providers** → Email → dezactivează „Confirm email” doar dacă vrei să rămână fluxul actual (cont imediat, confirmare ulterioară). Acum este autoconfirmat și emailul se confirmă din pagina de activare.
+4. Lasă **„Confirm email” oprit** (Authentication → Sign In / Providers → Email). Așa contul se deschide imediat, iar emailul se confirmă din pagina de activare (link sau cod), înainte de orice acțiune comercială.
 
 ### 3. Emailuri de notificare (aprobare, respingere, IBAN schimbat)
 Acum se pun în coada `email_outbox` cu starea „neconfigurat”. Notificările din aplicație funcționează. Pentru trimitere reală e nevoie de un cont la un furnizor de email tranzacțional (de exemplu, Resend) și de o cheie API. Trimite-mi cheia (se pune ca secret în Supabase → Edge Functions → Secrets, nu în cod) și leg trimiterea. Apoi:
