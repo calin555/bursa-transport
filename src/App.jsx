@@ -14,12 +14,15 @@ import AccountPage from './components/AccountPage';
 import AdminPage from './components/AdminPage';
 import MessagesPage from './components/MessagesPage';
 import HelpPage from './components/HelpPage';
+import ActivationPage from './components/ActivationPage';
+import LegalPage from './components/LegalPage';
 import { EmptyState, Logo, Skeleton, ToastProvider, useToast } from './components/ui';
 
 const ROUTES = {
   dashboard: 'panou', loads: 'incarcaturi', trucks: 'camioane', mine: 'activitatea-mea',
   'add-load': 'adauga-incarcare', 'add-truck': 'adauga-camion', import: 'import-facebook',
   load: 'incarcare', company: 'firma', account: 'cont', admin: 'admin', messages: 'mesaje', help: 'ajutor',
+  activation: 'activare', signup: 'inregistrare', terms: 'termeni', privacy: 'confidentialitate',
 };
 const BY_HASH = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
 BY_HASH['anunturile-mele'] = 'mine';
@@ -27,7 +30,7 @@ function parseHash() {
   const [seg, param] = location.hash.replace(/^#\/?/, '').split('/');
   return { page: BY_HASH[seg] || 'dashboard', param: param ? decodeURIComponent(param) : null };
 }
-const TITLES = { dashboard: 'Panou', loads: 'Licitații', trucks: 'Camioane libere', mine: 'Cursele mele', 'add-load': 'Încărcare nouă', 'add-truck': 'Camion liber nou', import: 'Import Facebook', load: 'Licitație', company: 'Profil firmă', account: 'Cont', admin: 'Administrare', messages: 'Mesaje', help: 'Ajutor' };
+const TITLES = { dashboard: 'Panou', loads: 'Licitații', trucks: 'Camioane libere', mine: 'Cursele mele', 'add-load': 'Încărcare nouă', 'add-truck': 'Camion liber nou', import: 'Import Facebook', load: 'Licitație', company: 'Profil firmă', account: 'Cont', admin: 'Administrare', messages: 'Mesaje', help: 'Ajutor', activation: 'Activare cont', signup: 'Cont nou', terms: 'Termeni și condiții', privacy: 'Confidențialitate' };
 
 export default function App() {
   return <ToastProvider><Shell /></ToastProvider>;
@@ -98,6 +101,12 @@ function Shell() {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
+  // acțiune comercială încercată înainte de aprobare (client sau server P0403) → ghidăm spre activare
+  useEffect(() => {
+    const h = (e) => { say(e.detail || 'Activează contul comercial ca să continui.', 'info'); go('activation'); };
+    window.addEventListener('bursa:activation-required', h);
+    return () => window.removeEventListener('bursa:activation-required', h);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { document.title = `${TITLES[page] || 'Bursa Transport'} · Bursa Transport`; }, [page]);
 
   const go = (p, param) => {
@@ -136,16 +145,18 @@ function Shell() {
   const gate = (need) => {
     if (!session.loggedIn) return { msg: 'Intră în cont ca să continui. Contul este gratuit.', btn: 'Intră în cont' };
     if (session.blocked) return { msg: 'Firma ta este blocată temporar de administrator. Contactează suportul.', btn: null };
-    if (session.needsCompany) return { msg: 'Înregistrează-ți firma (Expeditor sau Transportator) ca să continui.', btn: 'Înregistrează firma' };
+    if (session.needsCompany) return { msg: 'Înregistrează-ți firma ca să continui (durează un minut).', btn: 'Înregistrează firma' };
+    if (need !== null && !session.canAct) return { msg: api.ACTIVATION_MSG, btn: 'Activează contul', to: 'activation' };
     if (need && session.role !== need) return { msg: need === 'shipper' ? 'Doar expeditorii publică încărcături. Firma ta este înregistrată ca transportator.' : 'Doar transportatorii publică camioane libere. Firma ta este înregistrată ca expeditor.', btn: null };
     return null;
   };
   const Gate = ({ g }) => (
-    <div className="card narrow"><EmptyState icon={UserCircle} title={g.msg} action={g.btn && <button className="btn primary" onClick={() => go('account')}>{g.btn}</button>} /></div>
+    <div className="card narrow"><EmptyState icon={UserCircle} title={g.msg} action={g.btn && <button className="btn primary" onClick={() => go(g.to || 'account')}>{g.btn}</button>} /></div>
   );
 
   const kindForm = page === 'add-load' ? 'load' : 'truck';
   const formGate = page === 'add-load' || page === 'add-truck' ? gate(editing ? null : kindForm === 'load' ? 'shipper' : 'carrier') : null;
+  const needsActivation = session.loggedIn && session.companyId && !session.canAct && !session.blocked;
   const activeLoads = items.filter((l) => l.kind === 'load' && api.biddingOpen(l)).length;
   const navActive = (k) => page === k || (k === 'loads' && page === 'load') || (k === 'mine' && (page === 'add-load' || page === 'add-truck'));
 
@@ -211,8 +222,11 @@ function Shell() {
             ) : session.loggedIn && session.role ? (
               <span className="role-chip" title="Rolul firmei tale">{session.role === 'carrier' ? 'Transportator' : 'Expeditor'}</span>
             ) : (
-              <button className="btn small primary login-btn" onClick={() => go('account')}>{session.loggedIn ? 'Înregistrează firma' : 'Intră în cont'}</button>
+              session.loggedIn
+                ? <button className="btn small primary login-btn" onClick={() => go('account')}>Înregistrează firma</button>
+                : <><button className="btn small login-btn" onClick={() => go('account')}>Intră în cont</button><button className="btn small primary login-btn" onClick={() => go('signup')}>Cont gratuit</button></>
             )}
+            {needsActivation && <button className="btn small activate-btn" onClick={() => go('activation')} data-testid="activate-chip">{session.commercial === 'pending' ? 'În verificare' : <>Activează<span className="hide-xs"> contul</span></>}</button>}
             <button className="icon-btn theme-toggle" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Comută pe tema luminoasă' : 'Comută pe tema întunecată'} title="Temă luminoasă / întunecată">
               {theme === 'dark' ? <Sun className="ico" /> : <Moon className="ico" />}
             </button>
@@ -239,6 +253,9 @@ function Shell() {
               {page === 'import' && <FacebookImport items={items} onSaveMany={saveMany} go={go} />}
               {page === 'load' && <LoadDetail key={route.param} id={route.param} session={session} go={go} onChanged={refresh} say={say} />}
               {page === 'account' && <AccountPage session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
+              {page === 'signup' && <AccountPage key="signup" initialTab="signup" session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
+              {page === 'activation' && <ActivationPage session={session} go={go} say={say} />}
+              {(page === 'terms' || page === 'privacy') && <LegalPage kind={page} />}
               {page === 'company' && <CompanyProfile key={route.param} id={route.param} items={items} go={go} onOpen={openItem} session={session} say={say} />}
               {page === 'messages' && <MessagesPage key={session.companyId || 'x'} items={items} session={session} companies={companies} go={go} param={route.param} dmTick={dmTick} onRead={refreshUnread} />}
               {page === 'help' && <HelpPage go={go} />}
@@ -249,7 +266,7 @@ function Shell() {
 
         <footer className="footer">
           <span>Bursa Transport · licitație inversă pentru transport marfă · EUR, km</span>
-          <span>Anunțurile marcate „Date demonstrative” sunt exemple, nu firme reale · <button className="link small" onClick={() => go('help')}>Ajutor</button></span>
+          <span>Anunțurile marcate „Date demonstrative” sunt exemple, nu firme reale · <button className="link small" onClick={() => go('help')}>Ajutor</button> · <button className="link small" onClick={() => go('terms')}>Termeni</button> · <button className="link small" onClick={() => go('privacy')}>Confidențialitate</button></span>
         </footer>
       </div>
 

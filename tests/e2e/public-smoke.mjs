@@ -4,6 +4,7 @@
 // (se șterg apoi cu tests/live/cleanup-smoke.sql). Folosire: E2E_URL=https://.../ node tests/e2e/public-smoke.mjs
 import crypto from 'node:crypto';
 import { chromium } from 'playwright-core';
+import { adminApprove, setFirstPassword, wizardSignUp } from './lib/onboard.mjs';
 
 const BASE = process.env.E2E_URL || 'https://calin555.github.io/bursa-transport/';
 const tag = Date.now().toString(36);
@@ -15,20 +16,13 @@ const step = async (m, fn) => { try { await fn(); check(true, m); } catch (e) { 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const errors = [];
 const page = async () => { const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(e.message)); return p; };
+const email = (who) => `bt-smoke-${who}-${tag}@example.com`;
 async function signUp(p, who, type, company) {
-  await p.goto(BASE + '#/cont', { waitUntil: 'networkidle' });
-  await p.getByRole('tab', { name: 'Cont nou' }).click();
-  await p.fill('input[name=email]', `bt-smoke-${who}-${tag}@example.com`);
-  await p.fill('input[name=password]', pw);
-  await p.getByRole('button', { name: 'Creează cont' }).click();
-  await p.getByRole('heading', { name: 'Înregistrează firma' }).waitFor({ timeout: 20000 });
-  await p.locator(`input[name=type][value=${type}]`).check();
-  await p.fill('input[name=company]', company);
-  await p.fill('input[name=city]', 'Cluj-Napoca');
-  await p.fill('input[name=phone]', '+40 700 123 ' + (type === 'shipper' ? '401' : '402'));
-  await p.fill('input[name=contact]', 'Smoke ' + who);
-  await p.locator('form button.btn.primary', { hasText: 'Înregistrează firma' }).click();
-  await p.getByText(/Firma a fost înregistrată/).waitFor({ timeout: 20000 });
+  // noul flux: cont în 60 s (CUI primul) → prima parolă setată din Cont → aprobare comercială de către adminul de test
+  await wizardSignUp(p, BASE, { email: email(who), type, company, person: 'Smoke ' + who });
+  await setFirstPassword(p, BASE, pw);
+  await adminApprove(company);
+  await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(500);
 }
 let loadUrl = null;
 try {

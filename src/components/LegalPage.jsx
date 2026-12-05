@@ -1,0 +1,33 @@
+// Termeni și condiții + Politica de confidențialitate (versiunea curentă se salvează la acceptare, cu data și ora).
+import * as api from '../data/api';
+
+const TERMS = [
+  ['Ce este Bursa Transport', 'O platformă online prin care expeditorii, transportatorii și casele de expediții publică încărcături și camioane libere și organizează licitații inverse. Platforma nu este parte în contractul de transport dintre utilizatori.'],
+  ['Contul', 'Contul este gratuit. Un cont aparține unei singure firme. Datele declarate la înregistrare trebuie să fie reale; folosirea identității altei firme duce la suspendarea contului.'],
+  ['Activarea comercială', 'Publicarea, licitarea, rezervarea și contactarea altor firme sunt disponibile după verificarea firmei (registru oficial, identitatea și dreptul de reprezentare, licența și asigurarea CMR, unde sunt obligatorii). Putem cere verificări suplimentare sau suspenda conturile cu risc ridicat.'],
+  ['Ofertele', 'Ofertele trimise sunt angajamente ferme până la expirarea licitației sau retragerea lor în condițiile afișate. Istoricul ofertelor se păstrează pentru transparență și audit.'],
+  ['Plăți', 'Plățile, când vor fi disponibile, se fac doar prin furnizori autorizați. Plățile către conturi bancare cu titular neverificat sunt blocate.'],
+  ['Conduită', 'Sunt interzise anunțurile false, spam-ul, ocolirea verificărilor, manipularea licitațiilor și colectarea datelor altor utilizatori.'],
+  ['Răspundere', 'Fiecare utilizator răspunde pentru transporturile contractate și pentru documentele încărcate. Platforma afișează „verificat” doar după o verificare efectivă.'],
+];
+const PRIVACY = [
+  ['Ce date colectăm', 'La înregistrare: tipul contului, țara, CUI/cod TVA, numele și prenumele, telefonul, emailul și acceptarea termenilor (versiune, dată, browser). La activare: documentele încărcate și câmpurile confirmate de tine. Pentru securitate: o amprentă tehnică a dispozitivului, păstrată doar ca hash (nu poate fi refăcută), și jurnale de audit.'],
+  ['De ce', 'Pentru crearea și securitatea contului, verificarea firmei, prevenirea fraudei, funcționarea licitațiilor și obligațiile legale (temei: contract, interes legitim, obligație legală).'],
+  ['Surse oficiale', 'Datele firmei se preiau din ANAF (România) și VIES (Comisia Europeană). Căutarea după CUI înainte de cont nu se salvează.'],
+  ['Documente și OCR', 'Citirea automată a documentelor (OCR) rulează în browserul tău; fotografia se trimite doar când o confirmi și este văzută numai de echipa de verificare. Nu păstrăm CNP-ul.'],
+  ['Unde sunt datele', 'Baza de date și fișierele sunt găzduite în Uniunea Europeană (Supabase, Frankfurt). Site-ul este servit prin GitHub Pages.'],
+  ['Cât timp', 'Cât timp contul este activ și apoi atât cât cere legea (ex. evidențe contabile); documentele de verificare se șterg la închiderea contului, cu excepția celor necesare pentru dispute sau obligații legale.'],
+  ['Drepturile tale', 'Acces, rectificare, ștergere, restricționare, portabilitate și opoziție. Din „Cont → Datele mele” poți descărca datele tale și poți cere ștergerea contului. Ai dreptul să te adresezi ANSPDCP.'],
+];
+
+export default function LegalPage({ kind }) {
+  const terms = kind === 'terms';
+  const list = terms ? TERMS : PRIVACY;
+  return (
+    <article className="card narrow legal" data-testid={terms ? 'terms-page' : 'privacy-page'}>
+      <h1>{terms ? 'Termeni și condiții' : 'Politica de confidențialitate'}</h1>
+      <p className="small muted">Versiunea {api.TERMS_VERSION}</p>
+      {list.map(([h, p]) => (<section key={h}><h2>{h}</h2><p>{p}</p></section>))}
+    </article>
+  );
+}

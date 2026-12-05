@@ -5,10 +5,10 @@ import { fmtDateTime } from './ui';
 const MANUAL = [
   ['arr_license', 'Licență transport (ARR / comunitară)', [['number', 'Număr licență'], ['valid_until', 'Valabilă până la', 'date']], 'Copie licență / certificat ARR'],
   ['cmr_insurance', 'Asigurare CMR', [['insurer', 'Asigurător'], ['policy', 'Nr. poliță'], ['limit_eur', 'Limită (EUR)', 'number'], ['valid_until', 'Valabilă până la', 'date']], 'Polița CMR'],
-  ['iban_holder', 'Titular cont IBAN', [['iban', 'IBAN'], ['bank', 'Banca']], 'Extras sau adeverință bancară pe numele firmei'],
+  ['representation_right', 'Drept de reprezentare', [['role', 'Calitate (administrator / împuternicit)'], ['document_date', 'Data documentului', 'date']], 'Certificat constatator ONRC sau împuternicire semnată'],
   ['representative_id', 'Reprezentant legal', [['name', 'Nume reprezentant'], ['role', 'Calitate (ex. administrator)']], 'Act de identitate + document care arată calitatea (ex. certificat ONRC)'],
 ];
-const ST_CLS = { verified: 'ok', failed: 'no', rejected: 'no', unavailable: 'warn', manual_review: 'warn', pending: 'warn' };
+const ST_CLS = { verified: 'ok', failed: 'no', rejected: 'no', expired: 'no', unavailable: 'warn', manual_review: 'warn', pending: 'warn' };
 
 // Verificările firmei proprii: automat la ANAF / VIES (Edge Function), restul cu document + revizuire admin.
 export default function VerificationPanel({ company, say, onChanged }) {

@@ -601,3 +601,78 @@ section > h2 { margin: 20px 0 8px; } section > h2:first-of-type { margin-top: 4p
   .dm-thread { height: calc(100dvh - var(--top) - var(--bottom) - env(safe-area-inset-bottom) - 28px); min-height: 360px; }
   .hide-sm { display: none; }
 }
+
+/* ---------- înregistrare rapidă (etapa 1) ---------- */
+.tiny { font-size: .6875rem; }
+.spin { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+.signup { width: 100%; max-width: 440px; margin: 0 auto; padding: 8px 0 24px; }
+.su-head { text-align: center; display: grid; justify-items: center; gap: 6px; margin-bottom: 18px; }
+.su-head h1 { font-size: 1.5rem; margin: 6px 0 0; }
+.su-head p { margin: 0; }
+.su-form { display: grid; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
+.su-type { display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 10px; padding: 3px; background: var(--surface-3); border: 0; gap: 3px; }
+.su-type button { border-radius: 8px; padding: 9px 4px; font-size: .78rem; font-weight: 600; background: transparent; color: var(--text-2); line-height: 1.2; }
+.su-type button.on { background: var(--surface); color: var(--primary-text); box-shadow: 0 1px 3px rgba(16, 24, 40, .14); }
+[data-theme='dark'] .su-type button.on { background: var(--primary); color: #fff; }
+.su-field { display: grid; gap: 5px; font-size: .8125rem; font-weight: 600; color: var(--text-2); }
+.su-field input, .su-field select, .su-input { height: 44px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); padding: 0 12px; font-size: 16px; font-weight: 450; color: var(--text); width: 100%; }
+.su-input { display: flex; align-items: center; gap: 8px; padding: 0 12px; }
+.su-input input { border: 0; height: 100%; padding: 0; outline: none; background: transparent; flex: 1; min-width: 0; }
+.su-field .su-input input, .su-field .su-input input:focus { border: 0; box-shadow: none; height: 100%; padding: 0; border-radius: 0; }
+.su-input:focus-within, .su-field > input:focus { border-color: var(--primary); box-shadow: var(--focus); outline: none; }
+.su-input.ok { border-color: color-mix(in srgb, var(--green) 55%, var(--line-2)); }
+.su-ok { color: var(--green); width: 20px; height: 20px; }
+.su-country { margin-top: -6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.su-country select { height: 30px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--surface); }
+.su-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 7px; background: var(--surface-2); }
+.su-card.found { border-color: color-mix(in srgb, var(--primary) 30%, var(--line)); background: color-mix(in srgb, var(--primary-soft) 55%, var(--surface)); }
+.su-card.warn { border-color: color-mix(in srgb, var(--red) 40%, var(--line)); }
+.su-card .sk-line { height: 12px; }
+.su-row { display: flex; gap: 8px; align-items: flex-start; font-size: .8125rem; }
+.su-row .ico-sm { margin-top: 2px; color: var(--primary-text); flex: none; }
+.su-terms { align-items: flex-start; font-size: .78rem; line-height: 1.4; }
+.su-terms input { width: 18px; height: 18px; margin-top: 1px; flex: none; }
+.su-foot { text-align: center; margin: 0; }
+.su-progress { height: 8px; border-radius: 99px; background: var(--surface-3); overflow: hidden; margin: 10px 0; }
+.su-progress i { display: block; height: 100%; background: var(--green); border-radius: 99px; transition: width .4s ease; }
+.activate-btn { border-color: color-mix(in srgb, var(--amber) 45%, var(--line)); color: var(--amber); background: var(--amber-soft); }
+.contact-locked { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--line-2); border-radius: 10px; font-size: .8125rem; color: var(--text-2); }
+.contact-locked .btn { justify-self: start; }
+
+/* ---------- activare (etapele 2–3) ---------- */
+.activation { max-width: 760px; }
+.act-steps { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
+.act-step { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.act-step.ok { border-color: color-mix(in srgb, var(--green) 35%, var(--line)); }
+.act-step-head { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: .875rem; }
+.act-step.ok .act-step-head > .ico-sm { color: var(--green); }
+.act-step.warn .act-step-head > .ico-sm { color: var(--amber); }
+.act-step.no .act-step-head > .ico-sm { color: var(--red); }
+.act-body { margin-top: 10px; display: grid; gap: 8px; }
+.act-form { display: grid; gap: 10px; }
+.act-upload { display: flex; align-items: center; gap: 8px; border: 1.5px dashed var(--line-2); border-radius: 10px; padding: 14px; cursor: pointer; font-size: .8125rem; position: relative; }
+.act-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.act-upload:hover { border-color: var(--primary); }
+.ocr-note { color: var(--violet); display: flex; gap: 6px; align-items: center; }
+.auto-tag { font-style: normal; font-weight: 600; font-size: .6875rem; color: var(--violet); background: var(--violet-soft); border-radius: 4px; padding: 1px 6px; margin-left: 6px; display: inline-flex; gap: 3px; align-items: center; }
+.su-field input.auto { border-color: color-mix(in srgb, var(--violet) 50%, var(--line-2)); background: color-mix(in srgb, var(--violet-soft) 45%, var(--surface)); }
+.code-input { height: 30px; width: 150px; border: 1px solid var(--line-2); border-radius: 6px; padding: 0 8px; background: var(--surface); }
+.legal section + section { margin-top: 12px; }
+.legal h2 { font-size: .9375rem; margin-bottom: 4px; }
+@media (max-width: 520px) {
+  .su-form { padding: 14px; border-radius: 12px; }
+  .signup { padding-top: 0; }
+  .su-head { margin-bottom: 12px; }
+  .su-head h1 { font-size: 1.3rem; }
+}
+
+/* Bara de sus pe telefon: loc pentru butonul „Activează” fără depășire orizontală */
+.top-actions { min-width: 0; }
+@media (max-width: 520px) {
+  .topbar { gap: 8px; }
+  .top-actions { gap: 6px; }
+  .top-actions:has(.activate-btn) .role-chip { display: none; }
+  .top-actions:has(.activate-btn):has(.role-switch) .theme-toggle { display: none; }
+  .top-actions:has(.activate-btn) .role-switch button { padding-inline: 6px; font-size: .72rem; }
+  .hide-xs { display: none; }
+}

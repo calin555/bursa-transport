@@ -13,7 +13,7 @@ for f in migrations/*.sql; do $P -f "$f" >/dev/null 2>"$DIR/err" || { cat "$DIR/
 $P -f seed-demo.sql >/dev/null 2>"$DIR/err" || { cat "$DIR/err"; echo "FAIL seed"; exit 1; }
 fails=0
 for t in tests/sql/*.sql; do
-  out=$($P -f "$t" 2>&1) && echo "PASS $(basename "$t") ($(grep -c 'NOTICE:  ok' <<<"$out") verificări)" || { echo "FAIL $(basename "$t")"; echo "$out" | tail -6 || true; fails=$((fails+1)); }
+  out=$($P -f "$t" 2>&1) && echo "PASS $(basename "$t") ($(grep -c 'NOTICE:  ok' <<<"$out") verificări)" || { echo "FAIL $(basename "$t")"; echo "$out" | grep -v "NOTICE:  ok" | tail -${TAILN:-6} || true; fails=$((fails+1)); }
 done
 if [ "${KEEP_DB:-}" = "1" ]; then echo "DB: host=$DIR port=$PORT"; trap - EXIT; fi
 if [ -n "${AFTER:-}" ]; then PGHOST=$DIR PGPORT=$PORT bash -c "$AFTER" || fails=$((fails+1)); fi

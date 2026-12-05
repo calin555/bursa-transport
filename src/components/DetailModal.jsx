@@ -1,4 +1,4 @@
-import { ExternalLink, MessageCircle, Phone, User, X } from 'lucide-react';
+import { ExternalLink, Lock, MessageCircle, Phone, User, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { countryName, vehicleLabel } from '../data/constants';
 import { fmtDate, telHref, waHref, hasVal, orUnspec } from '../utils';
@@ -57,6 +57,10 @@ export default function DetailModal({ l, onClose, company, onCompany }) {
           <Row k="Observații" v={l.source === 'facebook' && l.sourceText ? '' : l.notes} />
         </dl>
 
+        {l.contactHidden ? (
+          <div className="contact-locked" data-testid="contact-locked"><Lock className="ico-sm" aria-hidden /> <span>Datele de contact sunt vizibile după activarea contului comercial.</span>
+            <a className="btn small primary" href="#/activare" onClick={onClose}>Activează contul</a></div>
+        ) : (
         <div className="contact">
           <div className="contact-name"><User className="ico-sm" aria-hidden /> {orUnspec(l.contactName)}{hasVal(l.phone) ? <span className="phone-text">{l.phone}</span> : null}</div>
           <div className="contact-btns">
@@ -72,6 +76,7 @@ export default function DetailModal({ l, onClose, company, onCompany }) {
             )}
           </div>
         </div>
+        )}
 
         {company && (
           <div className="company-mini inline">
