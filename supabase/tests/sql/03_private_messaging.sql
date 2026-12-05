@@ -11,6 +11,7 @@ select as_user('b0000000-0000-0000-0000-000000000002'); select register_company(
 select as_user('b0000000-0000-0000-0000-000000000003'); select register_company('PM Carrier Doi SRL','carrier','RO9103','Cluj','+40700910300','C2') is not null as _r \gset
 select as_user('b0000000-0000-0000-0000-000000000004'); select register_company('PM Carrier Trei SRL','carrier','RO9104','Cluj','+40700910400','C3') is not null as _r \gset
 select as_user('b0000000-0000-0000-0000-000000000005'); select register_company('PM Exp Doi SRL','shipper','RO9105','Cluj','+40700910500','E2') is not null as _r \gset
+reset role; update companies set commercial_status = 'approved' where not is_demo; set role authenticated;  -- activare comercială (etapa 2) pentru firmele de test
 select as_user('b0000000-0000-0000-0000-000000000001');
 insert into loads(shipper_company_id, created_by, from_city, from_country, to_city, to_country, vehicle_type, distance_km, budget_eur, bid_mode, bid_deadline, auction_visibility, min_decrement_eur)
  values (private.my_company_id(), auth.uid(), 'Cluj','RO','Milano','IT','prelata',1300,2000,'licitatie', now() + interval '1 hour', 'public', 10);

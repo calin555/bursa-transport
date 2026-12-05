@@ -9,15 +9,18 @@ select t_ok((select count(*) from profiles where id::text like '1111%' or id::te
 set role authenticated;
 select as_user('11111111-1111-1111-1111-111111111111');
 select (register_company('Expeditor Test SRL','shipper','RO1001','Cluj','+40700100100','Ion')).id is not null as reg \gset
+reset role; update companies set commercial_status = 'approved' where not is_demo; set role authenticated;  -- activare comercială (etapa 2) pentru firmele de test
 insert into loads(shipper_company_id, created_by, from_city, from_country, to_city, to_country, vehicle_type, weight_t, distance_km, bid_mode, bid_deadline, book_now_eur, phone, contact_name)
  values (private.my_company_id(), auth.uid(), 'Cluj-Napoca','RO','Munchen','DE','prelata',20,1100,'licitatie_fix', now() + interval '1 day', 1400, '+40 711 111 111', 'Ion Test');
 select id as lid from loads where created_by = auth.uid() \gset
 select as_user('22222222-2222-2222-2222-222222222222');
 select (register_company('Trans A SRL','carrier','RO2002','Sibiu','+40700200200','Ana')).id is not null as reg \gset
+reset role; update companies set commercial_status = 'approved' where not is_demo; set role authenticated;  -- activare comercială (etapa 2) pentru firmele de test
 select t_ok((place_bid(:'lid', 1300, 'ok')).status = 'activa', 'transportatorul A licitează');
 select t_ok((place_bid(:'lid', 1250, 'mai jos')).price_eur = 1250, 'oferta proprie se actualizează în jos (nu se dublează)');
 select as_user('33333333-3333-3333-3333-333333333333');
 select (register_company('Trans B SRL','carrier','RO3003','Iasi','+40700300300','Bogdan')).id is not null as reg \gset
+reset role; update companies set commercial_status = 'approved' where not is_demo; set role authenticated;  -- activare comercială (etapa 2) pentru firmele de test
 select t_ok((place_bid(:'lid', 1200, null)).price_eur = 1200, 'transportatorul B licitează');
 select t_ok((select count(*) from bids where load_id = :'lid') = 2, 'o singură ofertă activă per transportator');
 do $$ begin update loads set status = 'livrat'; raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok transportatorul nu poate seta statusul'; end $$;
