@@ -1,7 +1,9 @@
 name: Deploy to GitHub Pages
+# Site-ul public (branch main) la /<repo>/ + previzualizarea de dezvoltare (branch dev) la /<repo>/dev/.
+# Build-ul dev e izolat: dacă eșuează, site-ul principal se publică oricum, neschimbat.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,18 +17,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site-main
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run build
+      - name: Build main
+        working-directory: site-main
+        run: npm ci && npm run build && cp dist/index.html dist/404.html
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
-      - run: cp dist/index.html dist/404.html
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: dev
+          path: site-dev
+      - name: Build dev preview (/dev/)
+        continue-on-error: true
+        working-directory: site-dev
+        run: |
+          npm ci && npm run build
+          mkdir -p ../site-main/dist/dev && cp -r dist/. ../site-main/dist/dev/
+        env:
+          BASE_PATH: /${{ github.event.repository.name }}/dev/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: site-main/dist
   deploy:
     needs: build
     runs-on: ubuntu-latest

@@ -22,16 +22,6 @@ export default function AccountPage({ session, go, say }) {
     try { await fn(); } catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
 
-  if (!api.isLive) {
-    return (
-      <section className="card narrow">
-        <h1>Cont</h1>
-        <p>Ești în <b>modul demo</b> (date salvate doar în acest browser). Pentru conturi reale și licitații între firme, treci pe platforma live.</p>
-        {api.liveAvailable && <button className="btn primary" onClick={() => api.setMode('live')}>Treci pe platforma live</button>}
-      </section>
-    );
-  }
-
   if (!session.loggedIn) {
     return (
       <section className="card narrow account">
@@ -54,7 +44,7 @@ export default function AccountPage({ session, go, say }) {
           {info && <div className="alert">{info}</div>}
           <button className="btn primary" disabled={busy}>{busy ? 'Se trimite…' : tab === 'login' ? 'Intră în cont' : tab === 'signup' ? 'Creează cont' : 'Trimite-mi linkul'}</button>
         </form>
-        <p className="hint">Vrei doar să vezi cum funcționează? <button className="link" onClick={() => api.setMode('demo')}>Încearcă modul demo</button> (fără cont, date locale).</p>
+        <p className="hint">Fără cont poți vedea toate anunțurile și licitațiile; pentru a publica sau a licita îți trebuie cont și firmă.</p>
       </section>
     );
   }
@@ -79,7 +69,7 @@ export default function AccountPage({ session, go, say }) {
           <label>Oraș<input value={co.city} onChange={setC('city')} name="city" /></label>
           <label>Telefon *<input required value={co.phone} onChange={setC('phone')} name="phone" placeholder="+40 7xx xxx xxx" /></label>
           <label>Persoană de contact<input value={co.contactName} onChange={setC('contactName')} name="contact" /></label>
-          <p className="hint">Telefonul firmei e vizibil doar partenerilor cu care ai o cursă atribuită. CUI-ul, licența și asigurarea CMR primesc insigna „verificat” după validare.</p>
+          <p className="hint">Telefonul firmei e vizibil doar partenerilor cu care ai o cursă atribuită. Datele firmei apar ca „declarate, neverificate” până la o verificare reală: CUI la ANAF și cod TVA în VIES (automat), licență, asigurare CMR, IBAN și reprezentant (document + revizuire admin), din profilul firmei.</p>
           {err && <div className="alert error-alert">{err}</div>}
           <button className="btn primary" disabled={busy}>{busy ? 'Se salvează…' : 'Înregistrează firma'}</button>
         </form>
@@ -93,8 +83,10 @@ export default function AccountPage({ session, go, say }) {
       <h1>Contul meu</h1>
       <p><b>{session.company?.name}</b> · {{ shipper: 'Expeditor', carrier: 'Transportator', both: 'Expeditor și transportator' }[session.company?.type]}</p>
       <p className="muted">Autentificat ca {session.email}</p>
+      {session.blocked && <div className="alert error-alert">Firma este blocată temporar de administrator: nu poți publica sau licita.</div>}
       <div className="head-btns">
-        <button className="btn" onClick={() => go('company', session.companyId)}>Profilul firmei</button>
+        <button className="btn" onClick={() => go('company', session.companyId)}>Profilul firmei și verificări</button>
+        {session.isAdmin && <button className="btn" onClick={() => go('admin')}>Administrare</button>}
         <button className="btn" onClick={() => go('mine')}>Activitatea mea</button>
         <button className="btn danger" onClick={() => run(async () => { await api.signOut(); say('Ai ieșit din cont'); go('dashboard'); })}>Ieși din cont</button>
       </div>

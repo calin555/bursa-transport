@@ -1,0 +1,67 @@
+import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import { validate, normalizeFields, EMPTY_LOAD } from '../../src/validation.js';
+import { parseFeed } from '../../src/data/feed.js';
+import { parseFacebookPost } from '../../src/parser/facebookParser.js';
+import { classifyPost } from '../../src/parser/relevance.js';
+import { SAMPLE_FB_TEXTS } from '../../src/parser/samples.js';
+import { perKm, compareToMarket } from '../../src/data/market.js';
+
+const load = (o) => ({ ...EMPTY_LOAD, fromCity: 'Cluj', toCity: 'Viena', loadDate: '2027-01-10', weight: '10', vehicleType: 'prelata', contactName: 'A', phone: '+40 712 345 678', ...o });
+
+describe('validare formular încărcare', () => {
+  it('termen licitație: minim 2 minute, maxim 60 zile', () => {
+    const iso = (ms) => new Date(Date.now() + ms).toISOString();
+    expect(validate('load', load({ bidDeadline: iso(30e3) })).bidDeadline).toBeTruthy();
+    expect(validate('load', load({ bidDeadline: iso(61 * 86400e3) })).bidDeadline).toBeTruthy();
+    expect(validate('load', load({ bidDeadline: iso(3600e3) })).bidDeadline).toBeUndefined();
+  });
+  it('pas minim 1–1000 EUR', () => {
+    const dl = new Date(Date.now() + 3600e3).toISOString();
+    expect(validate('load', load({ bidDeadline: dl, minDecrement: '0' })).minDecrement).toBeTruthy();
+    expect(validate('load', load({ bidDeadline: dl, minDecrement: '5000' })).minDecrement).toBeTruthy();
+    expect(validate('load', load({ bidDeadline: dl, minDecrement: '25' })).minDecrement).toBeUndefined();
+  });
+  it('normalizează opțiunile licitației', () => {
+    const o = normalizeFields('load', load({ bidDeadline: '2027-01-01T10:00', minDecrement: '', auctionVisibility: 'sealed', autoAward: true }));
+    expect(o.minDecrement).toBe(10); expect(o.auctionVisibility).toBe('sealed'); expect(o.autoAward).toBe(true);
+    expect(normalizeFields('load', load({ auctionVisibility: '<script>' })).auctionVisibility).toBe('public');
+  });
+  it('telefon obligatoriu și valid', () => {
+    expect(validate('load', load({ phone: 'abc' })).phone).toBeTruthy();
+  });
+});
+
+describe('feed Facebook (public/data/facebook-posts.json)', () => {
+  const raw = JSON.parse(fs.readFileSync('public/data/facebook-posts.json', 'utf8'));
+  it('fișierul are formatul așteptat de import:fb', () => {
+    expect(Array.isArray(raw)).toBe(true);
+    for (const e of raw) { expect(e.id).toBeTruthy(); expect(['load', 'truck']).toContain(e.type); expect(e).toHaveProperty('postUrl'); }
+  });
+  it('se transformă în anunțuri read-only, fără licitație', () => {
+    const list = parseFeed(raw);
+    expect(list.length).toBe(raw.length);
+    for (const l of list) { expect(l.readOnly).toBe(true); expect(l.bidMode).toBe('contact'); expect(l.source).toBe('facebook'); }
+    expect(parseFeed(null)).toEqual([]);
+    expect(parseFeed([{ id: 'x', type: 'spam' }])).toEqual([]);
+  });
+});
+
+describe('parser postări', () => {
+  it('extrage ruta, greutatea, vehiculul și telefonul', () => {
+    const r = parseFacebookPost('Caut transport Cluj-Napoca - Munchen, 12 tone, prelata, tel 0740123456');
+    expect(r.kind).toBe('load');
+    expect(r.fields).toMatchObject({ fromCity: 'Cluj-Napoca', toCountry: 'DE', weight: 12, vehicleType: 'prelata', phone: '0740123456' });
+  });
+  it('toate exemplele sunt clasificate relevante', () => {
+    for (const t of SAMPLE_FB_TEXTS) expect(classifyPost(t).relevant).toBe(true);
+  });
+});
+
+describe('piață', () => {
+  it('€/km și comparația cu media', () => {
+    expect(perKm(1000, 400)).toBe(2.5);
+    expect(perKm(null, 400)).toBe(null);
+    expect(compareToMarket(1000, null, null)).toBeFalsy();
+  });
+});

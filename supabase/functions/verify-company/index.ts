@@ -16,7 +16,8 @@ const norm = (s: string) => String(s || '').toUpperCase().normalize('NFD').repla
   .replace(/\b(S\.?R\.?L\.?|S\.?A\.?|SRL|SA|PFA|II|IF|SNC|SCS|GMBH|SP\. Z O\.O\.|KFT|LTD)\b/g, '').replace(/[^A-Z0-9]/g, '');
 const nameMatches = (declared: string, official: string) => {
   const a = norm(declared), b = norm(official);
-  return !!a && !!b && (a === b || a.includes(b) || b.includes(a));
+  // potrivire strictă (ignorăm doar diacritice, punctuație și forma juridică): un nume „asemănător” merge la revizuire manuală
+  return !!a && !!b && a === b;
 };
 
 async function fetchWithTimeout(url: string, init: RequestInit, ms = 12000) {
@@ -116,6 +117,7 @@ Deno.serve(async (req) => {
     raw: r.raw, summary: r.summary, submitted: { cui: c.cui, name: c.name, country: c.vat_country }, requested_by: u.user.id,
   }).select('id, kind, status, source, checked_at, summary').single();
   if (ve) return json({ error: 'Nu am putut salva rezultatul: ' + ve.message }, 500);
-  if (r.summary?.official_name) await admin.from('companies').update({ official_name: String(r.summary.official_name).slice(0, 200) }).eq('id', companyId);
+  // denumirea oficială se salvează pe firmă doar când potrivirea e confirmată (altfel ar „împrumuta” numele altei firme)
+  if (r.status === 'verified' && r.summary?.official_name) await admin.from('companies').update({ official_name: String(r.summary.official_name).slice(0, 200) }).eq('id', companyId);
   return json({ verification: v });
 });

@@ -17,6 +17,9 @@ export default function ListingForm({ kind, initial, onSave, onCancel }) {
       base.distanceKm = initial?.distanceKm == null ? '' : String(initial.distanceKm);
       base.paymentTerms = initial?.paymentTerms == null ? '30' : String(initial.paymentTerms);
       base.bidMode = initial?.bidMode || 'licitatie';
+      base.auctionVisibility = initial?.auctionVisibility || 'public';
+      base.autoAward = !!initial?.autoAward;
+      base.minDecrement = initial?.minDecrement == null ? '10' : String(initial.minDecrement);
       base.bidDeadline = initial?.bidDeadline ? localDT(new Date(initial.bidDeadline)) : localDT(new Date(Date.now() + 24 * 3600e3));
     }
     return base;

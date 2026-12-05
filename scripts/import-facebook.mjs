@@ -234,6 +234,13 @@ export function runImport(argv = process.argv.slice(2)) {
 
   if (!doCommit) return 0;
 
+  // feed-ul public se publică doar de pe main (site-ul live); pe alte branch-uri (ex. dev) doar scriem fișierul
+  const branch = spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+  if (branch !== 'main' && !process.env.FB_IMPORT_ANY_BRANCH) {
+    console.log(`Branch curent „${branch}” ≠ main: fișierul a fost actualizat local, fără commit/push (setează FB_IMPORT_ANY_BRANCH=1 ca să forțezi).`);
+    return 0;
+  }
+
   const rel = path.relative(root, outFile);
   const msg = `Actualizare feed Facebook (${result.length} anunțuri)`;
   const add = spawnSync('git', ['add', '--', rel], { cwd: root, encoding: 'utf8' });

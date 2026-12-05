@@ -9,11 +9,12 @@ import FacebookImport from './components/FacebookImport';
 import LoadDetail from './components/LoadDetail';
 import CompanyProfile from './components/CompanyProfile';
 import AccountPage from './components/AccountPage';
+import AdminPage from './components/AdminPage';
 
 const ROUTES = {
   dashboard: 'panou', loads: 'incarcaturi', trucks: 'camioane', mine: 'activitatea-mea',
   'add-load': 'adauga-incarcare', 'add-truck': 'adauga-camion', import: 'import-facebook',
-  load: 'incarcare', company: 'firma', account: 'cont',
+  load: 'incarcare', company: 'firma', account: 'cont', admin: 'admin',
 };
 const BY_HASH = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
 BY_HASH['anunturile-mele'] = 'mine';
@@ -40,9 +41,19 @@ export default function App() {
     setItems(ls); setCompanies(Object.fromEntries(cs.map((c) => [c.id, c]))); setLoading(false);
   }, []);
   useEffect(() => {
+    api.syncServerClock();
     api.initSession().then((s) => { setSession(s); setReady(true); }).catch(() => setReady(true));
     return api.onSessionChange((s) => setSession(s));
   }, []);
+  // Realtime: orice schimbare de anunț/ofertă pe server → reîmprospătăm lista (debounce), plus la revenirea online
+  useEffect(() => {
+    if (!ready) return undefined;
+    let t = null;
+    const soon = () => { clearTimeout(t); t = setTimeout(() => refresh().catch(() => {}), 600); };
+    const unsub = api.subscribeLoads(soon);
+    const unre = api.onReconnect(soon);
+    return () => { clearTimeout(t); unsub(); unre(); };
+  }, [ready, refresh]);
   useEffect(() => { if (ready) refresh().catch((e) => { setLoading(false); setToast('⚠️ ' + e.message); }); }, [refresh, ready, session.role, session.companyId, session.loggedIn]);
   useEffect(() => {
     const on = () => { setRoute(parseHash()); setEditing(null); setOpen(null); window.scrollTo(0, 0); };
@@ -61,7 +72,7 @@ export default function App() {
   const openItem = (l) => (l.kind === 'load' ? go('load', l.id) : setOpen(l));
   const switchRole = (role) => {
     setSession(api.setRole(role));
-    say(api.isLive ? `Acum lucrezi ca ${role === 'carrier' ? 'Transportator' : 'Expeditor'}` : role === 'carrier' ? 'Acum ești Transportator (Firma Mea Trans SRL)' : 'Acum ești Expeditor (Firma Mea Logistic SRL)');
+    say(`Acum lucrezi ca ${role === 'carrier' ? 'Transportator' : 'Expeditor'}`);
   };
 
   const saveNew = (kind) => async (data) => {
@@ -80,18 +91,14 @@ export default function App() {
     if (!window.confirm('Ștergi acest anunț?')) return;
     try { await api.deleteListing(l.id); await refresh(); say('Anunț șters'); } catch (e) { say('⚠️ ' + e.message); }
   };
-  const reset = async () => {
-    if (!window.confirm('Resetezi datele demo? Anunțurile, ofertele și evaluările tale locale vor fi șterse.')) return;
-    await api.resetDemo(); await refresh(); say('Datele demo au fost resetate'); go('dashboard');
-  };
   const saveMany = async (list) => {
     try { await api.createListings(list); await refresh(); say(`${list.length} anunț(uri) preluate din Facebook ✔`); }
     catch (e) { say('⚠️ ' + e.message); throw e; }
   };
   // în modul live, publicarea / activitatea cer cont + firmă (și rolul potrivit)
   const gate = (need) => {
-    if (!api.isLive) return null;
     if (!session.loggedIn) return { msg: 'Intră în cont ca să continui. Contul este gratuit.', btn: 'Intră în cont' };
+    if (session.blocked) return { msg: 'Firma ta este blocată temporar de administrator. Contactează suportul.', btn: null };
     if (session.needsCompany) return { msg: 'Înregistrează-ți firma (Expeditor sau Transportator) ca să continui.', btn: 'Înregistrează firma' };
     if (need && session.role !== need) return { msg: need === 'shipper' ? 'Doar expeditorii publică încărcături. Firma ta este înregistrată ca transportator.' : 'Doar transportatorii publică camioane libere. Firma ta este înregistrată ca expeditor.', btn: null };
     return null;
@@ -101,7 +108,7 @@ export default function App() {
   );
 
   const kindForm = page === 'add-load' ? 'load' : 'truck';
-  const NAV = [['dashboard', 'Panou'], ['loads', 'Încărcături'], ['trucks', 'Camioane libere'], ['mine', session.role === 'shipper' ? 'Încărcările mele' : 'Activitatea mea'], ['import', 'Import Facebook']];
+  const NAV = [['dashboard', 'Panou'], ['loads', 'Încărcături'], ['trucks', 'Camioane libere'], ['mine', session.role === 'shipper' ? 'Încărcările mele' : 'Activitatea mea'], ['import', 'Import Facebook'], ...(session.isAdmin ? [['admin', 'Admin']] : [])];
   const me = companies[session.companyId];
   const formGate = page === 'add-load' || page === 'add-truck' ? gate(editing ? null : kindForm === 'load' ? 'shipper' : 'carrier') : null;
 
@@ -120,15 +127,12 @@ export default function App() {
           ) : (
             <button className="btn small login-btn" onClick={() => go('account')}>{session.loggedIn ? 'Înregistrează firma' : 'Intră în cont'}</button>
           )}
-          {!api.isLive && <span className="mode-chip" title="Date salvate doar în acest browser">DEMO</span>}
           <button className="burger" onClick={() => setMenu((m) => !m)} aria-label="Meniu">☰</button>
           <nav className={menu ? 'open' : ''}>
             {NAV.map(([k, label]) => (
               <button key={k} className={page === k ? 'active' : ''} onClick={() => go(k)}>{label}</button>
             ))}
-            {api.isLive
-              ? <button className={`me-link${page === 'account' ? ' active' : ''}`} onClick={() => go('account')} title="Contul meu">👤 {session.loggedIn ? (session.company?.name || 'Contul meu') : 'Cont'}</button>
-              : me && <button className={`me-link${page === 'company' && route.param === me.id ? ' active' : ''}`} onClick={() => go('company', me.id)} title="Profilul firmei tale (demo)">👤 {me.name}</button>}
+            <button className={`me-link${page === 'account' ? ' active' : ''}`} onClick={() => go('account')} title="Contul meu">👤 {session.loggedIn ? (session.company?.name || 'Contul meu') : 'Cont'}</button>
           </nav>
         </div>
       </header>
@@ -136,7 +140,7 @@ export default function App() {
       <main className="container">
         {loading || !ready ? <p className="muted">Se încarcă…</p> : (
           <>
-            {page === 'dashboard' && <Dashboard items={items} session={session} go={go} onOpen={openItem} onReset={reset} companies={companies} />}
+            {page === 'dashboard' && <Dashboard items={items} session={session} go={go} onOpen={openItem} companies={companies} />}
             {page === 'loads' && <ListingsPage kind="load" items={items.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} />}
             {page === 'trucks' && <ListingsPage kind="truck" items={items.filter((l) => l.kind === 'truck')} onOpen={openItem} onAdd={() => go('add-truck')} companies={companies} />}
             {page === 'mine' && gate(null) && <Gate g={gate(null)} />}
@@ -149,20 +153,14 @@ export default function App() {
             {page === 'import' && <FacebookImport items={items} onSaveMany={saveMany} go={go} />}
             {page === 'load' && <LoadDetail key={route.param} id={route.param} session={session} go={go} onChanged={refresh} say={say} />}
             {page === 'account' && <AccountPage session={session} go={go} say={say} />}
-            {page === 'company' && <CompanyProfile key={route.param} id={route.param} items={items} go={go} onOpen={openItem} />}
+            {page === 'company' && <CompanyProfile key={route.param} id={route.param} items={items} go={go} onOpen={openItem} session={session} say={say} />}
+            {page === 'admin' && (session.isAdmin ? <AdminPage go={go} say={say} companies={companies} onChanged={refresh} /> : <div className="card empty narrow"><p>Pagină disponibilă doar administratorilor.</p></div>)}
           </>
         )}
       </main>
 
       <footer className="footer">
-        {api.isLive ? (<>
-          <span>Bursa Transport · licitație pentru transport marfă · EUR, km · anunțurile marcate DEMO sunt exemple</span>
-          <button className="link" onClick={() => api.setMode('demo')}>Încearcă modul demo (local, fără cont)</button>
-        </>) : (<>
-          <span>Bursa Transport · mod demo (date salvate local în browser) · EUR, km</span>
-          <button className="link" onClick={reset}>Resetează datele demo</button>
-          {api.liveAvailable && <button className="link" onClick={() => api.setMode('live')}>Înapoi la platforma live</button>}
-        </>)}
+        <span>Bursa Transport · licitație inversă pentru transport marfă · EUR, km · anunțurile marcate DEMO sunt exemple, nu firme reale</span>
       </footer>
 
       {open && <DetailModal l={open} onClose={() => setOpen(null)} company={companies[open.carrierId]} onCompany={(id) => go('company', id)} />}

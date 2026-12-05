@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import * as api from '../data/api';
 import ListingCard from './ListingCard';
 import { Stars, VerifyBadges, timeAgo } from './ui';
+import VerificationPanel from './VerificationPanel';
 
-export default function CompanyProfile({ id, items, go, onOpen }) {
+export default function CompanyProfile({ id, items, go, onOpen, session, say }) {
+  const [tick, setTick] = useState(0);
   const [c, setC] = useState(null);
   const [ratings, setRatings] = useState([]);
   const [names, setNames] = useState({});
@@ -13,7 +15,7 @@ export default function CompanyProfile({ id, items, go, onOpen }) {
       setRatings(await api.listRatings(id));
       setNames(Object.fromEntries((await api.listCompanies()).map((x) => [x.id, x.name])));
     })();
-  }, [id, items]);
+  }, [id, items, tick]);
   if (!c) return <p className="muted">Se încarcă…</p>;
   const isCarrier = c.type === 'carrier';
   const theirs = items.filter((l) => (isCarrier ? l.kind === 'truck' && l.carrierId === c.id : l.kind === 'load' && l.shipperId === c.id && l.status === 'activ'));
@@ -26,7 +28,7 @@ export default function CompanyProfile({ id, items, go, onOpen }) {
         <div>
           <div className="kind-tag">{isCarrier ? 'Transportator' : 'Expeditor'}{c.me ? ' · firma ta' : ''}{c.demo ? ' · DEMO' : ''}</div>
           <h1>{c.name}</h1>
-          <p className="muted">📍 {c.city} · membru din {c.memberSince.split('-').reverse().join('.')} · CUI {c.cui}</p>
+          <p className="muted">📍 {c.city} · membru din {String(c.memberSince || '').split('-').reverse().join('.')}{c.cui ? ` · CUI ${c.cui}` : ''}{c.officialName ? ` · ${c.officialName}` : ''}</p>
           <Stars value={c.ratingAvg} count={c.ratingCount} />
         </div>
       </div>
@@ -35,7 +37,7 @@ export default function CompanyProfile({ id, items, go, onOpen }) {
         <div className="card">
           <h2>Verificări</h2>
           <VerifyBadges c={c} full />
-          <p className="hint">În SUA, platformele verifică MC/DOT (FMCSA) și asigurarea cargo. Aici: CUI activ la ANAF, licența de transport (ARR / licență comunitară) și polița de asigurare CMR. În demo, statusurile sunt fictive.</p>
+          <p className="hint">✔ = verificat efectiv (ANAF / VIES automat sau document aprobat de administrator). ○ = declarat de firmă, neverificat.{c.demo ? ' Firmă DEMO (fictivă): nu are verificări reale.' : ''}</p>
         </div>
         <div className="card">
           <h2>Statistici</h2>
@@ -51,6 +53,8 @@ export default function CompanyProfile({ id, items, go, onOpen }) {
           </div>
         </div>
       </div>
+
+      {c.me && session?.companyId === c.id && <VerificationPanel company={c} say={say} onChanged={() => setTick((t) => t + 1)} />}
 
       <div className="card">
         <h2>Recenzii ({ratings.length})</h2>

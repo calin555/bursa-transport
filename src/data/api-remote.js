@@ -1,13 +1,15 @@
 /**
- * MOD LIVE – implementarea pe Supabase (baza de date comună, utilizatori reali).
- * Aceeași interfață ca api-local.js. Scrierile sensibile (oferte, contraoferte, atribuire, status)
- * trec DOAR prin funcțiile RPC din supabase/schema.sql, care verifică regulile și blochează rândul.
+ * Implementarea pe Supabase (Postgres + Auth + Realtime + Storage + Edge Functions).
+ * Scrierile sensibile (oferte, proxy, contraoferte, atribuire, status, verificări) trec DOAR prin funcțiile RPC
+ * SECURITY DEFINER din supabase/migrations, care validează pe server prețul, termenul, rolul și blochează rândul.
+ * În browser NU se păstrează date comerciale (localStorage doar pentru preferințe de interfață).
  */
 import { createClient } from '@supabase/supabase-js';
 import { buildHistory } from './seed';
 import { computeLaneInsights } from './market';
 import { estimateKm } from './geo';
-import { fetchFacebookFeed } from './api-local';
+import { fetchFacebookFeed } from './feed';
+import { syncClock } from './clock';
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -26,6 +28,8 @@ const cc = (v) => (v ? String(v).trim().toUpperCase().slice(0, 2) : null);
 // erori: mesajele RPC sunt deja în română; restul le traducem pe scurt
 function errMsg(e) {
   const m = e?.message || String(e);
+  if (e?.code === 'P0429') return m;                          // limită de cereri (mesaj în română de la server)
+  if (e?.code === '42501' && /[ăâîșțĂÂÎȘȚ]/.test(m)) return m;  // refuz explicit cu mesaj românesc
   if (/JWT|not authenticated|permission denied/i.test(m)) return 'Nu ai drept pentru această operație (ești autentificat cu firma potrivită?).';
   if (/row-level security/i.test(m)) return 'Operație refuzată de regulile platformei.';
   if (/duplicate key.*source_url/i.test(m)) return 'Postarea a fost deja importată.';
@@ -40,22 +44,22 @@ async function run(q) {
 }
 
 // ---------------- sesiune / autentificare ----------------
-let S = { uid: null, email: null, role: null, companyId: null, company: null, loggedIn: false, needsCompany: false, live: true, canSwitch: false };
+let S = { uid: null, email: null, role: null, companyId: null, company: null, loggedIn: false, needsCompany: false, live: true, canSwitch: false, isAdmin: false };
 const listeners = new Set();
 const emit = () => listeners.forEach((f) => f(getSession()));
 
 async function loadProfile(user) {
   if (!user) {
-    S = { uid: null, email: null, role: null, companyId: null, company: null, loggedIn: false, needsCompany: false, live: true, canSwitch: false };
+    S = { uid: null, email: null, role: null, companyId: null, company: null, loggedIn: false, needsCompany: false, live: true, canSwitch: false, isAdmin: false };
     return;
   }
-  const prof = await run(sb.from('profiles').select('company_id, full_name').eq('id', user.id).maybeSingle());
+  const prof = await run(sb.from('profiles').select('company_id, full_name, is_admin').eq('id', user.id).maybeSingle());
   let company = null;
-  if (prof?.company_id) company = await run(sb.from('companies_public').select('id, name, type').eq('id', prof.company_id).maybeSingle());
+  if (prof?.company_id) company = await run(sb.from('companies_public').select('id, name, type, blocked').eq('id', prof.company_id).maybeSingle());
   const type = company?.type || null;
   const pref = localStorage.getItem(ROLE_KEY) === 'carrier' ? 'carrier' : 'shipper';
   const role = type === 'both' ? pref : type === 'carrier' ? 'carrier' : type === 'shipper' ? 'shipper' : null;
-  S = { uid: user.id, email: user.email, role, companyId: company?.id || null, company, loggedIn: true, needsCompany: !company, live: true, canSwitch: type === 'both' };
+  S = { uid: user.id, email: user.email, role, companyId: company?.id || null, company, loggedIn: true, needsCompany: !company, live: true, canSwitch: type === 'both', isAdmin: !!prof?.is_admin, blocked: !!company?.blocked };
 }
 
 export async function initSession() {
@@ -116,8 +120,8 @@ export async function registerCompany({ name, type, cui, city, phone, contactNam
 }
 
 // ---------------- mapare rânduri ↔ obiecte din interfață ----------------
-const LOAD_COLS = 'id, shipper_company_id, created_by, from_city, from_country, to_city, to_country, load_date, unload_date, load_window, unload_window, weight_t, volume_m3, pallets, vehicle_type, distance_km, budget_eur, bid_mode, bid_deadline, book_now_eur, payment_terms_days, notes, status, carrier_company_id, final_price_eur, source, source_url, source_group, source_author, source_text, source_posted_at, bid_count, best_bid_eur, is_demo, created_at, updated_at';
-const COMPANY_COLS = 'id, name, type, city, country, cui, cui_verified, transport_license, license_verified, cmr_insurance_eur, cmr_insurance_valid_until, fleet_size, days_to_pay_avg, on_time_pct, credit_score, completed, member_since, is_demo, created_at, rating_avg, rating_count';
+const LOAD_COLS = 'id, shipper_company_id, created_by, from_city, from_country, to_city, to_country, load_date, unload_date, load_window, unload_window, weight_t, volume_m3, pallets, vehicle_type, distance_km, budget_eur, bid_mode, bid_deadline, book_now_eur, payment_terms_days, notes, status, carrier_company_id, final_price_eur, source, source_url, source_group, source_author, source_text, source_posted_at, bid_count, best_bid_eur, is_demo, created_at, updated_at, auction_visibility, auto_award, min_decrement_eur, extensions, closed_at';
+const COMPANY_COLS = 'id, name, official_name, type, city, country, vat_country, cui, cui_verified, vies_verified, transport_license, license_verified, cmr_insurance_eur, cmr_insurance_valid_until, cmr_verified, iban_verified, representative_verified, fleet_size, days_to_pay_avg, on_time_pct, credit_score, completed, member_since, is_demo, blocked, risk_score, created_at, rating_avg, rating_count';
 
 const rowToLoad = (r) => ({
   id: r.id, kind: 'load', shipperId: r.shipper_company_id, carrierId: r.carrier_company_id, ownerId: r.created_by,
@@ -129,6 +133,8 @@ const rowToLoad = (r) => ({
   source: r.source === 'facebook' ? 'facebook' : 'platforma', sourceUrl: r.source_url || '', sourceGroup: r.source_group || '',
   sourceAuthor: r.source_author || '', sourceText: r.source_text || '', bidCount: r.bid_count || 0, bestBid: r.best_bid_eur,
   demo: r.is_demo, createdAt: Date.parse(r.created_at), contactName: '', phone: '', myBid: null,
+  auctionVisibility: r.auction_visibility || 'public', autoAward: !!r.auto_award, minDecrement: Number(r.min_decrement_eur || 10),
+  extensions: r.extensions || 0, closedAt: r.closed_at,
 });
 const rowToTruck = (r) => ({
   id: r.id, kind: 'truck', carrierId: r.carrier_company_id, ownerId: r.created_by, locCity: r.loc_city || '', locCountry: r.loc_country || '',
@@ -143,6 +149,8 @@ const rowToCompany = (r) => ({
   fleet: r.fleet_size, daysToPay: r.days_to_pay_avg, onTimePct: r.on_time_pct, creditScore: r.credit_score, completed: r.completed || 0,
   memberSince: r.member_since, ratingAvg: r.rating_avg == null ? null : Number(r.rating_avg), ratingCount: Number(r.rating_count || 0),
   demo: r.is_demo, me: r.id === S.companyId, phone: '', contactName: '',
+  officialName: r.official_name || '', vatCountry: r.vat_country || 'RO', viesVerified: !!r.vies_verified, cmrVerified: !!r.cmr_verified,
+  ibanVerified: !!r.iban_verified, representativeVerified: !!r.representative_verified, blocked: !!r.blocked, riskScore: r.risk_score,
 });
 const rowToBid = (r) => ({ id: r.id, loadId: r.load_id, carrierId: r.carrier_company_id, price: Number(r.price_eur), counterPrice: r.counter_price_eur == null ? null : Number(r.counter_price_eur), note: r.note || '', status: r.status, bookNow: r.is_book_now, createdAt: r.created_at });
 
@@ -156,6 +164,11 @@ function loadToRow(d) {
     book_now_eur: String(d.bidMode || '').includes('fix') ? numOrNull(d.bookNowPrice) : null,
     payment_terms_days: numOrNull(d.paymentTerms), notes: nn(d.notes), contact_name: nn(d.contactName), phone: nn(d.phone),
   };
+  if (String(row.bid_mode).includes('licitatie')) {
+    row.auction_visibility = d.auctionVisibility === 'sealed' ? 'sealed' : 'public';
+    row.auto_award = !!d.autoAward;
+    row.min_decrement_eur = Math.min(1000, Math.max(1, Number(d.minDecrement) || 10));
+  }
   return row;
 }
 function truckToRow(d) {
@@ -312,7 +325,6 @@ export async function acceptBid(bidId) { requireRole('shipper'); await run(sb.rp
 export async function acceptCounter(bidId) { requireRole('carrier'); await run(sb.rpc('accept_counter', { p_bid_id: bidId })); invalidate(); }
 export async function bookNow(loadId) { requireRole('carrier'); await run(sb.rpc('book_now', { p_load_id: loadId })); invalidate(); }
 
-export const STATUS_FLOW = ['activ', 'atribuit', 'in_tranzit', 'livrat'];
 export async function setLoadStatus(loadId, status) { requireCompany(); await run(sb.rpc('set_load_status', { p_load_id: loadId, p_status: status })); }
 
 // ---------------- evaluări ----------------
@@ -360,5 +372,102 @@ export async function laneInsights(q) {
   return computeLaneInsights([...HISTORY, ...real], q);
 }
 
-// în modul live datele demo se reîmprospătează automat pe server (pg_cron); nu există reset din browser
-export async function resetDemo() { fail('În modul live datele demo se actualizează automat pe server.'); }
+
+// ---------------- licitare automată (proxy) + istoric imuabil ----------------
+export async function setProxyBid(loadId, minPrice) {
+  requireRole('carrier');
+  const p = Math.round(Number(minPrice));
+  if (!(p >= 10) || p > 1000000) fail('Introdu un preț minim valid în EUR.');
+  await run(sb.rpc('set_proxy_bid', { p_load_id: loadId, p_min_price: p }));
+}
+export async function cancelProxyBid(loadId) { requireRole('carrier'); await run(sb.rpc('cancel_proxy_bid', { p_load_id: loadId })); }
+export async function myProxyBid(loadId) {
+  if (!S.companyId || !/^[0-9a-f-]{36}$/i.test(loadId)) return null;
+  const r = await run(sb.from('proxy_bids').select('min_price_eur, active').eq('load_id', loadId).eq('carrier_company_id', S.companyId).maybeSingle());
+  return r && r.active ? { minPrice: Number(r.min_price_eur) } : null;
+}
+export async function listBidEvents(loadId) {
+  if (!S.loggedIn || !/^[0-9a-f-]{36}$/i.test(loadId)) return [];
+  const rows = await run(sb.from('bid_events').select('id, bid_id, carrier_company_id, event, price_eur, counter_price_eur, source, at').eq('load_id', loadId).order('at', { ascending: false }).limit(200));
+  return rows.map((e) => ({ id: e.id, bidId: e.bid_id, carrierId: e.carrier_company_id, event: e.event, price: e.price_eur == null ? null : Number(e.price_eur), counterPrice: e.counter_price_eur == null ? null : Number(e.counter_price_eur), source: e.source, at: e.at }));
+}
+
+// ---------------- ceas server + Realtime ----------------
+export const syncServerClock = () => syncClock(async () => run(sb.rpc('server_now')));
+// Serverul trimite (realtime.send) pe topicurile `load:<id>` și `loads` doar ID-uri; datele se recitesc prin RLS.
+export function subscribe(topic, onChange, onStatus) {
+  const ch = sb.channel(topic).on('broadcast', { event: 'change' }, (m) => onChange(m.payload || {}))
+    .subscribe((status) => onStatus && onStatus(status));
+  return () => { sb.removeChannel(ch); };
+}
+export const subscribeLoad = (loadId, fn, st) => subscribe('load:' + loadId, fn, st);
+export const subscribeLoads = (fn, st) => subscribe('loads', fn, st);
+// la revenirea online / în prim-plan: resincronizăm ceasul și recitim datele (pierderea de evenimente nu lasă UI-ul vechi)
+export function onReconnect(fn) {
+  const h = () => { if (navigator.onLine !== false && document.visibilityState !== 'hidden') { syncServerClock(); fn(); } };
+  window.addEventListener('online', h); document.addEventListener('visibilitychange', h);
+  return () => { window.removeEventListener('online', h); document.removeEventListener('visibilitychange', h); };
+}
+
+// ---------------- verificări firme ----------------
+export const VERIFICATION_LABEL = { cui_anaf: 'CUI activ (ANAF)', vies: 'Cod TVA intracomunitar (VIES)', arr_license: 'Licență transport (ARR / comunitară)', cmr_insurance: 'Asigurare CMR', iban_holder: 'Titular cont IBAN', representative_id: 'Identitate reprezentant legal' };
+export const VERIFICATION_STATUS = { pending: 'În așteptare', verified: 'Verificat', failed: 'Eșuat', manual_review: 'În revizuire', rejected: 'Respins', unavailable: 'Sursă indisponibilă' };
+const rowToVerif = (v) => ({ id: v.id, companyId: v.company_id, kind: v.kind, status: v.status, method: v.method, source: v.source, checkedAt: v.checked_at, summary: v.summary || {}, submitted: v.submitted || {}, validUntil: v.valid_until, limitEur: v.limit_eur, reviewNote: v.review_note, createdAt: v.created_at });
+export async function listVerifications(companyId) {
+  if (!S.loggedIn) return [];
+  const q = sb.from('company_verifications').select('id, company_id, kind, status, method, source, checked_at, summary, submitted, valid_until, limit_eur, review_note, created_at').order('created_at', { ascending: false }).limit(100);
+  return (await run(companyId ? q.eq('company_id', companyId) : q)).map(rowToVerif);
+}
+// verificare automată prin Edge Function (ANAF / VIES – surse oficiale gratuite); rezultatul se salvează pe server
+export async function verifyCompany(kind) {
+  requireCompany();
+  const { data, error } = await sb.functions.invoke('verify-company', { body: { kind } });
+  if (error) {
+    let msg = error.message;
+    try { const j = await error.context?.json?.(); if (j?.error) msg = j.error; } catch { /* */ }
+    fail(msg);
+  }
+  return rowToVerif({ company_id: S.companyId, ...data.verification });
+}
+// verificare manuală: document în Storage (folder = id-ul firmei) + cerere în coada adminului
+export async function requestVerification(kind, fields, file) {
+  requireCompany();
+  if (!file) fail('Atașează documentul (PDF sau imagine, max. 10 MB).');
+  if (file.size > 10 * 1024 * 1024) fail('Fișierul depășește 10 MB.');
+  if (!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type)) fail('Sunt acceptate doar PDF, JPG, PNG sau WebP.');
+  const v = await run(sb.rpc('request_verification', { p_kind: kind, p_data: fields || {} }));
+  const safe = String(file.name || 'document').replace(/[^\w.-]+/g, '_').slice(-80);
+  const path = `${S.companyId}/${v.id}/${Date.now()}-${safe}`;
+  const up = await sb.storage.from('company-docs').upload(path, file, { contentType: file.type, upsert: false });
+  if (up.error) fail('Documentul nu a putut fi încărcat: ' + up.error.message);
+  await run(sb.from('company_documents').insert({ company_id: S.companyId, verification_id: v.id, kind, storage_path: path, file_name: safe, mime: file.type, size_bytes: file.size, uploaded_by: S.uid }));
+  return rowToVerif(v);
+}
+export async function documentUrl(storagePath) {
+  const { data, error } = await sb.storage.from('company-docs').createSignedUrl(storagePath, 300);
+  if (error) fail(error.message);
+  return data.signedUrl;
+}
+
+// ---------------- administrare ----------------
+function requireAdmin() { if (!S.isAdmin) fail('Doar administratorii.'); }
+export async function adminReviewQueue() {
+  requireAdmin();
+  const [verifs, docs] = await Promise.all([
+    run(sb.from('company_verifications').select('*').in('status', ['manual_review', 'pending']).order('created_at')),
+    run(sb.from('company_documents').select('verification_id, storage_path, file_name, mime, size_bytes, created_at')),
+  ]);
+  const byV = {};
+  for (const d of docs) (byV[d.verification_id] ||= []).push({ path: d.storage_path, name: d.file_name, mime: d.mime, size: d.size_bytes });
+  return verifs.map((v) => ({ ...rowToVerif(v), docs: byV[v.id] || [] }));
+}
+export async function adminReview(id, approve, note, validUntil, limitEur) {
+  requireAdmin();
+  await run(sb.rpc('admin_review_verification', { p_id: id, p_approve: !!approve, p_note: nn(note), p_valid_until: nn(validUntil), p_limit_eur: numOrNull(limitEur) }));
+}
+export async function adminBlock(companyId, blocked, reason) { requireAdmin(); await run(sb.rpc('admin_block_company', { p_company: companyId, p_blocked: !!blocked, p_reason: nn(reason) })); }
+export async function adminDuplicates() { requireAdmin(); return run(sb.rpc('admin_duplicate_groups')); }
+export async function adminAudit(limit = 100) {
+  requireAdmin();
+  return run(sb.from('audit_log').select('id, at, actor, tbl, op, row_id').order('at', { ascending: false }).limit(limit));
+}

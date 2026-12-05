@@ -239,3 +239,21 @@ nav .me-link { color: #fbbf24; }
 .type-pick small { color: var(--muted); grid-column: 2; }
 .guest-cta { margin-top: .6rem; }
 .card.empty.narrow { text-align: center; }
+
+/* ---- Etapa 1: licitații avansate, verificări, admin ---- */
+.auction-rules { margin: 6px 0 10px; }
+.rt-live { color: #16a34a; font-weight: 600; white-space: nowrap; }
+.proxy-form { border: 1px dashed var(--line, #d0d7de); border-radius: 10px; padding: 8px 10px; margin: 10px 0; }
+.proxy-form summary { cursor: pointer; font-weight: 600; }
+.proxy-form form { display: grid; gap: 8px; margin-top: 8px; }
+.bid-history { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; max-height: 320px; overflow: auto; font-size: .9rem; }
+.bid-history li { border-bottom: 1px solid var(--line, #eee); padding: 3px 0; }
+.vbadge.warn { background: #fff7e6; color: #92400e; border-color: #fcd34d; }
+.vbadge.blocked { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+.verif-panel .head-btns { margin: 8px 0; flex-wrap: wrap; }
+.verif-form { border-top: 1px solid var(--line, #eee); padding-top: 10px; margin-top: 6px; }
+.verif-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .9rem; }
+.verif-table th, .verif-table td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line, #eee); vertical-align: top; }
+.risk-high { color: #b91c1c; } .risk-mid { color: #b45309; }
+@media (max-width: 640px) { .verif-table { display: block; overflow-x: auto; } }
+.vbadge.na { background: #f1f5f9; color: #475569; }
