@@ -20,7 +20,7 @@ const out = ['-- DATE DEMO (fictive) – generat de scripts/gen-demo-seed.mjs. T
 
 for (const c of COMPANIES.filter((c) => !c.me)) {
   out.push(`insert into companies(id, name, type, cui, cui_verified, transport_license, license_verified, cmr_insurance_eur, cmr_insurance_valid_until, fleet_size, city, country, phone, contact_name, days_to_pay_avg, on_time_pct, credit_score, completed_count, member_since, is_demo) values (${[
-    q(uuid(c.id)), q(c.name), q(c.type), q(c.cui), c.cuiVerified ? 'true' : 'false', q(c.license), c.licenseVerified ? 'true' : 'false',
+    q(uuid(c.id)), q(c.name), q(c.type), q(c.cui), 'false', q(c.license), 'false',  // insignele „verificat” vin DOAR din verificări reale
     num(c.cmrInsurance?.amount), q(c.cmrInsurance?.validUntil), num(c.fleet), q(c.city), "'RO'", q(c.phone), q(c.contactName),
     num(c.daysToPay), num(c.onTimePct), num(c.creditScore), num(c.completed || 0), q(c.memberSince), 'true'].join(', ')});`);
 }
