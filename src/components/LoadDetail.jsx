@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, BadgeCheck, Bot, CalendarDays, Check, CheckCircle2, ExternalLink, Gauge, History, Lock, MapPin, MessageSquare, MessageCircle, Package, Phone, Radio, Route as RouteIcon, Star, TrendingDown, TrendingUp, Truck, User, Wallet, Weight, Zap } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BadgeCheck, Bot, CalendarDays, Check, CheckCircle2, ExternalLink, Gauge, History, Lock, MapPin, MessageSquare, MessageCircle, MessagesSquare, Package, Phone, Radio, Route as RouteIcon, Star, TrendingDown, TrendingUp, Truck, User, Wallet, Weight, Zap } from 'lucide-react';
 import * as api from '../data/api';
 import { countryName, vehicleLabel } from '../data/constants';
 import { perKm, compareToMarket } from '../data/market';
@@ -96,6 +96,10 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
   const canBid = session.role === 'carrier' && !isOwner && open;
   const chartEvents = events.length ? events : liveBids.map((b) => ({ id: b.id, bidId: b.id, event: 'placed', price: b.price, at: b.createdAt, source: 'manual' }));
   const calcRevenue = l.status !== 'activ' ? l.finalPrice : (!hideBest && best) || l.bookNowPrice || l.price;
+  const canDm = !contactOnly && !!l.shipperId && session.companyId && !session.blocked;
+  const dm = async (other) => {
+    try { const id = await api.startConversation(l.id, other); go('messages', id); } catch (e) { say(e.message, 'err'); }
+  };
   const scrollToBid = () => { const f = document.getElementById('bid-form'); f?.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => f?.querySelector('input')?.focus(), 350); };
 
   return (
@@ -284,6 +288,9 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                       )}
                       {open ? <BidForm l={l} ins={ins} myBid={myBid} maxBid={maxBid} onSubmit={(price, note) => act(() => api.placeBid(l.id, { price, note }), myBid ? 'Oferta a fost actualizată' : 'Oferta a fost trimisă')} onWithdraw={myBid && ['activa', 'contraoferta'].includes(myBid.status) ? () => act(() => api.withdrawBid(myBid.id), 'Oferta a fost retrasă') : null} />
                         : isAuction && <p className="muted small">Licitația s-a încheiat; expeditorul alege o ofertă.{myBid ? ` Oferta ta: ${money(myBid.price)}.` : ''}</p>}
+                      {canDm && l.status === 'activ' && (
+                        <button className="btn wide dm-btn" style={{ marginTop: 10 }} onClick={() => dm(l.shipperId)}><MessagesSquare className="ico-sm" aria-hidden /> Mesaj privat către expeditor</button>
+                      )}
                       {open && !sealed && <ProxyForm proxy={proxy} maxBid={maxBid} onSet={(v) => act(() => api.setProxyBid(l.id, v), 'Licitare automată activă')} onCancel={() => act(() => api.cancelProxyBid(l.id), 'Licitare automată oprită')} />}
                     </>
                   )}
@@ -318,6 +325,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                       </div>
                     </div>
                   )}
+                  {(isOwner || isAssigned) && canDm && <button className="btn wide dm-btn" style={{ marginTop: 10 }} onClick={() => dm(isOwner ? l.carrierId : l.shipperId)}><MessagesSquare className="ico-sm" aria-hidden /> Mesaj privat către {isOwner ? 'transportator' : 'expeditor'}</button>}
                   {(isOwner || isAssigned) && l.status === 'atribuit' && <button className="btn primary wide" style={{ marginTop: 10 }} onClick={() => act(() => api.setLoadStatus(l.id, 'in_tranzit'), 'Status: În tranzit')}><Truck className="ico-sm" aria-hidden /> Marfa a fost încărcată – În tranzit</button>}
                   {(isOwner || isAssigned) && l.status === 'in_tranzit' && <button className="btn primary wide" style={{ marginTop: 10 }} onClick={() => act(() => api.setLoadStatus(l.id, 'livrat'), 'Status: Livrat')}><Package className="ico-sm" aria-hidden /> Marfa a fost livrată – Livrat</button>}
                   {(isOwner || isAssigned) && l.status === 'livrat' && (myRating
@@ -353,6 +361,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                           {b.note && <p className="bid-note">„{b.note}”</p>}
                           <div className="bid-foot">
                             <span className={`bid-status ${b.status}`}>{BID_STATUS[b.status]}{b.status === 'contraoferta' ? `: ${money(b.counterPrice)}` : ''}{b.bookNow ? ' · Rezervă acum' : ''}</span>
+                            {isOwner && canDm && l.status === 'activ' && <button className="btn small dm-btn" onClick={() => dm(b.carrierId)} aria-label={`Mesaj privat către ${c?.name || 'transportator'}`}><MessagesSquare className="ico-sm" aria-hidden /> Mesaj</button>}
                             {isOwner && l.status === 'activ' && ['activa', 'contraoferta'].includes(b.status) && (
                               <span className="btns">
                                 <button className="btn small success" onClick={() => window.confirm(`Accepți oferta ${c?.name} de ${money(b.price)}? Încărcarea va fi atribuită.`) && act(() => api.acceptBid(b.id), 'Ofertă acceptată – încărcarea este Atribuită')}>Acceptă</button>

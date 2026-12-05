@@ -65,8 +65,16 @@ async function loadProfile(user) {
 export async function initSession() {
   const { data } = await sb.auth.getSession();
   await loadProfile(data.session?.user || null);
-  if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash); // după link magic (PKCE)
+  const fromReset = /[?&]reset=1/.test(location.search);
+  if (/[?&](code|reset)=/.test(location.search)) history.replaceState(null, '', location.pathname + (fromReset ? '#/cont' : location.hash)); // după link magic / resetare (PKCE)
+  if (fromReset && S.loggedIn) S = { ...S, recovery: true };
+  if (fromReset) setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 0); // replaceState nu declanșează hashchange
   sb.auth.onAuthStateChange((evt, session) => {
+    if (evt === 'PASSWORD_RECOVERY') {
+      // link de resetare deschis: utilizatorul e autentificat temporar și trebuie să-și seteze parola nouă în Cont
+      setTimeout(async () => { await loadProfile(session?.user || null); S = { ...S, recovery: true }; invalidate(); emit(); location.hash = '#/cont'; }, 0);
+      return;
+    }
     if (evt === 'SIGNED_IN' || evt === 'SIGNED_OUT' || evt === 'USER_UPDATED') {
       setTimeout(async () => { await loadProfile(session?.user || null); invalidate(); emit(); }, 0);
     }
@@ -367,6 +375,74 @@ export async function listRecentMessages(limit = 300) {
   if (!S.loggedIn) return [];
   const rows = await run(sb.from('messages').select('id, load_id, company_id, body, created_at').order('created_at', { ascending: false }).limit(limit));
   return rows.map((m) => ({ id: m.id, loadId: m.load_id, companyId: m.company_id, text: m.body, createdAt: m.created_at }));
+}
+
+// ---------------- mesagerie privată între firme (RPC validate; citire prin RLS: doar firmele participante) ----------------
+const UUID = /^[0-9a-f-]{36}$/i;
+const mapConv = (c) => ({ id: c.id, loadId: c.load_id, bidId: c.bid_id, counterpartId: c.counterpart_id, counterpartName: c.counterpart_name, counterpartBlocked: !!c.counterpart_blocked,
+  lastAt: c.last_message_at || c.created_at, lastText: c.last_body || '', lastSender: c.last_sender, unread: c.unread || 0 });
+const mapDm = (m) => ({ id: m.id, conversationId: m.conversation_id, companyId: m.sender_company_id, text: m.body, createdAt: m.created_at });
+export async function listConversations() {
+  if (!S.loggedIn || !S.companyId) return [];
+  return (await run(sb.rpc('my_conversations'))).map(mapConv);
+}
+export async function listDirectMessages(conversationId) {
+  if (!S.loggedIn || !UUID.test(conversationId || '')) return [];
+  const rows = await run(sb.from('conversation_messages').select('id, conversation_id, sender_company_id, body, created_at').eq('conversation_id', conversationId).order('created_at').limit(1000));
+  return rows.map(mapDm);
+}
+export async function startConversation(loadId, counterpartId, text) {
+  requireCompany();
+  return run(sb.rpc('start_conversation', { p_load_id: loadId, p_counterpart: counterpartId, p_body: nn(String(text || '').trim()) }));
+}
+export async function sendDirectMessage(conversationId, text) {
+  requireCompany();
+  const t = String(text || '').trim();
+  if (!t) fail('Scrie un mesaj.');
+  if (t.length > 2000) fail('Mesajul poate avea cel mult 2000 de caractere.');
+  return mapDm(await run(sb.rpc('send_direct_message', { p_conversation_id: conversationId, p_body: t })));
+}
+export async function markConversationRead(conversationId) {
+  if (!S.loggedIn || !UUID.test(conversationId || '')) return;
+  await run(sb.rpc('mark_conversation_read', { p_conversation_id: conversationId }));
+}
+export async function unreadMessageCount() {
+  if (!S.loggedIn || !S.companyId) return 0;
+  return (await run(sb.rpc('unread_message_count'))) || 0;
+}
+// serverul anunță pe `company:<id>` doar id-ul conversației/mesajului; conținutul se recitește prin RLS
+export const subscribeCompany = (companyId, fn, st) => subscribe('company:' + companyId, fn, st);
+
+// ---------------- parolă ----------------
+export function passwordStrength(pw) {
+  const p = String(pw || '');
+  let score = 0;
+  if (p.length >= 10) score++;
+  if (p.length >= 14) score++;
+  if (/[a-z]/.test(p) && /[A-Z]/.test(p)) score++;
+  if (/\d/.test(p)) score++;
+  if (/[^A-Za-z0-9]/.test(p)) score++;
+  if (/^(.)\1+$/.test(p) || /^(?:1234|parola|password|qwerty)/i.test(p)) score = Math.min(score, 1);
+  const level = p.length < 10 ? 0 : score <= 2 ? 1 : score <= 3 ? 2 : 3;
+  return { level, label: ['Prea scurtă (minim 10 caractere)', 'Slabă', 'Bună', 'Puternică'][level] };
+}
+export async function changePassword(currentPassword, newPassword) {
+  if (!S.loggedIn) fail('Intră în cont mai întâi.');
+  if (String(newPassword).length < 10) fail('Parola nouă trebuie să aibă cel puțin 10 caractere.');
+  if (currentPassword != null) {
+    const { error } = await sb.auth.signInWithPassword({ email: S.email, password: currentPassword });
+    if (error) fail(/Invalid login/i.test(error.message) ? 'Parola actuală nu este corectă.' : errMsg(error));
+  }
+  if (currentPassword === newPassword) fail('Parola nouă trebuie să fie diferită de cea actuală.');
+  const { error } = await sb.auth.updateUser({ password: newPassword });
+  if (error) fail(/same.*password|different from the old/i.test(error.message) ? 'Parola nouă trebuie să fie diferită de cea actuală.' : /weak|pwned|leaked/i.test(error.message) ? 'Parola este prea slabă sau apare în liste de parole compromise. Alege alta.' : errMsg(error));
+  S = { ...S, recovery: false }; emit();
+}
+export async function requestPasswordReset(email) {
+  const e = String(email || '').trim();
+  if (!/^\S+@\S+\.\S+$/.test(e)) fail('Introdu adresa de email a contului.');
+  const { error } = await sb.auth.resetPasswordForEmail(e, { redirectTo: SITE_URL + '?reset=1' });
+  if (error) fail(/rate limit|security purposes/i.test(error.message) ? 'Prea multe cereri de resetare. Încearcă din nou peste o oră.' : /not authorized|sending.*email/i.test(error.message) ? 'Serverul de email al platformei nu poate trimite încă la această adresă. Contactează administratorul.' : errMsg(error));
 }
 
 // ---------------- tarife pe rută ----------------

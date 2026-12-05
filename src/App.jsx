@@ -79,6 +79,19 @@ function Shell() {
     const unre = api.onReconnect(soon);
     return () => { clearTimeout(t); unsub(); unre(); };
   }, [ready, refresh]);
+  // mesaje private: număr necitite + notificări Realtime pe `company:<id>` (doar id-uri; conținutul se recitește prin RLS)
+  const [unread, setUnread] = useState(0);
+  const [dmTick, setDmTick] = useState(0);
+  const refreshUnread = useCallback(() => { api.unreadMessageCount().then((n) => setUnread(n || 0)).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!ready || !session.companyId) { setUnread(0); return undefined; }
+    refreshUnread();
+    const bump = () => { refreshUnread(); setDmTick((t) => t + 1); };
+    const unsub = api.subscribeCompany(session.companyId, bump);
+    const unre = api.onReconnect(bump);
+    const iv = setInterval(() => { if (document.visibilityState === 'visible') refreshUnread(); }, 60000);
+    return () => { unsub(); unre(); clearInterval(iv); };
+  }, [ready, session.companyId, refreshUnread]);
   useEffect(() => { if (ready) refresh().catch((e) => { setLoading(false); say(e.message, 'err'); }); }, [refresh, ready, session.role, session.companyId, session.loggedIn, say]);
   useEffect(() => {
     const on = () => { setRoute(parseHash()); setEditing(null); setOpen(null); setDrawer(false); window.scrollTo(0, 0); };
@@ -142,7 +155,7 @@ function Shell() {
       ['loads', 'Licitații', Gavel, activeLoads],
       ['trucks', 'Camioane libere', Truck],
       ['mine', session.role === 'shipper' ? 'Încărcările mele' : 'Cursele mele', ClipboardList],
-      ['messages', 'Mesaje', MessagesSquare],
+      ['messages', 'Mesaje', MessagesSquare, unread],
     ]],
     ['Instrumente', [
       ...(session.role === 'shipper' ? [['add-load', 'Publică încărcare', Plus]] : session.role === 'carrier' ? [['add-truck', 'Adaugă camion', Plus]] : []),
@@ -166,7 +179,7 @@ function Shell() {
             <div className="nav-sec">{sec}</div>
             {list.map(([k, label, I, count]) => (
               <button key={k} className={`nav-item${navActive(k) ? ' active' : ''}`} aria-current={navActive(k) ? 'page' : undefined} onClick={() => go(k)} title={collapsed ? label : undefined}>
-                <I className="ico" aria-hidden /><span className="nav-label">{label}</span>{count ? <span className="count">{count}</span> : null}
+                <I className="ico" aria-hidden /><span className="nav-label">{label}</span>{count ? <span className={`count${k === 'messages' ? ' alert-count' : ''}`}>{count > 99 ? '99+' : count}{k === 'messages' && <span className="sr-only"> mesaje necitite</span>}</span> : null}
               </button>
             ))}
           </div>
@@ -227,7 +240,7 @@ function Shell() {
               {page === 'load' && <LoadDetail key={route.param} id={route.param} session={session} go={go} onChanged={refresh} say={say} />}
               {page === 'account' && <AccountPage session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
               {page === 'company' && <CompanyProfile key={route.param} id={route.param} items={items} go={go} onOpen={openItem} session={session} say={say} />}
-              {page === 'messages' && <MessagesPage items={items} session={session} companies={companies} go={go} />}
+              {page === 'messages' && <MessagesPage key={session.companyId || 'x'} items={items} session={session} companies={companies} go={go} param={route.param} dmTick={dmTick} onRead={refreshUnread} />}
               {page === 'help' && <HelpPage go={go} />}
               {page === 'admin' && (session.isAdmin ? <AdminPage go={go} say={say} companies={companies} onChanged={refresh} /> : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Pagină disponibilă doar administratorilor" /></div>)}
             </>
@@ -242,7 +255,7 @@ function Shell() {
 
       <nav className="bottom-nav" aria-label="Navigare mobilă">
         {BOTTOM.map(([k, label, I]) => (
-          <button key={k} className={navActive(k) ? 'active' : ''} aria-current={navActive(k) ? 'page' : undefined} onClick={() => go(k)}><I className="ico" aria-hidden /><span>{label}</span></button>
+          <button key={k} className={navActive(k) ? 'active' : ''} aria-current={navActive(k) ? 'page' : undefined} onClick={() => go(k)}><I className="ico" aria-hidden /><span>{label}</span>{k === 'messages' && unread ? <span className="bn-badge">{unread > 99 ? '99+' : unread}<span className="sr-only"> mesaje necitite</span></span> : null}</button>
         ))}
       </nav>
 
