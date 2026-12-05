@@ -27,7 +27,7 @@ const CountrySelect = ({ value, onChange, allowEmpty }) => (
 );
 
 /** Câmpurile formularului, folosite atât în „Adaugă”, cât și în importul din Facebook. */
-export default function ListingFields({ kind, values: v, errors = {}, onChange }) {
+export default function ListingFields({ kind, values: v, errors = {}, onChange, auction = false, auctionExtra = null }) {
   const set = (k) => (e) => onChange({ ...v, [k]: e && e.target ? e.target.value : e });
   const text = (k, props = {}) => <input value={v[k] ?? ''} onChange={set(k)} {...props} />;
   const vehicle = (
@@ -69,8 +69,31 @@ export default function ListingFields({ kind, values: v, errors = {}, onChange }
           <Field label="Paleți" error={errors.pallets}>{text('pallets', { inputMode: 'numeric' })}</Field>
           <Field label="Volum (m³)" error={errors.volume}>{text('volume', { inputMode: 'decimal' })}</Field>
           {vehicle}
-          <Field label="Preț (EUR)" error={errors.price} hint="Lasă gol pentru „negociabil”">{text('price', { inputMode: 'numeric', placeholder: 'negociabil' })}</Field>
+          <Field label={auction ? 'Buget orientativ (EUR)' : 'Preț (EUR)'} error={errors.price} hint="Opțional; gol = negociabil">{text('price', { inputMode: 'numeric', placeholder: 'negociabil' })}</Field>
         </fieldset>
+        {auction && (
+          <fieldset className="group"><legend>Atribuire (licitație / preț fix)</legend>
+            <Field label="Mod de atribuire" required wide>
+              <select value={v.bidMode} onChange={set('bidMode')}>
+                <option value="licitatie">Licitație – transportatorii trimit oferte, alegi tu</option>
+                <option value="licitatie_fix">Licitație + „Rezervă acum” la preț fix</option>
+                <option value="fix">Doar „Rezervă acum” – primul care acceptă prețul câștigă</option>
+                <option value="contact">Fără licitație – doar date de contact</option>
+              </select>
+            </Field>
+            {String(v.bidMode).includes('licitatie') && <Field label="Termen licitație" required error={errors.bidDeadline}>{text('bidDeadline', { type: 'datetime-local' })}</Field>}
+            {String(v.bidMode).includes('fix') && <Field label="Preț „Rezervă acum” (EUR)" required error={errors.bookNowPrice}>{text('bookNowPrice', { inputMode: 'numeric', placeholder: 'ex. 950' })}</Field>}
+            <Field label="Termen de plată">
+              <select value={v.paymentTerms} onChange={set('paymentTerms')}>
+                <option value="7">7 zile (plată rapidă)</option><option value="15">15 zile</option><option value="30">30 zile</option><option value="45">45 zile</option><option value="60">60 zile</option>
+              </select>
+            </Field>
+            <Field label="Distanță (km)" error={errors.distanceKm} hint="Se estimează automat din orașe">{text('distanceKm', { inputMode: 'numeric' })}</Field>
+            <Field label="Interval încărcare" hint="ex. 08:00–14:00">{text('loadWindow')}</Field>
+            <Field label="Interval descărcare">{text('unloadWindow')}</Field>
+            {auctionExtra && <div className="field wide">{auctionExtra}</div>}
+          </fieldset>
+        )}
         <fieldset className="group"><legend>Contact</legend>{contact}{notes}</fieldset>
       </div>
     );

@@ -4,14 +4,14 @@ import { norm } from '../utils';
 import { isExpired } from '../validation';
 import ListingCard from './ListingCard';
 
-const emptyFilters = { q: '', from: '', to: '', dateFrom: '', dateTo: '', vehicle: '', maxWeight: '', source: '', hideExpired: true };
+const emptyFilters = { q: '', from: '', to: '', dateFrom: '', dateTo: '', vehicle: '', maxWeight: '', source: '', mode: '', hideExpired: true };
 
 const placeHay = (city, c) => norm(`${city} ${c} ${countryName(c)}`);
 
-export default function ListingsPage({ kind, items, onOpen, onAdd }) {
+export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {} }) {
   const isLoad = kind === 'load';
   const [f, setF] = useState(emptyFilters);
-  const [sort, setSort] = useState('date');
+  const [sort, setSort] = useState(kind === 'load' ? 'deadline' : 'date');
   const [showFilters, setShowFilters] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
 
@@ -31,7 +31,13 @@ export default function ListingsPage({ kind, items, onOpen, onAdd }) {
       if (mw != null && !Number.isNaN(mw) && Number(weight) > mw) return false;
       if (f.source === 'fb' && l.source !== 'facebook') return false;
       if (f.source === 'direct' && l.source === 'facebook') return false;
-      if (f.hideExpired && isExpired(l)) return false;
+      if (f.hideExpired && (isExpired(l) || (isLoad && l.status && l.status !== 'activ'))) return false;
+      if (isLoad && f.mode) {
+        const contact = l.bidMode === 'contact' || l.source === 'facebook';
+        if (f.mode === 'auction' && !(String(l.bidMode).includes('licitatie') && !contact)) return false;
+        if (f.mode === 'book' && !(String(l.bidMode).includes('fix') && !contact)) return false;
+        if (f.mode === 'contact' && !contact) return false;
+      }
       if (q) {
         const hay = norm([fromHay, toHay, l.contactName, l.notes, vehicleLabel(l.vehicleType), l.sourceGroup].join(' '));
         if (!q.split(/\s+/).every((w) => hay.includes(w))) return false;
@@ -47,6 +53,8 @@ export default function ListingsPage({ kind, items, onOpen, onAdd }) {
       weightDesc: (a, b) => wOf(b) - wOf(a),
       priceAsc: (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity),
       priceDesc: (a, b) => (b.price ?? -1) - (a.price ?? -1),
+      deadline: (a, b) => { const dl = (x) => { const t = Date.parse(x.bidDeadline); return t > Date.now() ? t : 9e15; }; return dl(a) - dl(b) || dateOf(a).localeCompare(dateOf(b)); },
+      perKmDesc: (a, b) => ((b.bestBid || b.bookNowPrice || b.price || 0) / (b.distanceKm || 1e9)) - ((a.bestBid || a.bookNowPrice || a.price || 0) / (a.distanceKm || 1e9)),
     }[sort];
     return [...list].sort(cmp);
   }, [items, f, sort, isLoad]);
@@ -76,6 +84,8 @@ export default function ListingsPage({ kind, items, onOpen, onAdd }) {
             <option value="weightAsc">Sortare: {isLoad ? 'greutate' : 'capacitate'} ↑</option>
             {isLoad && <option value="priceAsc">Sortare: preț ↑</option>}
             {isLoad && <option value="priceDesc">Sortare: preț ↓</option>}
+            {isLoad && <option value="deadline">Sortare: licitații care se închid curând</option>}
+            {isLoad && <option value="perKmDesc">Sortare: €/km ↓</option>}
           </select>
         </div>
         <div className={`filters-grid${showFilters ? ' open' : ''}`}>
@@ -97,7 +107,17 @@ export default function ListingsPage({ kind, items, onOpen, onAdd }) {
               <option value="fb">Preluate din Facebook</option>
             </select>
           </label>
-          <label className="check"><input type="checkbox" checked={f.hideExpired} onChange={set('hideExpired')} /> Ascunde anunțurile expirate</label>
+          {isLoad && (
+            <label className="field"><span className="field-label">Mod de atribuire</span>
+              <select value={f.mode} onChange={set('mode')}>
+                <option value="">Toate</option>
+                <option value="auction">Licitație</option>
+                <option value="book">Rezervă acum (preț fix)</option>
+                <option value="contact">Doar contact (ex. Facebook)</option>
+              </select>
+            </label>
+          )}
+          <label className="check"><input type="checkbox" checked={f.hideExpired} onChange={set('hideExpired')} /> Doar anunțuri disponibile</label>
           <button className="btn small" onClick={() => setF(emptyFilters)}>Resetează filtrele</button>
         </div>
         <datalist id="country-names">{COUNTRIES.map(([c, n]) => <option key={c} value={n} />)}</datalist>
@@ -106,7 +126,7 @@ export default function ListingsPage({ kind, items, onOpen, onAdd }) {
       {filtered.length === 0 ? (
         <div className="card empty">Niciun anunț nu corespunde filtrelor.<br /><button className="btn small" onClick={() => setF(emptyFilters)}>Resetează filtrele</button></div>
       ) : (
-        <div className="list">{filtered.map((l) => <ListingCard key={l.id} l={l} onOpen={onOpen} />)}</div>
+        <div className="list">{filtered.map((l) => <ListingCard key={l.id} l={l} onOpen={onOpen} company={companies[isLoad ? l.shipperId : l.carrierId]} />)}</div>
       )}
     </section>
   );

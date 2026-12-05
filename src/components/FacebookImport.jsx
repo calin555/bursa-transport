@@ -38,10 +38,10 @@ export default function FacebookImport({ items, onSaveMany, go }) {
     const ok = [], next = [];
     for (const d of drafts) {
       if (!d.include) { next.push(d); continue; }
-      const errors = validate(d.kind, d.values);
+      const errors = validate(d.kind, { ...d.values, bidMode: 'contact' });
       const dup = isDuplicateSource(d.sourceUrl, items);
       if (Object.keys(errors).length || dup) next.push({ ...d, errors, dupWarn: dup });
-      else ok.push({ kind: d.kind, ...normalizeFields(d.kind, d.values), source: 'facebook', sourceUrl: d.sourceUrl.trim(), sourceAuthor: d.author.trim(), sourceGroup: d.group.trim(), sourceText: d.text });
+      else ok.push({ kind: d.kind, ...normalizeFields(d.kind, { ...d.values, bidMode: 'contact' }), bidMode: 'contact', source: 'facebook', sourceUrl: d.sourceUrl.trim(), sourceAuthor: d.author.trim(), sourceGroup: d.group.trim(), sourceText: d.text });
     }
     if (ok.length) await onSaveMany(ok);
     setDrafts(next);

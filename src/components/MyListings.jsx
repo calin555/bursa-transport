@@ -1,36 +1,85 @@
+import { useEffect, useState } from 'react';
+import * as api from '../data/api';
 import ListingCard from './ListingCard';
+import { BID_STATUS, money } from './ui';
 
-export default function MyListings({ items, uid, onOpen, onEdit, onDelete, go }) {
-  const mine = items.filter((l) => l.ownerId === uid).sort((a, b) => b.createdAt - a.createdAt);
-  const section = (kind, title) => {
-    const list = mine.filter((l) => l.kind === kind);
+export default function MyListings({ items, session, onOpen, onEdit, onDelete, go, companies }) {
+  const [myBids, setMyBids] = useState([]);
+  useEffect(() => { if (session.role === 'carrier') api.listMyBids().then(setMyBids); }, [session.role, items]);
+  const byId = Object.fromEntries(items.map((l) => [l.id, l]));
+  const sortNew = (a, b) => b.createdAt - a.createdAt;
+
+  if (session.role === 'shipper') {
+    const mine = items.filter((l) => l.kind === 'load' && (l.shipperId === session.companyId || (l.ownerId === session.uid && !l.shipperId))).sort(sortNew);
+    const groups = [
+      ['Cu oferte / în licitație', mine.filter((l) => l.status === 'activ' && l.bidMode !== 'contact')],
+      ['În desfășurare (atribuite / în tranzit)', mine.filter((l) => l.status === 'atribuit' || l.status === 'in_tranzit')],
+      ['Doar contact', mine.filter((l) => l.status === 'activ' && l.bidMode === 'contact')],
+      ['Finalizate / anulate', mine.filter((l) => l.status === 'livrat' || l.status === 'anulat')],
+    ];
+    const pending = mine.reduce((s, l) => s + (l.status === 'activ' ? l.bidCount || 0 : 0), 0);
     return (
-      <div>
-        <h2>{title} ({list.length})</h2>
-        {list.length === 0 ? <div className="card empty small">Nu ai niciun anunț aici încă.</div> : (
-          <div className="list">
-            {list.map((l) => (
-              <ListingCard key={l.id} l={l} onOpen={onOpen} actions={<>
-                <button className="btn small" onClick={() => onEdit(l)}>✏️ Editează</button>
-                <button className="btn small danger" onClick={() => onDelete(l)}>🗑 Șterge</button>
-              </>} />
-            ))}
+      <section>
+        <div className="page-head">
+          <div><h1>Încărcările mele</h1><p className="muted">Rol: Expeditor · {companies[session.companyId]?.name} · {pending} oferte primite pe încărcările active</p></div>
+          <div className="head-btns"><button className="btn primary" onClick={() => go('add-load')}>＋ Încărcare nouă</button></div>
+        </div>
+        {groups.map(([title, list]) => (
+          <div key={title}>
+            <h2>{title} ({list.length})</h2>
+            {list.length === 0 ? <div className="card empty small">Nimic aici.</div> : (
+              <div className="list">{list.map((l) => (
+                <ListingCard key={l.id} l={l} onOpen={onOpen} actions={<>
+                  <button className="btn small primary" onClick={() => onOpen(l)}>{l.status === 'activ' && l.bidCount ? `Vezi ${l.bidCount} oferte` : 'Deschide'}</button>
+                  {l.status === 'activ' && !l.bidCount && <button className="btn small" onClick={() => onEdit(l)}>✏️ Editează</button>}
+                  {(l.status === 'activ' && !l.bidCount) && <button className="btn small danger" onClick={() => onDelete(l)}>🗑 Șterge</button>}
+                </>} />
+              ))}</div>
+            )}
           </div>
-        )}
+        ))}
+      </section>
+    );
+  }
+
+  const awarded = items.filter((l) => l.kind === 'load' && l.carrierId === session.companyId).sort(sortNew);
+  const trucks = items.filter((l) => l.kind === 'truck' && (l.carrierId === session.companyId || l.ownerId === session.uid)).sort(sortNew);
+  const activeBids = myBids.filter((b) => ['activa', 'contraoferta'].includes(b.status));
+  const closedBids = myBids.filter((b) => !['activa', 'contraoferta'].includes(b.status));
+  const bidRow = (b) => {
+    const l = byId[b.loadId];
+    if (!l) return null;
+    return (
+      <div key={b.id} className="card bid-row" onClick={() => onOpen(l)} role="button" tabIndex={0}>
+        <div><b>{l.fromCity} → {l.toCity}</b> <span className="muted">· {l.distanceKm ? `${l.distanceKm} km` : ''}</span></div>
+        <div className="bid-row-r">
+          <span>Oferta ta: <b>{money(b.price)}</b></span>
+          <span className={`bid-status ${b.status}`}>{BID_STATUS[b.status]}{b.status === 'contraoferta' ? ` – expeditorul propune ${money(b.counterPrice)}` : ''}</span>
+          {l.status === 'activ' && l.bestBid && <span className="muted">cea mai bună: {money(l.bestBid)}</span>}
+        </div>
       </div>
     );
   };
   return (
     <section>
       <div className="page-head">
-        <div><h1>Anunțurile mele</h1><p className="muted">Anunțurile postate din acest browser (salvate local).</p></div>
-        <div className="head-btns">
-          <button className="btn primary" onClick={() => go('add-load')}>＋ Încărcare</button>
-          <button className="btn" onClick={() => go('add-truck')}>＋ Camion</button>
-        </div>
+        <div><h1>Activitatea mea</h1><p className="muted">Rol: Transportator · {companies[session.companyId]?.name}</p></div>
+        <div className="head-btns"><button className="btn primary" onClick={() => go('loads')}>Caută încărcături</button><button className="btn" onClick={() => go('add-truck')}>＋ Camion liber</button></div>
       </div>
-      {section('load', 'Încărcările mele')}
-      {section('truck', 'Camioanele mele')}
+      <h2>Ofertele mele active ({activeBids.length})</h2>
+      {activeBids.length === 0 ? <div className="card empty small">Nu ai oferte active. Licitează la o încărcare din listă.</div> : activeBids.map(bidRow)}
+      <h2>Curse câștigate ({awarded.length})</h2>
+      {awarded.length === 0 ? <div className="card empty small">Încă nicio cursă atribuită.</div> : <div className="list">{awarded.map((l) => <ListingCard key={l.id} l={l} onOpen={onOpen} />)}</div>}
+      <h2>Camioanele mele ({trucks.length})</h2>
+      {trucks.length === 0 ? <div className="card empty small">Nu ai camioane publicate.</div> : (
+        <div className="list">{trucks.map((l) => (
+          <ListingCard key={l.id} l={l} onOpen={onOpen} actions={<>
+            <button className="btn small" onClick={() => onEdit(l)}>✏️ Editează</button>
+            <button className="btn small danger" onClick={() => onDelete(l)}>🗑 Șterge</button>
+          </>} />
+        ))}</div>
+      )}
+      {closedBids.length > 0 && (<><h2>Istoric oferte ({closedBids.length})</h2>{closedBids.map(bidRow)}</>)}
     </section>
   );
 }

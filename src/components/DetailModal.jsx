@@ -2,10 +2,11 @@ import { useEffect } from 'react';
 import { countryName, vehicleLabel } from '../data/constants';
 import { fmtDate, telHref, waHref, hasVal, orUnspec } from '../utils';
 import { Badges, priceText } from './ListingCard';
+import { Stars, VerifyBadges } from './ui';
 
 const Row = ({ k, v }) => (v === '' || v == null ? null : <div className="drow"><dt>{k}</dt><dd>{v}</dd></div>);
 
-export default function DetailModal({ l, onClose }) {
+export default function DetailModal({ l, onClose, company, onCompany }) {
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
@@ -70,6 +71,15 @@ export default function DetailModal({ l, onClose }) {
             )}
           </div>
         </div>
+
+        {company && (
+          <div className="company-mini inline">
+            <div className="kind-tag">Transportator</div>
+            <button className="link big" onClick={() => onCompany(company.id)}>{company.name}</button>
+            <div><Stars value={company.ratingAvg} count={company.ratingCount} small /></div>
+            <VerifyBadges c={company} />
+          </div>
+        )}
 
         {l.source === 'facebook' && (
           <div className="fb-source">

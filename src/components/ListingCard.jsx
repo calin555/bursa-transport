@@ -1,14 +1,19 @@
 import { countryName, vehicleLabel } from '../data/constants';
+import { perKm } from '../data/market';
 import { fmtDate, fmtShort, hasVal, orUnspec } from '../utils';
 import { isExpired } from '../validation';
+import { Countdown, StatusChip, money } from './ui';
 
 export function Badges({ l }) {
+  const contactOnly = l.kind === 'load' && (l.bidMode === 'contact' || l.source === 'facebook');
   return (
     <>
       {l.demo && <span className="badge demo" title="Date demo – anunț fictiv">DEMO</span>}
       {l.source === 'facebook' && <span className="badge fb">Preluat din Facebook</span>}
-      {l.ownerId !== 'demo' && l.source !== 'facebook' && !l.readOnly && <span className="badge mine">Al meu</span>}
-      {isExpired(l) && <span className="badge expired">Expirat</span>}
+      {contactOnly && <span className="badge contact" title="Fără licitație: contactezi direct expeditorul">Doar contact</span>}
+      {l.kind === 'load' && String(l.bidMode).includes('fix') && l.status === 'activ' && <span className="badge book">⚡ Rezervă acum</span>}
+      {l.ownerId !== 'demo' && l.source !== 'facebook' && !l.readOnly && !l.demo && <span className="badge mine">Al meu</span>}
+      {l.status === 'activ' && isExpired(l) && <span className="badge expired">Expirat</span>}
     </>
   );
 }
@@ -19,7 +24,28 @@ export const routeParts = (l) =>
     ? { from: orUnspec(l.fromCity), fromC: l.fromCountry, to: orUnspec(l.toCity || countryName(l.toCountry)), toC: l.toCountry }
     : { from: orUnspec(l.locCity), fromC: l.locCountry, to: l.destCity || (l.destCountry ? countryName(l.destCountry) : 'Oriunde'), toC: l.destCountry };
 
-export default function ListingCard({ l, onOpen, actions }) {
+function LoadPrice({ l }) {
+  const km = l.distanceKm;
+  const contactOnly = l.bidMode === 'contact' || l.source === 'facebook';
+  if (l.status !== 'activ') {
+    return <div className="pricebox"><div className="price">{money(l.finalPrice)}</div><div className="sub">{perKm(l.finalPrice, km) ? `${perKm(l.finalPrice, km).toFixed(2)} €/km` : ''}</div></div>;
+  }
+  if (contactOnly) {
+    return <div className="pricebox"><div className={`price${l.price ? '' : ' nego'}`}>{priceText(l)}</div>{l.price && km ? <div className="sub">{perKm(l.price, km).toFixed(2)} €/km</div> : null}</div>;
+  }
+  const isAuction = String(l.bidMode).includes('licitatie');
+  return (
+    <div className="pricebox">
+      {isAuction && (l.bestBid
+        ? <><div className="price">{money(l.bestBid)}</div><div className="sub">cea mai bună · {l.bidCount} {l.bidCount === 1 ? 'ofertă' : 'oferte'}</div></>
+        : <><div className="price nego">Fără oferte</div><div className="sub">fii primul</div></>)}
+      {l.bookNowPrice && String(l.bidMode).includes('fix') ? <div className="booknow">⚡ {money(l.bookNowPrice)}{km ? ` · ${perKm(l.bookNowPrice, km).toFixed(2)} €/km` : ''}</div> : null}
+      {isAuction && l.bidDeadline && <Countdown iso={l.bidDeadline} compact />}
+    </div>
+  );
+}
+
+export default function ListingCard({ l, onOpen, actions, company }) {
   const r = routeParts(l);
   const isLoad = l.kind === 'load';
   return (
@@ -29,22 +55,20 @@ export default function ListingCard({ l, onOpen, actions }) {
           <span className="city">{r.from}<small>{r.fromC}</small></span>
           <span className="arrow" aria-hidden>→</span>
           <span className="city">{r.to}<small>{r.toC}</small></span>
+          {isLoad && l.distanceKm ? <span className="km">{l.distanceKm} km</span> : null}
         </div>
         <div className="meta">
           <span>📅 {isLoad ? (hasVal(l.loadDate) ? `${fmtShort(l.loadDate)}${l.unloadDate ? ' → ' + fmtShort(l.unloadDate) : ''}` : 'nespecificat') : (hasVal(l.availDate) ? `din ${fmtDate(l.availDate)}` : 'nespecificat')}</span>
           <span>🚚 {vehicleLabel(l.vehicleType)}</span>
           <span>⚖️ {hasVal(isLoad ? l.weight : l.capacity) ? `${isLoad ? l.weight : l.capacity} t` : 'nespecificat'}</span>
           {l.pallets ? <span>📦 {l.pallets} paleți</span> : null}
+          {company && <span>🏢 {company.name}</span>}
         </div>
-        <div className="badges"><Badges l={l} /></div>
+        <div className="badges">{isLoad && <StatusChip l={l} />}<Badges l={l} />{l.myBid && <span className="badge mybid">Oferta ta: {money(l.myBid.status === 'contraoferta' ? l.myBid.counterPrice : l.myBid.price)}{l.myBid.status === 'contraoferta' ? ' (contraofertă)' : ''}</span>}</div>
       </div>
       <div className="listing-side">
-        {isLoad && <div className={`price${l.price ? '' : ' nego'}`}>{priceText(l)}</div>}
-        {actions ? (
-          <div className="row-actions" onClick={(e) => e.stopPropagation()}>{actions}</div>
-        ) : (
-          <button className="btn small">Detalii</button>
-        )}
+        {isLoad ? <LoadPrice l={l} /> : null}
+        {actions ? <div className="row-actions" onClick={(e) => e.stopPropagation()}>{actions}</div> : <button className="btn small">Detalii</button>}
       </div>
     </article>
   );

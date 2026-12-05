@@ -1,16 +1,39 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ListingFields from './ListingFields';
 import { emptyFor, validate, normalizeFields } from '../validation';
+import { estimateKm } from '../data/geo';
+import { laneInsights } from '../data/api';
+import { money } from './ui';
+
+const localDT = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 export default function ListingForm({ kind, initial, onSave, onCancel }) {
   const editing = !!initial;
   const [values, setValues] = useState(() => {
-    if (!initial) return emptyFor(kind);
-    const base = { ...emptyFor(kind), ...initial };
-    if (kind === 'load') base.price = initial.price == null ? '' : String(initial.price);
+    const base = { ...emptyFor(kind), ...(initial || {}) };
+    if (kind === 'load') {
+      base.price = initial?.price == null ? '' : String(initial.price);
+      base.bookNowPrice = initial?.bookNowPrice == null ? '' : String(initial.bookNowPrice);
+      base.distanceKm = initial?.distanceKm == null ? '' : String(initial.distanceKm);
+      base.paymentTerms = initial?.paymentTerms == null ? '30' : String(initial.paymentTerms);
+      base.bidMode = initial?.bidMode || 'licitatie';
+      base.bidDeadline = initial?.bidDeadline ? localDT(new Date(initial.bidDeadline)) : localDT(new Date(Date.now() + 24 * 3600e3));
+    }
     return base;
   });
   const [errors, setErrors] = useState({});
+  const [ins, setIns] = useState(null);
+
+  // distanța estimată + tariful mediu pe rută
+  useEffect(() => {
+    if (kind !== 'load') return;
+    const est = estimateKm(values.fromCity.trim(), values.toCity.trim());
+    if (est && (!values.distanceKm || values._autoKm)) setValues((v) => ({ ...v, distanceKm: String(est), _autoKm: true }));
+    const km = Number(values.distanceKm) || est;
+    if (km && values.vehicleType) {
+      laneInsights({ fromCity: values.fromCity.trim(), toCity: values.toCity.trim(), fromCountry: values.fromCountry, toCountry: values.toCountry, vehicleType: values.vehicleType, distanceKm: km }).then(setIns);
+    } else setIns(null);
+  }, [kind, values.fromCity, values.toCity, values.vehicleType, values.distanceKm, values.fromCountry, values.toCountry]); // eslint-disable-line
 
   const submit = (e) => {
     e.preventDefault();
@@ -20,15 +43,24 @@ export default function ListingForm({ kind, initial, onSave, onCancel }) {
       requestAnimationFrame(() => document.querySelector('.has-error input, .has-error select')?.focus());
       return;
     }
-    onSave(normalizeFields(kind, values));
+    const { _autoKm, ...clean } = values;
+    onSave(normalizeFields(kind, clean));
   };
+
+  const insightBox = ins ? (
+    <div className="alert info-alert insight-inline">
+      <span>📈 Media pieței pe rută: <b>{ins.avgPerKm.toFixed(2)} €/km</b> → aprox. <b>{money(ins.suggested)}</b> ({ins.basis}).</span>
+      {String(values.bidMode).includes('fix') && <button type="button" className="btn small" onClick={() => setValues((v) => ({ ...v, bookNowPrice: String(ins.suggested) }))}>Folosește ca preț „Rezervă acum”</button>}
+    </div>
+  ) : null;
 
   const title = `${editing ? 'Editează' : 'Adaugă'} ${kind === 'load' ? 'încărcare' : 'camion liber'}`;
   return (
     <form className="card form-card" onSubmit={submit} noValidate>
       <h2>{title}</h2>
+      {kind === 'load' && <p className="muted">Publici ca expeditor: transportatorii verificați trimit oferte până la termen sau rezervă instant la prețul fix.</p>}
       {Object.keys(errors).length > 0 && <div className="alert error-alert">Verifică câmpurile marcate cu roșu.</div>}
-      <ListingFields kind={kind} values={values} errors={errors} onChange={setValues} />
+      <ListingFields kind={kind} values={values} errors={errors} onChange={(v) => setValues({ ...v, _autoKm: v.distanceKm !== values.distanceKm ? false : values._autoKm })} auction={kind === 'load'} auctionExtra={insightBox} />
       <div className="form-actions">
         <button type="button" className="btn" onClick={onCancel}>Anulează</button>
         <button type="submit" className="btn primary">{editing ? 'Salvează modificările' : 'Publică anunțul'}</button>
