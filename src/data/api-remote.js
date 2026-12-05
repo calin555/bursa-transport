@@ -454,12 +454,15 @@ function requireAdmin() { if (!S.isAdmin) fail('Doar administratorii.'); }
 export async function adminReviewQueue() {
   requireAdmin();
   const [verifs, docs] = await Promise.all([
-    run(sb.from('company_verifications').select('*').in('status', ['manual_review', 'pending']).order('created_at')),
+    run(sb.from('company_verifications').select('*').order('created_at', { ascending: false }).limit(1000)),
     run(sb.from('company_documents').select('verification_id, storage_path, file_name, mime, size_bytes, created_at')),
   ]);
   const byV = {};
   for (const d of docs) (byV[d.verification_id] ||= []).push({ path: d.storage_path, name: d.file_name, mime: d.mime, size: d.size_bytes });
-  return verifs.map((v) => ({ ...rowToVerif(v), docs: byV[v.id] || [] }));
+  // în coadă rămâne doar ultima verificare per firmă + tip, dacă așteaptă revizuire (una ulterioară reușită o închide)
+  const seen = new Set();
+  const latest = verifs.filter((v) => { const k = v.company_id + v.kind; if (seen.has(k)) return false; seen.add(k); return true; });
+  return latest.filter((v) => ['manual_review', 'pending'].includes(v.status)).reverse().map((v) => ({ ...rowToVerif(v), docs: byV[v.id] || [] }));
 }
 export async function adminReview(id, approve, note, validUntil, limitEur) {
   requireAdmin();

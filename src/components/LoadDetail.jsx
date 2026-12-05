@@ -269,7 +269,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
               {isAuction && (
                 <div className="card">
                   <h2>Oferte ({bids.filter((b) => b.status !== 'retrasa').length})</h2>
-                  {sealed && !isOwner && session.role === 'carrier' && <p className="hint">🔒 Confidențială: vezi doar oferta ta.</p>}
+                  {sealed && !isOwner && session.role === 'carrier' && !session.isAdmin && <p className="hint">🔒 Confidențială: vezi doar oferta ta.</p>}{sealed && session.isAdmin && !isOwner && <p className="hint">🔒 Confidențială – vezi toate ofertele pentru că ești administrator.</p>}
                   {bids.length === 0 && <p className="muted">Nicio ofertă încă.</p>}
                   <div className="bids">
                     {bids.filter((b) => b.status !== 'retrasa').map((b) => {
@@ -312,7 +312,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                   <div><Stars value={shipper.ratingAvg} count={shipper.ratingCount} /></div>
                   <VerifyBadges c={shipper} />
                   <div className="mini-stats">
-                    <span>💶 Plătește în medie în <b>{shipper.daysToPay} zile</b></span>
+                    {shipper.daysToPay != null && <span>💶 Plătește în medie în <b>{shipper.daysToPay} zile</b></span>}
                     {shipper.creditScore != null && <span>📊 Scor credit <b>{shipper.creditScore}/100</b></span>}
                     <span>✅ {shipper.completed} curse finalizate</span>
                   </div>

@@ -43,8 +43,8 @@ export default function CompanyProfile({ id, items, go, onOpen, session, say }) 
           <h2>Statistici</h2>
           <div className="profile-stats">
             <div><b>{c.completed}</b><span>curse finalizate</span></div>
-            {isCarrier ? <div><b>{c.onTimePct}%</b><span>livrări la timp</span></div> : <div><b>{c.daysToPay} zile</b><span>termen mediu de plată</span></div>}
-            {isCarrier ? <div><b>{c.fleet}</b><span>camioane în flotă</span></div> : <div><b>{c.creditScore ?? '—'}</b><span>scor credit /100</span></div>}
+            {isCarrier ? <div><b>{c.onTimePct != null ? `${c.onTimePct}%` : '—'}</b><span>livrări la timp</span></div> : <div><b>{c.daysToPay != null ? `${c.daysToPay} zile` : '—'}</b><span>termen mediu de plată</span></div>}
+            {isCarrier ? <div><b>{c.fleet ?? '—'}</b><span>camioane în flotă</span></div> : <div><b>{c.creditScore ?? '—'}</b><span>scor credit /100</span></div>}
           </div>
           <div className="dist">
             {dist.map(([s, n]) => (
