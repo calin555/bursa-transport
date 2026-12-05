@@ -68,6 +68,7 @@ export async function initSession() {
   const fromReset = /[?&]reset=1/.test(location.search);
   if (/[?&](code|reset)=/.test(location.search)) history.replaceState(null, '', location.pathname + (fromReset ? '#/cont' : location.hash)); // după link magic / resetare (PKCE)
   if (fromReset && S.loggedIn) S = { ...S, recovery: true };
+  if (fromReset) setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 0); // replaceState nu declanșează hashchange
   sb.auth.onAuthStateChange((evt, session) => {
     if (evt === 'PASSWORD_RECOVERY') {
       // link de resetare deschis: utilizatorul e autentificat temporar și trebuie să-și seteze parola nouă în Cont
