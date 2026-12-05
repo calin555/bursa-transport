@@ -1,3 +1,4 @@
+import { FileText } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import * as api from '../data/api';
 import { fmtDateTime } from './ui';
@@ -17,13 +18,13 @@ export default function AdminPage({ go, say, companies, onChanged }) {
     } catch (e) { setErr(e.message); }
   };
   useEffect(() => { load(); }, []);
-  const act = async (fn, msg) => { try { await fn(); say(msg); await load(); onChanged && onChanged(); } catch (e) { say('⚠️ ' + e.message); } };
-  const openDoc = async (path) => { try { window.open(await api.documentUrl(path), '_blank', 'noopener'); } catch (e) { say('⚠️ ' + e.message); } };
+  const act = async (fn, msg) => { try { await fn(); say(msg, 'ok'); await load(); onChanged && onChanged(); } catch (e) { say(e.message, 'err'); } };
+  const openDoc = async (path) => { try { window.open(await api.documentUrl(path), '_blank', 'noopener'); } catch (e) { say(e.message, 'err'); } };
   const list = Object.values(companies).filter((c) => !c.demo).sort((a, b) => (b.riskScore || 0) - (a.riskScore || 0));
 
   return (
-    <section>
-      <h1>Administrare</h1>
+    <section className="fade-in">
+      <div className="page-head"><div><h1>Administrare</h1><p className="muted small">Verificări manuale, risc, duplicate și jurnal de audit</p></div></div>
       <div className="tabs" role="tablist">
         {[['queue', `Verificări (${queue.length})`], ['companies', 'Firme și risc'], ['dups', `Duplicate (${dups.length})`], ['audit', 'Audit']].map(([k, t]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>
@@ -31,17 +32,17 @@ export default function AdminPage({ go, say, companies, onChanged }) {
       </div>
       {err && <div className="alert error-alert">{err}</div>}
       {tab === 'queue' && (
-        <div className="list">
+        <div className="stack">
           {queue.length === 0 && <p className="muted">Nicio cerere în așteptare.</p>}
           {queue.map((v) => (
             <div key={v.id} className="card">
               <div><b>{companies[v.companyId]?.name || v.companyId}</b> · {api.VERIFICATION_LABEL[v.kind]} · <small className="muted">{fmtDateTime(v.createdAt)}</small></div>
               <dl className="details">{Object.entries(v.submitted || {}).map(([k, val]) => <div key={k} className="drow"><dt>{k}</dt><dd>{String(val)}</dd></div>)}</dl>
               {v.summary?.reason && <p className="hint">Motiv revizuire: {v.summary.reason}{v.summary.official_name ? ` (denumire oficială: ${v.summary.official_name})` : ''}</p>}
-              <div className="head-btns">{v.docs.map((d) => <button key={d.path} className="btn small" onClick={() => openDoc(d.path)}>📄 {d.name}</button>)}</div>
+              <div className="head-btns">{v.docs.map((d) => <button key={d.path} className="btn small" onClick={() => openDoc(d.path)}><FileText className="ico-sm" aria-hidden /> {d.name}</button>)}</div>
               {v.method === 'manual' ? (
                 <div className="head-btns">
-                  <button className="btn small primary" onClick={() => { const note = window.prompt('Notă (ce ai verificat):', 'Document verificat'); if (note !== null) act(() => api.adminReview(v.id, true, note, v.validUntil, v.limitEur), 'Aprobat ✔'); }}>Aprobă</button>
+                  <button className="btn small primary" onClick={() => { const note = window.prompt('Notă (ce ai verificat):', 'Document verificat'); if (note !== null) act(() => api.adminReview(v.id, true, note, v.validUntil, v.limitEur), 'Aprobat'); }}>Aprobă</button>
                   <button className="btn small danger" onClick={() => { const note = window.prompt('Motivul respingerii:'); if (note) act(() => api.adminReview(v.id, false, note), 'Respins'); }}>Respinge</button>
                 </div>
               ) : <p className="hint">Verificare automată cu denumire diferită: firma trebuie să ceară corectarea denumirii sau să trimită dovada.</p>}
@@ -67,7 +68,7 @@ export default function AdminPage({ go, say, companies, onChanged }) {
         </table>
       )}
       {tab === 'dups' && (
-        <div className="list">
+        <div className="stack">
           {dups.length === 0 && <p className="muted">Nu există firme cu CUI sau telefon identic.</p>}
           {dups.map((d, i) => <div key={i} className="card"><b>{d.match_type}: {d.match_value}</b><p>{(d.names || []).join(' · ')}</p></div>)}
         </div>

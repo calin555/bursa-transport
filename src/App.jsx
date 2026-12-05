@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { ClipboardList, Download, Gavel, HelpCircle, LayoutDashboard, Menu, MessagesSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck, Sun, Truck, UserCircle, X } from 'lucide-react';
 import * as api from './data/api';
+import { applyTheme, getSidebarCollapsed, getThemePref, resolveTheme, setSidebarCollapsed, setThemePref } from './data/prefs';
 import Dashboard from './components/Dashboard';
 import ListingsPage from './components/ListingsPage';
 import ListingForm from './components/ListingForm';
@@ -10,11 +12,14 @@ import LoadDetail from './components/LoadDetail';
 import CompanyProfile from './components/CompanyProfile';
 import AccountPage from './components/AccountPage';
 import AdminPage from './components/AdminPage';
+import MessagesPage from './components/MessagesPage';
+import HelpPage from './components/HelpPage';
+import { EmptyState, Logo, Skeleton, ToastProvider, useToast } from './components/ui';
 
 const ROUTES = {
   dashboard: 'panou', loads: 'incarcaturi', trucks: 'camioane', mine: 'activitatea-mea',
   'add-load': 'adauga-incarcare', 'add-truck': 'adauga-camion', import: 'import-facebook',
-  load: 'incarcare', company: 'firma', account: 'cont', admin: 'admin',
+  load: 'incarcare', company: 'firma', account: 'cont', admin: 'admin', messages: 'mesaje', help: 'ajutor',
 };
 const BY_HASH = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
 BY_HASH['anunturile-mele'] = 'mine';
@@ -22,8 +27,14 @@ function parseHash() {
   const [seg, param] = location.hash.replace(/^#\/?/, '').split('/');
   return { page: BY_HASH[seg] || 'dashboard', param: param ? decodeURIComponent(param) : null };
 }
+const TITLES = { dashboard: 'Panou', loads: 'Licitații', trucks: 'Camioane libere', mine: 'Cursele mele', 'add-load': 'Încărcare nouă', 'add-truck': 'Camion liber nou', import: 'Import Facebook', load: 'Licitație', company: 'Profil firmă', account: 'Cont', admin: 'Administrare', messages: 'Mesaje', help: 'Ajutor' };
 
 export default function App() {
+  return <ToastProvider><Shell /></ToastProvider>;
+}
+
+function Shell() {
+  const toast = useToast();
   const [route, setRoute] = useState(parseHash);
   const [items, setItems] = useState([]);
   const [companies, setCompanies] = useState({});
@@ -32,9 +43,23 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(null);
   const [editing, setEditing] = useState(null);
-  const [toast, setToast] = useState('');
-  const [menu, setMenu] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const [collapsed, setCollapsed] = useState(getSidebarCollapsed);
+  const [theme, setTheme] = useState(() => resolveTheme(getThemePref()));
   const page = route.page;
+
+  useEffect(() => {
+    applyTheme();
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    const on = () => { if (getThemePref() === 'system') setTheme(applyTheme('system')); };
+    mq?.addEventListener?.('change', on);
+    return () => mq?.removeEventListener?.('change', on);
+  }, []);
+  const toggleTheme = () => setTheme(setThemePref(theme === 'dark' ? 'light' : 'dark'));
+  const toggleSide = () => setCollapsed((c) => { setSidebarCollapsed(!c); return !c; });
+
+  // say(mesaj, tip): tip = 'ok' | 'err' | 'info'
+  const say = useCallback((m, type = 'info') => toast(String(m), type), [toast]);
 
   const refresh = useCallback(async () => {
     const [ls, cs] = await Promise.all([api.listListings(), api.listCompanies()]);
@@ -54,21 +79,20 @@ export default function App() {
     const unre = api.onReconnect(soon);
     return () => { clearTimeout(t); unsub(); unre(); };
   }, [ready, refresh]);
-  useEffect(() => { if (ready) refresh().catch((e) => { setLoading(false); setToast('⚠️ ' + e.message); }); }, [refresh, ready, session.role, session.companyId, session.loggedIn]);
+  useEffect(() => { if (ready) refresh().catch((e) => { setLoading(false); say(e.message, 'err'); }); }, [refresh, ready, session.role, session.companyId, session.loggedIn, say]);
   useEffect(() => {
-    const on = () => { setRoute(parseHash()); setEditing(null); setOpen(null); window.scrollTo(0, 0); };
+    const on = () => { setRoute(parseHash()); setEditing(null); setOpen(null); setDrawer(false); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
-  useEffect(() => { if (toast) { const t = setTimeout(() => setToast(''), 3800); return () => clearTimeout(t); } }, [toast]);
+  useEffect(() => { document.title = `${TITLES[page] || 'Bursa Transport'} · Bursa Transport`; }, [page]);
 
   const go = (p, param) => {
-    setEditing(null); setMenu(false); setOpen(null);
+    setEditing(null); setDrawer(false); setOpen(null);
     const h = '#/' + ROUTES[p] + (param ? '/' + encodeURIComponent(param) : '');
     if (location.hash !== h) location.hash = h; else setRoute(parseHash());
     window.scrollTo(0, 0);
   };
-  const say = (m) => setToast(m);
   const openItem = (l) => (l.kind === 'load' ? go('load', l.id) : setOpen(l));
   const switchRole = (role) => {
     setSession(api.setRole(role));
@@ -78,24 +102,24 @@ export default function App() {
   const saveNew = (kind) => async (data) => {
     try {
       const item = await api.createListing({ kind, ...data });
-      await refresh(); say('Anunțul a fost publicat ✔');
+      await refresh(); say('Anunțul a fost publicat', 'ok');
       if (kind === 'load') go('load', item.id); else go('mine');
-    } catch (e) { say('⚠️ ' + e.message); }
+    } catch (e) { say(e.message, 'err'); }
   };
   const saveEdit = async (data) => {
-    try { await api.updateListing(editing.id, data); await refresh(); say('Modificările au fost salvate ✔'); go(editing.kind === 'load' ? 'load' : 'mine', editing.kind === 'load' ? editing.id : undefined); }
-    catch (e) { say('⚠️ ' + e.message); }
+    try { await api.updateListing(editing.id, data); await refresh(); say('Modificările au fost salvate', 'ok'); go(editing.kind === 'load' ? 'load' : 'mine', editing.kind === 'load' ? editing.id : undefined); }
+    catch (e) { say(e.message, 'err'); }
   };
   const startEdit = (l) => { setEditing(l); setRoute({ page: l.kind === 'load' ? 'add-load' : 'add-truck', param: null }); window.scrollTo(0, 0); };
   const remove = async (l) => {
     if (!window.confirm('Ștergi acest anunț?')) return;
-    try { await api.deleteListing(l.id); await refresh(); say('Anunț șters'); } catch (e) { say('⚠️ ' + e.message); }
+    try { await api.deleteListing(l.id); await refresh(); say('Anunț șters', 'ok'); } catch (e) { say(e.message, 'err'); }
   };
   const saveMany = async (list) => {
-    try { await api.createListings(list); await refresh(); say(`${list.length} anunț(uri) preluate din Facebook ✔`); }
-    catch (e) { say('⚠️ ' + e.message); throw e; }
+    try { await api.createListings(list); await refresh(); say(`${list.length} anunț(uri) preluate din Facebook`, 'ok'); }
+    catch (e) { say(e.message, 'err'); throw e; }
   };
-  // în modul live, publicarea / activitatea cer cont + firmă (și rolul potrivit)
+  // publicarea / activitatea cer cont + firmă (și rolul potrivit)
   const gate = (need) => {
     if (!session.loggedIn) return { msg: 'Intră în cont ca să continui. Contul este gratuit.', btn: 'Intră în cont' };
     if (session.blocked) return { msg: 'Firma ta este blocată temporar de administrator. Contactează suportul.', btn: null };
@@ -104,67 +128,125 @@ export default function App() {
     return null;
   };
   const Gate = ({ g }) => (
-    <div className="card empty narrow"><p>{g.msg}</p>{g.btn && <button className="btn primary" onClick={() => go('account')}>{g.btn}</button>}</div>
+    <div className="card narrow"><EmptyState icon={UserCircle} title={g.msg} action={g.btn && <button className="btn primary" onClick={() => go('account')}>{g.btn}</button>} /></div>
   );
 
   const kindForm = page === 'add-load' ? 'load' : 'truck';
-  const NAV = [['dashboard', 'Panou'], ['loads', 'Încărcături'], ['trucks', 'Camioane libere'], ['mine', session.role === 'shipper' ? 'Încărcările mele' : 'Activitatea mea'], ['import', 'Import Facebook'], ...(session.isAdmin ? [['admin', 'Admin']] : [])];
-  const me = companies[session.companyId];
   const formGate = page === 'add-load' || page === 'add-truck' ? gate(editing ? null : kindForm === 'load' ? 'shipper' : 'carrier') : null;
+  const activeLoads = items.filter((l) => l.kind === 'load' && api.biddingOpen(l)).length;
+  const navActive = (k) => page === k || (k === 'loads' && page === 'load') || (k === 'mine' && (page === 'add-load' || page === 'add-truck'));
+
+  const SIDE = [
+    ['Operațiuni', [
+      ['dashboard', 'Panou', LayoutDashboard],
+      ['loads', 'Licitații', Gavel, activeLoads],
+      ['trucks', 'Camioane libere', Truck],
+      ['mine', session.role === 'shipper' ? 'Încărcările mele' : 'Cursele mele', ClipboardList],
+      ['messages', 'Mesaje', MessagesSquare],
+    ]],
+    ['Instrumente', [
+      ...(session.role === 'shipper' ? [['add-load', 'Publică încărcare', Plus]] : session.role === 'carrier' ? [['add-truck', 'Adaugă camion', Plus]] : []),
+      ['import', 'Import Facebook', Download],
+      ...(session.isAdmin ? [['admin', 'Administrare', ShieldCheck]] : []),
+      ['help', 'Ajutor', HelpCircle],
+    ]],
+  ];
+  const BOTTOM = [['dashboard', 'Panou', LayoutDashboard], ['loads', 'Licitații', Gavel], ['mine', 'Curse', ClipboardList], ['messages', 'Mesaje', MessagesSquare], ['account', 'Cont', UserCircle]];
+  const initials = (session.company?.name || session.email || '?').replace(/^(SC|S\.C\.)\s+/i, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+
+  const sidebar = (
+    <aside className="sidebar" aria-label="Navigare principală" style={drawer ? { display: 'flex', position: 'fixed', left: 0, top: 0, width: 260, boxShadow: 'var(--shadow-pop)' } : undefined}>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <button className="brand" onClick={() => go('dashboard')} aria-label="Bursa Transport – Panou"><Logo /><span className="brand-name">Bursa Transport<small>Freight exchange</small></span></button>
+        {drawer && <button className="icon-btn" style={{ background: 'transparent', color: '#fff', borderColor: 'transparent' }} onClick={() => setDrawer(false)} aria-label="Închide meniul"><X className="ico" /></button>}
+      </div>
+      <nav>
+        {SIDE.map(([sec, list]) => (
+          <div key={sec}>
+            <div className="nav-sec">{sec}</div>
+            {list.map(([k, label, I, count]) => (
+              <button key={k} className={`nav-item${navActive(k) ? ' active' : ''}`} aria-current={navActive(k) ? 'page' : undefined} onClick={() => go(k)} title={collapsed ? label : undefined}>
+                <I className="ico" aria-hidden /><span className="nav-label">{label}</span>{count ? <span className="count">{count}</span> : null}
+              </button>
+            ))}
+          </div>
+        ))}
+      </nav>
+      <div className="side-foot">
+        <button className={`nav-item${page === 'account' ? ' active' : ''}`} onClick={() => go('account')} title={collapsed ? 'Cont' : undefined}><UserCircle className="ico" aria-hidden /><span className="nav-label">{session.loggedIn ? (session.company?.name || 'Contul meu') : 'Intră în cont'}</span></button>
+        {!drawer && <button className="nav-item" onClick={toggleSide} aria-label={collapsed ? 'Extinde meniul' : 'Restrânge meniul'}>{collapsed ? <PanelLeftOpen className="ico" aria-hidden /> : <PanelLeftClose className="ico" aria-hidden />}<span className="nav-label">Restrânge</span></button>}
+      </div>
+    </aside>
+  );
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="topbar-in">
-          <button className="brand" onClick={() => go('dashboard')}><span className="logo">🚚</span> Bursa Transport</button>
-          {session.canSwitch ? (
-            <div className="role-switch" role="group" aria-label="Rol">
-              <button className={session.role === 'shipper' ? 'on' : ''} onClick={() => switchRole('shipper')}>Expeditor</button>
-              <button className={session.role === 'carrier' ? 'on' : ''} onClick={() => switchRole('carrier')}>Transportator</button>
-            </div>
-          ) : session.loggedIn && session.role ? (
-            <span className="role-chip" title="Rolul firmei tale">{session.role === 'carrier' ? 'Transportator' : 'Expeditor'}</span>
-          ) : (
-            <button className="btn small login-btn" onClick={() => go('account')}>{session.loggedIn ? 'Înregistrează firma' : 'Intră în cont'}</button>
-          )}
-          <button className="burger" onClick={() => setMenu((m) => !m)} aria-label="Meniu">☰</button>
-          <nav className={menu ? 'open' : ''}>
-            {NAV.map(([k, label]) => (
-              <button key={k} className={page === k ? 'active' : ''} onClick={() => go(k)}>{label}</button>
-            ))}
-            <button className={`me-link${page === 'account' ? ' active' : ''}`} onClick={() => go('account')} title="Contul meu">👤 {session.loggedIn ? (session.company?.name || 'Contul meu') : 'Cont'}</button>
-          </nav>
-        </div>
-      </header>
-
-      <main className="container">
-        {loading || !ready ? <p className="muted">Se încarcă…</p> : (
-          <>
-            {page === 'dashboard' && <Dashboard items={items} session={session} go={go} onOpen={openItem} companies={companies} />}
-            {page === 'loads' && <ListingsPage kind="load" items={items.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} />}
-            {page === 'trucks' && <ListingsPage kind="truck" items={items.filter((l) => l.kind === 'truck')} onOpen={openItem} onAdd={() => go('add-truck')} companies={companies} />}
-            {page === 'mine' && gate(null) && <Gate g={gate(null)} />}
-            {page === 'mine' && !gate(null) && <MyListings items={items} session={session} onOpen={openItem} onEdit={startEdit} onDelete={remove} go={go} companies={companies} />}
-            {formGate && <Gate g={formGate} />}
-            {(page === 'add-load' || page === 'add-truck') && !formGate && (
-              <ListingForm key={(editing?.id || 'new') + kindForm} kind={editing ? editing.kind : kindForm} initial={editing}
-                onSave={editing ? saveEdit : saveNew(kindForm)} onCancel={() => go(editing ? 'mine' : kindForm === 'load' ? 'loads' : 'trucks')} />
+    <div  className={`shell${collapsed && !drawer ? ' collapsed' : ''}`}>
+      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Sari la conținut</a>
+      {sidebar}
+      {drawer && <div className="overlay" style={{ zIndex: 29 }} onClick={() => setDrawer(false)} />}
+      <div className="main">
+        <header className="topbar">
+          <button className="icon-btn mobile-brand" onClick={() => setDrawer(true)} aria-label="Deschide meniul"><Menu className="ico" /></button>
+          <button className="mobile-brand brand" style={{ padding: 0, color: 'var(--text)' }} onClick={() => go('dashboard')} aria-label="Bursa Transport"><Logo size={26} /></button>
+          <div className="crumb">{TITLES[page]}</div>
+          <div className="top-actions">
+            {session.canSwitch ? (
+              <div className="role-switch" role="group" aria-label="Rol">
+                <button className={session.role === 'shipper' ? 'on' : ''} aria-pressed={session.role === 'shipper'} onClick={() => switchRole('shipper')}>Expeditor</button>
+                <button className={session.role === 'carrier' ? 'on' : ''} aria-pressed={session.role === 'carrier'} onClick={() => switchRole('carrier')}>Transportator</button>
+              </div>
+            ) : session.loggedIn && session.role ? (
+              <span className="role-chip" title="Rolul firmei tale">{session.role === 'carrier' ? 'Transportator' : 'Expeditor'}</span>
+            ) : (
+              <button className="btn small primary login-btn" onClick={() => go('account')}>{session.loggedIn ? 'Înregistrează firma' : 'Intră în cont'}</button>
             )}
-            {page === 'import' && <FacebookImport items={items} onSaveMany={saveMany} go={go} />}
-            {page === 'load' && <LoadDetail key={route.param} id={route.param} session={session} go={go} onChanged={refresh} say={say} />}
-            {page === 'account' && <AccountPage session={session} go={go} say={say} />}
-            {page === 'company' && <CompanyProfile key={route.param} id={route.param} items={items} go={go} onOpen={openItem} session={session} say={say} />}
-            {page === 'admin' && (session.isAdmin ? <AdminPage go={go} say={say} companies={companies} onChanged={refresh} /> : <div className="card empty narrow"><p>Pagină disponibilă doar administratorilor.</p></div>)}
-          </>
-        )}
-      </main>
+            <button className="icon-btn theme-toggle" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Comută pe tema luminoasă' : 'Comută pe tema întunecată'} title="Temă luminoasă / întunecată">
+              {theme === 'dark' ? <Sun className="ico" /> : <Moon className="ico" />}
+            </button>
+            {session.loggedIn && <button className="user-chip" onClick={() => go('account')} aria-label="Contul meu"><span className="avatar-sm">{initials}</span><span>{session.company?.name || session.email}</span></button>}
+          </div>
+        </header>
 
-      <footer className="footer">
-        <span>Bursa Transport · licitație inversă pentru transport marfă · EUR, km · anunțurile marcate DEMO sunt exemple, nu firme reale</span>
-      </footer>
+        <main id="main" className="container" tabIndex={-1}>
+          {loading || !ready ? (
+            page === 'loads' || page === 'trucks' ? <div className="card"><Skeleton rows={8} /></div>
+              : <><div className="kpis">{[0, 1, 2, 3].map((i) => <div key={i} className="sk sk-kpi" />)}</div><div className="card"><Skeleton rows={6} /></div></>
+          ) : (
+            <>
+              {page === 'dashboard' && <Dashboard items={items} session={session} go={go} onOpen={openItem} companies={companies} />}
+              {page === 'loads' && <ListingsPage kind="load" items={items.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
+              {page === 'trucks' && <ListingsPage kind="truck" items={items.filter((l) => l.kind === 'truck')} onOpen={openItem} onAdd={() => go('add-truck')} companies={companies} session={session} go={go} onChanged={refresh} />}
+              {page === 'mine' && gate(null) && <Gate g={gate(null)} />}
+              {page === 'mine' && !gate(null) && <MyListings items={items} session={session} onOpen={openItem} onEdit={startEdit} onDelete={remove} go={go} companies={companies} />}
+              {formGate && <Gate g={formGate} />}
+              {(page === 'add-load' || page === 'add-truck') && !formGate && (
+                <ListingForm key={(editing?.id || 'new') + kindForm} kind={editing ? editing.kind : kindForm} initial={editing}
+                  onSave={editing ? saveEdit : saveNew(kindForm)} onCancel={() => go(editing ? 'mine' : kindForm === 'load' ? 'loads' : 'trucks')} />
+              )}
+              {page === 'import' && <FacebookImport items={items} onSaveMany={saveMany} go={go} />}
+              {page === 'load' && <LoadDetail key={route.param} id={route.param} session={session} go={go} onChanged={refresh} say={say} />}
+              {page === 'account' && <AccountPage session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
+              {page === 'company' && <CompanyProfile key={route.param} id={route.param} items={items} go={go} onOpen={openItem} session={session} say={say} />}
+              {page === 'messages' && <MessagesPage items={items} session={session} companies={companies} go={go} />}
+              {page === 'help' && <HelpPage go={go} />}
+              {page === 'admin' && (session.isAdmin ? <AdminPage go={go} say={say} companies={companies} onChanged={refresh} /> : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Pagină disponibilă doar administratorilor" /></div>)}
+            </>
+          )}
+        </main>
+
+        <footer className="footer">
+          <span>Bursa Transport · licitație inversă pentru transport marfă · EUR, km</span>
+          <span>Anunțurile marcate „Date demonstrative” sunt exemple, nu firme reale · <button className="link small" onClick={() => go('help')}>Ajutor</button></span>
+        </footer>
+      </div>
+
+      <nav className="bottom-nav" aria-label="Navigare mobilă">
+        {BOTTOM.map(([k, label, I]) => (
+          <button key={k} className={navActive(k) ? 'active' : ''} aria-current={navActive(k) ? 'page' : undefined} onClick={() => go(k)}><I className="ico" aria-hidden /><span>{label}</span></button>
+        ))}
+      </nav>
 
       {open && <DetailModal l={open} onClose={() => setOpen(null)} company={companies[open.carrierId]} onCompany={(id) => go('company', id)} />}
-      {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
 }

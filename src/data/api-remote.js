@@ -362,6 +362,13 @@ export async function sendMessage(loadId, text) {
   await run(sb.from('messages').insert({ load_id: loadId, company_id: S.companyId, author_id: S.uid, body: t.slice(0, 1000) }));
 }
 
+// conversațiile utilizatorului: mesaje pe încărcările lui sau unde firma lui a scris (RLS: doar autentificați)
+export async function listRecentMessages(limit = 300) {
+  if (!S.loggedIn) return [];
+  const rows = await run(sb.from('messages').select('id, load_id, company_id, body, created_at').order('created_at', { ascending: false }).limit(limit));
+  return rows.map((m) => ({ id: m.id, loadId: m.load_id, companyId: m.company_id, text: m.body, createdAt: m.created_at }));
+}
+
 // ---------------- tarife pe rută ----------------
 let HISTORY = null;
 export async function laneInsights(q) {

@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import { useState } from 'react';
 import ListingFields from './ListingFields';
 import { parseFacebookPost, splitPosts, REQUIRED_LABELS } from '../parser/facebookParser';
@@ -65,7 +66,7 @@ export default function FacebookImport({ items, onSaveMany, go }) {
           <label className="field"><span className="field-label">Grup (opțional)</span><input value={group} onChange={(e) => setGroup(e.target.value)} placeholder="ex. BURSA DE TRANSPORT" /></label>
         </div>
         <div className="form-actions left">
-          <button className="btn primary" onClick={analyze}>🔎 Analizează</button>
+          <button className="btn primary" onClick={analyze}><Search className="ico-sm" aria-hidden /> Analizează</button>
           <button className="btn" onClick={loadSamples}>Încarcă exemple</button>
         </div>
         <p className="hint">Doar cu rol de import manual: aplicația nu accesează Facebook. Postează doar anunțuri publice și respectă datele personale ale autorilor.</p>

@@ -12,10 +12,15 @@
     "test:sql": "bash supabase/tests/run-local.sh",
     "test:load": "AFTER=\"node ../tests/load/concurrency-local.mjs\" bash supabase/tests/run-local.sh",
     "test:live": "node tests/live/integration.mjs",
-    "test:e2e": "node tests/e2e/smoke.mjs"
+    "test:e2e": "node tests/e2e/smoke.mjs",
+    "test:e2e:ui": "node tests/e2e/redesign.mjs",
+    "test:e2e:public": "node tests/e2e/public-smoke.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
     "@supabase/supabase-js": "2.120.0",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^1.88.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

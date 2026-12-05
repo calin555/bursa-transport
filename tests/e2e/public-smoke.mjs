@@ -35,7 +35,7 @@ try {
   const guest = await page();
   await step('vizitator: lista de încărcături se încarcă', async () => {
     await guest.goto(BASE + '#/incarcaturi', { waitUntil: 'networkidle' });
-    await guest.locator('.list > *').nth(3).waitFor({ timeout: 15000 });
+    await guest.locator('table.dt tbody tr').nth(3).waitFor({ timeout: 15000 });
   });
   check(await guest.getByText(/Facebook/i).count() > 0, 'feed-ul Facebook apare în listă');
 
