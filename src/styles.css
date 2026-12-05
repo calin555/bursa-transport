@@ -538,3 +538,10 @@ table.dt { width: 100%; border-collapse: separate; border-spacing: 0; font-size:
 }
 .nav-label { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 section > h2 { margin: 20px 0 8px; } section > h2:first-of-type { margin-top: 4px; }
+.dt th { text-transform: none; letter-spacing: 0; font-size: .72rem; padding: 8px 7px; }
+.dt td { padding: 8px 7px; }
+.dt td:first-child, .dt th:first-child { padding-left: 10px; width: 28px; }
+.dt .route-cell { white-space: normal; max-width: 160px; }
+.dt .route-cell .badges { max-width: 160px; }
+.dt th.r button { flex-direction: row; }
+.dt .route-cell .sub-line { flex-wrap: wrap; }
