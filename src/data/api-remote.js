@@ -48,7 +48,9 @@ let S = { uid: null, email: null, role: null, companyId: null, company: null, lo
 const listeners = new Set();
 const emit = () => listeners.forEach((f) => f(getSession()));
 
+let authSeq = 0; // ultima încărcare de profil câștigă (evită ca un eveniment întârziat să „reloghezeze” după ieșire)
 async function loadProfile(user) {
+  const my = ++authSeq;
   if (!user) {
     S = { uid: null, email: null, role: null, companyId: null, company: null, loggedIn: false, needsCompany: false, live: true, canSwitch: false, isAdmin: false };
     return;
@@ -56,6 +58,7 @@ async function loadProfile(user) {
   const prof = await run(sb.from('profiles').select('company_id, full_name, is_admin').eq('id', user.id).maybeSingle());
   let company = null;
   if (prof?.company_id) company = await run(sb.from('companies_public').select('id, name, type, blocked').eq('id', prof.company_id).maybeSingle());
+  if (my !== authSeq) return;
   const type = company?.type || null;
   const pref = localStorage.getItem(ROLE_KEY) === 'carrier' ? 'carrier' : 'shipper';
   const role = type === 'both' ? pref : type === 'carrier' ? 'carrier' : type === 'shipper' ? 'shipper' : null;
