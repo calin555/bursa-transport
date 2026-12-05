@@ -1,0 +1,97 @@
+import { COUNTRIES, VEHICLE_TYPES } from '../data/constants';
+import { CITIES } from '../parser/cities';
+
+const CITY_LIST_ID = 'city-suggestions';
+export const CityDatalist = () => (
+  <datalist id={CITY_LIST_ID}>
+    {CITIES.map(([name]) => <option key={name} value={name} />)}
+  </datalist>
+);
+
+function Field({ label, error, children, required, hint, wide }) {
+  return (
+    <label className={`field${wide ? ' wide' : ''}${error ? ' has-error' : ''}`}>
+      <span className="field-label">{label}{required && <b className="req"> *</b>}</span>
+      {children}
+      {hint && !error && <span className="hint">{hint}</span>}
+      {error && <span className="error">{error}</span>}
+    </label>
+  );
+}
+
+const CountrySelect = ({ value, onChange, allowEmpty }) => (
+  <select value={value} onChange={(e) => onChange(e.target.value)}>
+    {allowEmpty && <option value="">— oricare —</option>}
+    {COUNTRIES.map(([c, n]) => <option key={c} value={c}>{n} ({c})</option>)}
+  </select>
+);
+
+/** Câmpurile formularului, folosite atât în „Adaugă”, cât și în importul din Facebook. */
+export default function ListingFields({ kind, values: v, errors = {}, onChange }) {
+  const set = (k) => (e) => onChange({ ...v, [k]: e && e.target ? e.target.value : e });
+  const text = (k, props = {}) => <input value={v[k] ?? ''} onChange={set(k)} {...props} />;
+  const vehicle = (
+    <Field label="Tip vehicul" required error={errors.vehicleType}>
+      <select value={v.vehicleType} onChange={set('vehicleType')}>
+        <option value="">— alege —</option>
+        {VEHICLE_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+      </select>
+    </Field>
+  );
+  const contact = (
+    <>
+      <Field label="Persoană de contact" required error={errors.contactName}>{text('contactName', { autoComplete: 'name' })}</Field>
+      <Field label="Telefon" required error={errors.phone}>{text('phone', { type: 'tel', placeholder: '+40 7xx xxx xxx', autoComplete: 'tel' })}</Field>
+    </>
+  );
+  const notes = (
+    <Field label="Observații" wide>
+      <textarea rows={3} value={v.notes ?? ''} onChange={set('notes')} placeholder="Detalii despre marfă, ADR, ramplă, program…" />
+    </Field>
+  );
+
+  if (kind === 'load') {
+    return (
+      <div className="form-grid">
+        <CityDatalist />
+        <fieldset className="group"><legend>Încărcare</legend>
+          <Field label="Oraș" required error={errors.fromCity}>{text('fromCity', { list: CITY_LIST_ID })}</Field>
+          <Field label="Țară"><CountrySelect value={v.fromCountry} onChange={(x) => onChange({ ...v, fromCountry: x })} /></Field>
+          <Field label="Data încărcării" required error={errors.loadDate}>{text('loadDate', { type: 'date' })}</Field>
+        </fieldset>
+        <fieldset className="group"><legend>Descărcare</legend>
+          <Field label="Oraș" required error={errors.toCity}>{text('toCity', { list: CITY_LIST_ID })}</Field>
+          <Field label="Țară"><CountrySelect value={v.toCountry} onChange={(x) => onChange({ ...v, toCountry: x })} /></Field>
+          <Field label="Data descărcării" error={errors.unloadDate}>{text('unloadDate', { type: 'date' })}</Field>
+        </fieldset>
+        <fieldset className="group"><legend>Marfă</legend>
+          <Field label="Greutate (t)" required error={errors.weight}>{text('weight', { inputMode: 'decimal', placeholder: 'ex. 22' })}</Field>
+          <Field label="Paleți" error={errors.pallets}>{text('pallets', { inputMode: 'numeric' })}</Field>
+          <Field label="Volum (m³)" error={errors.volume}>{text('volume', { inputMode: 'decimal' })}</Field>
+          {vehicle}
+          <Field label="Preț (EUR)" error={errors.price} hint="Lasă gol pentru „negociabil”">{text('price', { inputMode: 'numeric', placeholder: 'negociabil' })}</Field>
+        </fieldset>
+        <fieldset className="group"><legend>Contact</legend>{contact}{notes}</fieldset>
+      </div>
+    );
+  }
+  return (
+    <div className="form-grid">
+      <CityDatalist />
+      <fieldset className="group"><legend>Locație și destinație</legend>
+        <Field label="Locația curentă (oraș)" required error={errors.locCity}>{text('locCity', { list: CITY_LIST_ID })}</Field>
+        <Field label="Țară"><CountrySelect value={v.locCountry} onChange={(x) => onChange({ ...v, locCountry: x })} /></Field>
+        <Field label="Destinație dorită" hint="Oraș sau țară; gol = oriunde">{text('destCity', { list: CITY_LIST_ID })}</Field>
+        <Field label="Țară destinație"><CountrySelect allowEmpty value={v.destCountry} onChange={(x) => onChange({ ...v, destCountry: x })} /></Field>
+        <Field label="Disponibil din" required error={errors.availDate}>{text('availDate', { type: 'date' })}</Field>
+      </fieldset>
+      <fieldset className="group"><legend>Vehicul</legend>
+        {vehicle}
+        <Field label="Capacitate (t)" required error={errors.capacity}>{text('capacity', { inputMode: 'decimal', placeholder: 'ex. 24' })}</Field>
+        <Field label="Paleți" error={errors.pallets}>{text('pallets', { inputMode: 'numeric' })}</Field>
+        <Field label="Volum (m³)" error={errors.volume}>{text('volume', { inputMode: 'decimal' })}</Field>
+      </fieldset>
+      <fieldset className="group"><legend>Contact</legend>{contact}{notes}</fieldset>
+    </div>
+  );
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "groupName": "BURSA DE TRANSPORT (exemplu demo)",
+    "postUrl": "https://www.facebook.com/groups/demo-bursa-transport/posts/1000000001/",
+    "author": "Ion Demo",
+    "postedAt": "2026-12-05T09:15:00+02:00",
+    "text": "OFER INCARCATURA 🚛\nBucuresti - Budapesta\nIncarcare 10.12, descarcare 12.12\n22 t, 33 paleti, prelata\nPret 950 euro\nSunati Ion 0700 000 401",
+    "demo": true
+  },
+  {
+    "groupName": "BURSA DE TRANSPORT (exemplu demo)",
+    "postUrl": "https://www.facebook.com/groups/demo-bursa-transport/posts/1000000002/",
+    "author": "Transport Demo SRL",
+    "postedAt": "2026-12-05T10:40:00+02:00",
+    "text": "Camion liber la Cluj Napoca din 9 dec, 24t prelata, caut incarcatura spre Germania sau Austria. Tel 0700.000.402 Marius",
+    "demo": true
+  },
+  {
+    "groupName": "BURSA DE TRANSPORT (exemplu demo)",
+    "postUrl": "https://www.facebook.com/groups/demo-bursa-transport/posts/1000000003/",
+    "author": "Radu Demo",
+    "postedAt": "2026-12-05T11:05:00+02:00",
+    "text": "CAUT FRIGO URGENT!!!\nTimisoara spre Viena (AT)\n18 paleti legume, 8 tone, incarcare 8 dec\nTarif 1100 € nego\nContact: Radu +40 700 000 403",
+    "demo": true
+  },
+  {
+    "groupName": "Transport Marfa Romania - Europa (exemplu demo)",
+    "postUrl": "https://www.facebook.com/groups/demo-transport-marfa/posts/2000000001/",
+    "author": "Raluca Demo",
+    "postedAt": "2026-12-05T12:20:00+02:00",
+    "text": "Duba 3.5t liber la Brasov pe 11.12, caut incarcatura spre Italia. Colete, orice. WhatsApp 0700 000 404 - Raluca",
+    "demo": true
+  },
+  {
+    "groupName": "Transport Marfa Romania - Europa (exemplu demo)",
+    "postUrl": "https://www.facebook.com/groups/demo-transport-marfa/posts/2000000002/",
+    "author": "Florin Demo",
+    "postedAt": "2026-12-05T13:45:00+02:00",
+    "text": "Am de transportat utilaj industrial Suceava -> Berlin, 15.5 t, platforma, agabaritic. Incarcare 16-17 dec. Pret 1700 eur. Florin 0700 000 405",
+    "demo": true
+  },
+  {
+    "groupName": "Transport Marfa Romania - Europa (exemplu demo)",
+    "postUrl": "https://www.facebook.com/groups/demo-transport-marfa/posts/2000000003/",
+    "author": "Elena Demo",
+    "postedAt": "2026-12-05T14:30:00+02:00",
+    "text": "Frigorific liber Iasi, retur spre Polonia (Varsovia) pe 13 decembrie. 20 tone, 33 paleti. 0700 000 406 Elena",
+    "demo": true
+  }
+]

@@ -1,0 +1,78 @@
+import { useEffect } from 'react';
+import { countryName, vehicleLabel } from '../data/constants';
+import { fmtDate, telHref, waHref } from '../utils';
+import { Badges, priceText } from './ListingCard';
+
+const Row = ({ k, v }) => (v === '' || v == null ? null : <div className="drow"><dt>{k}</dt><dd>{v}</dd></div>);
+
+export default function DetailModal({ l, onClose }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
+  }, [onClose]);
+  if (!l) return null;
+  const isLoad = l.kind === 'load';
+  const place = (city, c) => [city, c && `(${countryName(c)})`].filter(Boolean).join(' ');
+  const waText = isLoad
+    ? `Bună ziua, mă interesează încărcarea ${l.fromCity} → ${l.toCity || countryName(l.toCountry)} (Bursa Transport).`
+    : `Bună ziua, mă interesează camionul liber din ${l.locCity} (Bursa Transport).`;
+
+  return (
+    <div className="overlay" onClick={onClose} role="presentation">
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Detalii anunț" onClick={(e) => e.stopPropagation()}>
+        <button className="close" onClick={onClose} aria-label="Închide">×</button>
+        <div className="modal-head">
+          <div className="kind-tag">{isLoad ? 'Încărcare' : 'Camion liber'}</div>
+          <h2>
+            {isLoad ? `${l.fromCity} → ${l.toCity || countryName(l.toCountry)}` : `${l.locCity} → ${l.destCity || 'oriunde'}`}
+          </h2>
+          <div className="badges"><Badges l={l} /></div>
+        </div>
+        <dl className="details">
+          {isLoad ? (
+            <>
+              <Row k="Încărcare" v={`${place(l.fromCity, l.fromCountry)} · ${fmtDate(l.loadDate)}`} />
+              <Row k="Descărcare" v={`${place(l.toCity, l.toCountry)}${l.unloadDate ? ' · ' + fmtDate(l.unloadDate) : ''}`} />
+              <Row k="Greutate" v={`${l.weight} t`} />
+              <Row k="Paleți" v={l.pallets} />
+              <Row k="Volum" v={l.volume ? `${l.volume} m³` : ''} />
+              <Row k="Vehicul necesar" v={vehicleLabel(l.vehicleType)} />
+              <Row k="Preț" v={priceText(l)} />
+            </>
+          ) : (
+            <>
+              <Row k="Locația curentă" v={place(l.locCity, l.locCountry)} />
+              <Row k="Destinație dorită" v={l.destCity ? place(l.destCity, l.destCountry) : 'Oriunde'} />
+              <Row k="Disponibil din" v={fmtDate(l.availDate)} />
+              <Row k="Vehicul" v={vehicleLabel(l.vehicleType)} />
+              <Row k="Capacitate" v={`${l.capacity} t`} />
+              <Row k="Paleți" v={l.pallets} />
+              <Row k="Volum" v={l.volume ? `${l.volume} m³` : ''} />
+            </>
+          )}
+          <Row k="Observații" v={l.source === 'facebook' && l.sourceText ? '' : l.notes} />
+        </dl>
+
+        <div className="contact">
+          <div className="contact-name">👤 {l.contactName} <span className="phone-text">{l.phone}</span></div>
+          <div className="contact-btns">
+            <a className="btn primary" href={telHref(l.phone)}>📞 Sună</a>
+            <a className="btn wa" href={waHref(l.phone, waText)} target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>
+          </div>
+        </div>
+
+        {l.source === 'facebook' && (
+          <div className="fb-source">
+            <div><strong>Sursă:</strong> {l.sourceGroup ? `grupul „${l.sourceGroup}”` : 'Facebook'}{l.sourceAuthor ? ` · ${l.sourceAuthor}` : ''}</div>
+            {l.sourceUrl && <a href={l.sourceUrl} target="_blank" rel="noopener noreferrer">Vezi postarea originală ↗</a>}
+            {(l.sourceText || l.notes) && <details><summary>Text original</summary><p>{l.sourceText || l.notes}</p></details>}
+            <p className="hint">Anunț preluat din Facebook; detaliile au fost extrase automat – verifică-le în postarea originală.</p>
+          </div>
+        )}
+        {l.demo && <p className="hint">Acesta este un anunț demo, cu date fictive.</p>}
+      </div>
+    </div>
+  );
+}
