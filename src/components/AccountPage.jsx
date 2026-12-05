@@ -1,31 +1,31 @@
-import { useState } from 'react';
-import { Building2, ClipboardList, Download, HelpCircle, KeyRound, LogOut, Monitor, Moon, ShieldCheck, Sun, Truck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BadgeCheck, Building2, ClipboardList, Download, FileDown, Fingerprint, HelpCircle, KeyRound, LogOut, Monitor, Moon, ShieldCheck, Sun, Trash2, Truck } from 'lucide-react';
 import * as api from '../data/api';
 import { getThemePref } from '../data/prefs';
 import { Logo } from './ui';
+import SignupWizard from './SignupWizard';
 
-const TYPES = [
-  ['shipper', 'Expeditor', 'Public încărcături și aleg transportatorul din oferte.'],
-  ['carrier', 'Transportator', 'Licitez la încărcări, rezerv la preț fix și public camioane libere.'],
-  ['both', 'Ambele', 'Firmă de transport care are și marfă proprie (poți comuta rolul).'],
-];
-
-export default function AccountPage({ session, go, say, onTheme }) {
+export default function AccountPage({ session, go, say, onTheme, initialTab }) {
   const [pref, setPref] = useState(getThemePref);
-  const [tab, setTab] = useState('login');
+  const [tab, setTab] = useState(initialTab || 'login');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
   const [f, setF] = useState({ email: '', password: '' });
-  const [co, setCo] = useState({ name: '', type: 'carrier', cui: '', city: '', phone: '', contactName: '' });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const setC = (k) => (e) => setCo({ ...co, [k]: e.target.value });
 
   const run = async (fn) => {
     setBusy(true); setErr(''); setInfo('');
     try { await fn(); } catch (e) { setErr(e.message); } finally { setBusy(false); }
   };
 
+  if (!session.loggedIn && tab === 'signup') {
+    return (
+      <div className="auth-wrap">
+        <SignupWizard say={say} go={go} onLogin={() => { setTab('login'); setErr(''); setInfo(''); }} />
+      </div>
+    );
+  }
   if (!session.loggedIn) {
     return (
       <section className="card narrow account">
@@ -52,38 +52,32 @@ export default function AccountPage({ session, go, say, onTheme }) {
           {tab === 'login' && <button type="button" className="link small" style={{ justifySelf: 'start' }} onClick={() => { setTab('forgot'); setErr(''); setInfo(''); }}>Ai uitat parola?</button>}
           {tab === 'forgot' && <button type="button" className="link small" style={{ justifySelf: 'start' }} onClick={() => { setTab('login'); setErr(''); setInfo(''); }}>Înapoi la autentificare</button>}
         </form>
-        <p className="hint">Fără cont poți vedea toate anunțurile și licitațiile; pentru a publica sau a licita îți trebuie cont și firmă.</p>
+        {tab !== 'forgot' && (
+          <button type="button" className="btn wide" style={{ marginTop: 10 }} disabled={busy} data-testid="passkey-login"
+            onClick={() => run(async () => { await api.signInWithPasskey(); say('Bine ai revenit', 'ok'); })}>
+            <Fingerprint className="ico-sm" aria-hidden /> Intră cu passkey (amprentă / Face ID)
+          </button>
+        )}
+        <p className="hint">Fără cont poți vedea toate anunțurile și licitațiile. Contul nou se face în 60 de secunde, fără documente: <button type="button" className="link small" onClick={() => setTab('signup')}>Creează cont gratuit</button>.</p>
       </section>
     );
   }
 
   if (session.needsCompany) {
+    if (session.claim && session.claim.status === 'review') {
+      return (
+        <section className="card narrow account" data-testid="claim-review">
+          <h1>Cerere în verificare</h1>
+          <p>Firma <b>{session.claim.company_name}</b> are deja un cont pe platformă. Verificăm dacă o reprezinți; te anunțăm când e gata.</p>
+          <button className="link" onClick={() => run(api.signOut)}>Ieși din cont</button>
+        </section>
+      );
+    }
     return (
-      <section className="card narrow account">
-        <h1>Înregistrează firma</h1>
-        <p className="muted">Autentificat ca {session.email}. Un cont aparține unei singure firme.</p>
+      <div className="auth-wrap">
         {session.recovery && <PasswordCard session={session} say={say} />}
-        <form className="form-grid" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.registerCompany(co); say('Firma a fost înregistrată', 'ok'); go('dashboard'); }); }}>
-          <fieldset className="type-pick">
-            <legend>Tipul firmei</legend>
-            {TYPES.map(([k, t, d]) => (
-              <label key={k} className={co.type === k ? 'on' : ''}>
-                <input type="radio" name="type" value={k} checked={co.type === k} onChange={setC('type')} />
-                <b>{t}</b><small>{d}</small>
-              </label>
-            ))}
-          </fieldset>
-          <label>Denumire firmă *<input required value={co.name} onChange={setC('name')} name="company" placeholder="ex. Trans Exemplu SRL" /></label>
-          <label>CUI<input value={co.cui} onChange={setC('cui')} name="cui" placeholder="ex. RO12345678" /></label>
-          <label>Oraș<input value={co.city} onChange={setC('city')} name="city" /></label>
-          <label>Telefon *<input required value={co.phone} onChange={setC('phone')} name="phone" placeholder="+40 7xx xxx xxx" /></label>
-          <label>Persoană de contact<input value={co.contactName} onChange={setC('contactName')} name="contact" /></label>
-          <p className="hint">Telefonul firmei e vizibil doar partenerilor cu care ai o cursă atribuită. Datele firmei apar ca „declarate, neverificate” până la o verificare reală: CUI la ANAF și cod TVA în VIES (automat), licență, asigurare CMR, IBAN și reprezentant (document + revizuire admin), din profilul firmei.</p>
-          {err && <div className="alert error-alert">{err}</div>}
-          <button className="btn primary" disabled={busy}>{busy ? 'Se salvează…' : 'Înregistrează firma'}</button>
-        </form>
-        <button className="link" onClick={() => run(api.signOut)}>Ieși din cont</button>
-      </section>
+        <SignupWizard say={say} go={go} loggedInEmail={session.email} onLogin={() => run(api.signOut)} />
+      </div>
     );
   }
 
@@ -94,7 +88,7 @@ export default function AccountPage({ session, go, say, onTheme }) {
       <div className="card">
         <div className="profile-head">
           <div className="avatar" aria-hidden>{(session.company?.name || '?').replace(/^(SC|S\.C\.)\s+/i, '').split(' ').slice(0, 2).map((w) => w[0]).join('')}</div>
-          <div className="grow"><b>{session.company?.name}</b><div className="muted small">{{ shipper: 'Expeditor', carrier: 'Transportator', both: 'Expeditor și transportator' }[session.company?.type]}{session.isAdmin ? ' · administrator' : ''}</div></div>
+          <div className="grow"><b>{session.company?.name}</b><div className="muted small">{{ shipper: 'Expeditor', carrier: 'Transportator', both: 'Expeditor și transportator', forwarder: 'Casă de expediții' }[session.company?.type]}{session.isAdmin ? ' · administrator' : ''}</div></div>
           <button className="btn" onClick={() => go('company', session.companyId)}><Building2 className="ico-sm" aria-hidden /> Profil și verificări</button>
         </div>
         {session.blocked && <div className="alert error-alert">Firma este blocată temporar de administrator: nu poți publica sau licita.</div>}
@@ -109,7 +103,10 @@ export default function AccountPage({ session, go, say, onTheme }) {
           {session.isAdmin && <button className="btn" onClick={() => go('admin')}><ShieldCheck className="ico-sm" aria-hidden /> Administrare</button>}
         </div>
       </div>
+      <ActivationCard session={session} go={go} />
       {!session.recovery && <PasswordCard session={session} say={say} />}
+      <PasskeyCard say={say} />
+      <PrivacyCard say={say} />
       <div className="card">
         <div className="card-head"><h2>Aspect</h2></div>
         <div className="tabs" role="radiogroup" aria-label="Temă" style={{ marginBottom: 0 }}>
@@ -127,7 +124,7 @@ export default function AccountPage({ session, go, say, onTheme }) {
 
 // Schimbare parolă (sesiunea curentă) sau setare parolă nouă după linkul de resetare (session.recovery)
 function PasswordCard({ session, say }) {
-  const recovery = !!session.recovery;
+  const recovery = !!session.recovery || session.hasPassword === false;   // fără parolă (cont creat cu link) → setează direct
   const [open, setOpen] = useState(recovery);
   const [cur, setCur] = useState('');
   const [pw, setPw] = useState('');
@@ -142,7 +139,7 @@ function PasswordCard({ session, say }) {
     if (pw !== pw2) { setErr('Cele două parole nu coincid.'); return; }
     setBusy(true);
     try {
-      await api.changePassword(recovery ? null : cur, pw);
+      if (session.hasPassword === false && !session.recovery) await api.setPasswordFirstTime(pw); else await api.changePassword(recovery ? null : cur, pw);
       setCur(''); setPw(''); setPw2(''); setOpen(false);
       say(recovery ? 'Parola nouă a fost setată' : 'Parola a fost schimbată', 'ok');
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
@@ -151,7 +148,8 @@ function PasswordCard({ session, say }) {
     <div className="card" id="parola" data-testid="password-card">
       <div className="card-head"><h2><KeyRound className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> {recovery ? 'Setează parola nouă' : 'Parolă și securitate'}</h2>
         {!open && <button className="btn small" onClick={() => setOpen(true)}>Schimbă parola</button>}</div>
-      {recovery && <p className="small" style={{ marginTop: 0 }}>Ai deschis linkul de resetare. Alege acum o parolă nouă pentru {session.email}.</p>}
+      {session.recovery && <p className="small" style={{ marginTop: 0 }}>Ai deschis linkul de resetare. Alege acum o parolă nouă pentru {session.email}.</p>}
+      {!session.recovery && session.hasPassword === false && <p className="small" style={{ marginTop: 0 }}>Intri acum cu link pe email (fără parolă). Poți seta opțional o parolă.</p>}
       {!open ? <p className="muted small" style={{ margin: 0 }}>Folosește o parolă de cel puțin 10 caractere, pe care nu o mai folosești în alte locuri.</p> : (
         <form className="form-grid" onSubmit={submit} style={{ maxWidth: 420, gridTemplateColumns: '1fr' }}>
           <input type="email" autoComplete="username" value={session.email || ''} readOnly hidden />
@@ -172,6 +170,66 @@ function PasswordCard({ session, say }) {
           <p className="hint" style={{ margin: 0 }}>Celelalte sesiuni deschise rămân active până expiră; dacă bănuiești acces neautorizat, schimbă parola și ieși din cont pe celelalte dispozitive.</p>
         </form>
       )}
+    </div>
+  );
+}
+
+const COMMERCIAL = {
+  none: ['Neactivat', 'warn', 'Poți vedea anunțurile. Ca să publici, să licitezi sau să contactezi firme, finalizează activarea.'],
+  pending: ['În verificare', 'warn', 'Am primit datele. Le verificăm; te anunțăm în aplicație când contul e aprobat.'],
+  approved: ['Activat comercial', 'ok', 'Poți publica, licita, rezerva și contacta firme.'],
+  rejected: ['Respins', 'no', 'Activarea a fost respinsă. Vezi detaliile și trimite din nou documentele.'],
+  suspended: ['Suspendat', 'no', 'Contul este suspendat temporar. Contactează suportul.'],
+};
+function ActivationCard({ session, go }) {
+  const st = COMMERCIAL[session.commercial] || COMMERCIAL.none;
+  const steps = (session.onboarding?.steps || []).filter((s) => s.required);
+  const done = steps.filter((s) => s.status === 'verified').length;
+  return (
+    <div className="card" data-testid="activation-card">
+      <div className="card-head"><h2><BadgeCheck className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> Activare cont</h2>
+        <span className={`vbadge ${st[1]}`}>{st[0]}</span></div>
+      <p className="small" style={{ marginTop: 0 }}>{st[2]}</p>
+      {steps.length > 0 && <div className="su-progress" aria-label={`${done} din ${steps.length} verificări`}><i style={{ width: `${Math.round((done / steps.length) * 100)}%` }} /></div>}
+      <button className="btn primary" onClick={() => go('activation')}>{session.commercial === 'approved' ? 'Vezi verificările și IBAN' : 'Continuă activarea'}</button>
+    </div>
+  );
+}
+function PasskeyCard({ say }) {
+  const [caps, setCaps] = useState(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { api.authCapabilities().then(setCaps); }, []);
+  return (
+    <div className="card" data-testid="passkey-card">
+      <div className="card-head"><h2><Fingerprint className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> Passkey (fără parolă)</h2>
+        {caps && !caps.passkeys && <span className="vbadge na">Neconfigurat</span>}</div>
+      <p className="small muted" style={{ marginTop: 0 }}>Intri cu amprenta, Face ID sau PIN-ul dispozitivului. {caps && !caps.passkeys ? 'Funcția va fi disponibilă după activarea ei de către administratorul platformei.' : ''}</p>
+      <button className="btn" disabled={busy || !caps?.passkeys} onClick={async () => { setBusy(true); try { await api.registerPasskey(); say('Passkey adăugat', 'ok'); } catch (e) { say(e.message, 'err'); } finally { setBusy(false); } }}>Adaugă passkey</button>
+    </div>
+  );
+}
+function PrivacyCard({ say }) {
+  const [busy, setBusy] = useState(false);
+  const download = async () => {
+    setBusy(true);
+    try {
+      const data = await api.exportMyData();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const a = document.createElement('a'); a.href = url; a.download = 'bursa-transport-datele-mele.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (e) { say(e.message, 'err'); } finally { setBusy(false); }
+  };
+  const del = async () => {
+    if (!window.confirm('Trimiți cererea de ștergere a contului și a datelor personale? Datele pe care legea ne obligă să le păstrăm (ex. facturi) rămân arhivate.')) return;
+    setBusy(true);
+    try { await api.requestGdpr('delete', null); say('Cererea de ștergere a fost înregistrată. Te contactăm în cel mult 30 de zile.', 'ok'); } catch (e) { say(e.message, 'err'); } finally { setBusy(false); }
+  };
+  return (
+    <div className="card" data-testid="privacy-card">
+      <div className="card-head"><h2>Datele mele (GDPR)</h2><a className="small" href="#/confidentialitate">Politica de confidențialitate</a></div>
+      <div className="head-btns">
+        <button className="btn" disabled={busy} onClick={download}><FileDown className="ico-sm" aria-hidden /> Descarcă datele mele</button>
+        <button className="btn danger" disabled={busy} onClick={del}><Trash2 className="ico-sm" aria-hidden /> Cere ștergerea contului</button>
+      </div>
     </div>
   );
 }

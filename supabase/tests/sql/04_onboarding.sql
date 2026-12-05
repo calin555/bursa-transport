@@ -182,3 +182,22 @@ select t_ok((select count(*) from gdpr_requests) = 0, 'cererile GDPR ale altora 
 set role anon; select as_user('');
 do $$ begin perform my_onboarding(); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok anonimii nu pot apela RPC-urile de înregistrare'; end $$;
 reset role;
+
+-- ---------- contactele camioanelor + coada admin + GDPR ----------
+reset role;
+insert into trucks(carrier_company_id, created_by, loc_city, loc_country, vehicle_type, phone, contact_name)
+  values (:'q1', 'c0000000-0000-0000-0000-000000000001', 'Cluj', 'RO', 'prelata', '+40 755 555 555', 'Ion');
+select id as tq from trucks where carrier_company_id = :'q1' \gset
+set role anon; select as_user('');
+do $$ begin perform phone from trucks limit 1; raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok anonimii nu pot citi telefonul camioanelor'; end $$;
+select t_ok((select count(*) from trucks where id = :'tq') = 1, 'anunțul camionului rămâne public (fără contact)');
+set role authenticated;
+select as_user('c0000000-0000-0000-0000-000000000005');
+select t_ok((select count(*) from truck_contacts(array[:'tq'::uuid])) = 0, 'firmă neactivată: contactul camionului ascuns');
+select as_user('c0000000-0000-0000-0000-000000000002');
+select t_ok((select phone from truck_contacts(array[:'tq'::uuid])) = '+40 755 555 555', 'firmă activată: vede contactul camionului');
+select as_user('c0000000-0000-0000-0000-000000000009');
+select t_ok(jsonb_array_length(admin_onboarding_queue()->'pending') >= 2 and jsonb_array_length(admin_onboarding_queue()->'gdpr') = 1, 'coada admin: firme neactivate + cereri GDPR');
+select admin_resolve_gdpr((select id from gdpr_requests limit 1), 'done', 'șters');
+select t_ok((select status = 'done' from gdpr_requests limit 1), 'adminul închide cererea GDPR');
+reset role;

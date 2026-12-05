@@ -28,6 +28,9 @@ const cc = (v) => (v ? String(v).trim().toUpperCase().slice(0, 2) : null);
 // erori: mesajele RPC sunt deja în română; restul le traducem pe scurt
 function errMsg(e) {
   const m = e?.message || String(e);
+  // P0403: firma nu e activată comercial; P0401: e nevoie de reautentificare recentă (step-up) – interfața deschide pasul potrivit
+  if (e?.code === 'P0403') { try { window.dispatchEvent(new CustomEvent('bursa:activation-required', { detail: m })); } catch { /* */ } return m; }
+  if (e?.code === 'P0401') { try { window.dispatchEvent(new CustomEvent('bursa:reauth-required', { detail: m })); } catch { /* */ } return m; }
   if (e?.code === 'P0429') return m;                          // limită de cereri (mesaj în română de la server)
   if (e?.code === '42501' && /[ăâîșțĂÂÎȘȚ]/.test(m)) return m;  // refuz explicit cu mesaj românesc
   if (/JWT|not authenticated|permission denied/i.test(m)) return 'Nu ai drept pentru această operație (ești autentificat cu firma potrivită?).';
@@ -44,7 +47,8 @@ async function run(q) {
 }
 
 // ---------------- sesiune / autentificare ----------------
-let S = { uid: null, email: null, role: null, companyId: null, company: null, loggedIn: false, needsCompany: false, live: true, canSwitch: false, isAdmin: false };
+const EMPTY = { uid: null, email: null, role: null, companyId: null, company: null, loggedIn: false, needsCompany: false, live: true, canSwitch: false, isAdmin: false, commercial: null, canAct: false, onboarding: null };
+let S = { ...EMPTY };
 const listeners = new Set();
 const emit = () => listeners.forEach((f) => f(getSession()));
 
@@ -52,26 +56,36 @@ let authSeq = 0; // ultima încărcare de profil câștigă (evită ca un evenim
 async function loadProfile(user) {
   const my = ++authSeq;
   if (!user) {
-    S = { uid: null, email: null, role: null, companyId: null, company: null, loggedIn: false, needsCompany: false, live: true, canSwitch: false, isAdmin: false };
+    S = { ...EMPTY };
     return;
   }
-  const prof = await run(sb.from('profiles').select('company_id, full_name, is_admin').eq('id', user.id).maybeSingle());
+  const [prof, ob] = await Promise.all([
+    run(sb.from('profiles').select('company_id, full_name, is_admin').eq('id', user.id).maybeSingle()),
+    sb.rpc('my_onboarding').then((r) => r.data || null, () => null),
+  ]);
   let company = null;
   if (prof?.company_id) company = await run(sb.from('companies_public').select('id, name, type, blocked').eq('id', prof.company_id).maybeSingle());
   if (my !== authSeq) return;
   const type = company?.type || null;
   const pref = localStorage.getItem(ROLE_KEY) === 'carrier' ? 'carrier' : 'shipper';
-  const role = type === 'both' ? pref : type === 'carrier' ? 'carrier' : type === 'shipper' ? 'shipper' : null;
-  S = { uid: user.id, email: user.email, role, companyId: company?.id || null, company, loggedIn: true, needsCompany: !company, live: true, canSwitch: type === 'both', isAdmin: !!prof?.is_admin, blocked: !!company?.blocked };
+  const dual = type === 'both' || type === 'forwarder';   // casa de expediții: publică și licitează (comută rolul)
+  const role = dual ? pref : type === 'carrier' ? 'carrier' : type === 'shipper' ? 'shipper' : null;
+  const commercial = ob?.company?.commercial_status || (company ? 'none' : null);
+  S = { uid: user.id, email: user.email, role, companyId: company?.id || null, company, loggedIn: true, needsCompany: !company, live: true, canSwitch: dual,
+    isAdmin: !!prof?.is_admin, blocked: !!company?.blocked, commercial, canAct: commercial === 'approved' && !company?.blocked, onboarding: ob,
+    claim: ob?.claim || null, hasPassword: ob?.profile?.has_password !== false };
 }
 
 export async function initSession() {
   const { data } = await sb.auth.getSession();
   await loadProfile(data.session?.user || null);
   const fromReset = /[?&]reset=1/.test(location.search);
-  if (/[?&](code|reset)=/.test(location.search)) history.replaceState(null, '', location.pathname + (fromReset ? '#/cont' : location.hash)); // după link magic / resetare (PKCE)
+  const fromVerify = /[?&]verify=1/.test(location.search);
+  if (/[?&](code|reset|verify)=/.test(location.search)) history.replaceState(null, '', location.pathname + (fromReset ? '#/cont' : fromVerify ? '#/activare' : location.hash)); // după link magic / resetare (PKCE)
   if (fromReset && S.loggedIn) S = { ...S, recovery: true };
-  if (fromReset) setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 0); // replaceState nu declanșează hashchange
+  // link de confirmare a emailului deschis: sesiunea are acum metoda „otp/magiclink” în JWT → serverul marchează emailul ca verificat
+  if (fromVerify && S.loggedIn) { try { await markEmailVerified(); } catch { /* rămâne neconfirmat */ } }
+  if (fromReset || fromVerify) setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 0); // replaceState nu declanșează hashchange
   sb.auth.onAuthStateChange((evt, session) => {
     if (evt === 'PASSWORD_RECOVERY') {
       // link de resetare deschis: utilizatorul e autentificat temporar și trebuie să-și seteze parola nouă în Cont
@@ -219,29 +233,38 @@ export async function listRatings(companyId) {
 export { fetchFacebookFeed };
 
 // ---------------- anunțuri ----------------
+// contactele camioanelor și ale postărilor din feed se văd doar după activarea comercială (DB: truck_contacts / load_contact)
+const TRUCK_COLS = 'id, carrier_company_id, created_by, loc_city, loc_country, dest_city, dest_country, avail_date, vehicle_type, capacity_t, pallets, volume_m3, notes, source, source_url, source_group, source_author, source_text, source_posted_at, is_demo, created_at';
+const hideContact = (l) => (S.canAct || S.isAdmin ? l : { ...l, phone: '', contactName: '', contactHidden: true });
+async function withTruckContacts(trucks) {
+  if (!S.loggedIn || !trucks.length) return trucks.map((t) => ({ ...t, contactHidden: !S.canAct }));
+  const rows = await run(sb.rpc('truck_contacts', { p_ids: trucks.map((t) => t.id) })).catch(() => []);
+  const by = Object.fromEntries((rows || []).map((r) => [r.id, r]));
+  return trucks.map((t) => (by[t.id] ? { ...t, phone: by[t.id].phone || '', contactName: by[t.id].contact_name || '' } : { ...t, contactHidden: true }));
+}
 const normUrl = (u) => String(u || '').replace(/^https?:\/\/(www\.|m\.|mbasic\.)?/i, '').replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase();
 
 export async function listListings(kind) {
   const [loadRows, truckRows, feed, myBids] = await Promise.all([
     kind === 'truck' ? [] : run(sb.from('loads').select(LOAD_COLS).order('created_at', { ascending: false }).limit(1000)),
-    kind === 'load' ? [] : run(sb.from('trucks').select('*').order('created_at', { ascending: false }).limit(1000)),
+    kind === 'load' ? [] : run(sb.from('trucks').select(TRUCK_COLS).order('created_at', { ascending: false }).limit(1000)),
     fetchFacebookFeed(),
     S.loggedIn && S.companyId ? run(sb.from('bids').select('*').eq('carrier_company_id', S.companyId).neq('status', 'retrasa')) : [],
   ]);
   const mine = Object.fromEntries(myBids.map((b) => [b.load_id, rowToBid(b)]));
-  const db = [...loadRows.map(rowToLoad).map((l) => ({ ...l, myBid: mine[l.id] || null })), ...truckRows.map(rowToTruck)];
+  const db = [...loadRows.map(rowToLoad).map((l) => ({ ...l, myBid: mine[l.id] || null })), ...(await withTruckContacts(truckRows.map(rowToTruck)))];
   const dbUrls = new Set(db.filter((l) => l.sourceUrl).map((l) => normUrl(l.sourceUrl)));
-  const remote = feed.filter((f) => !(f.sourceUrl && dbUrls.has(normUrl(f.sourceUrl))));
+  const remote = feed.filter((f) => !(f.sourceUrl && dbUrls.has(normUrl(f.sourceUrl)))).map(hideContact);
   const all = [...db, ...remote];
   return kind ? all.filter((l) => l.kind === kind) : all;
 }
 
 export async function getListing(id) {
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return (await fetchFacebookFeed()).find((l) => l.id === id) || null;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) { const f = (await fetchFacebookFeed()).find((l) => l.id === id); return f ? hideContact(f) : null; }
   const row = await run(sb.from('loads').select(LOAD_COLS).eq('id', id).maybeSingle());
   if (!row) {
-    const t = await run(sb.from('trucks').select('*').eq('id', id).maybeSingle());
-    return t ? rowToTruck(t) : null;
+    const t = await run(sb.from('trucks').select(TRUCK_COLS).eq('id', id).maybeSingle());
+    return t ? (await withTruckContacts([rowToTruck(t)]))[0] : null;
   }
   const l = rowToLoad(row);
   const [events, contact, mine] = await Promise.all([
@@ -250,7 +273,7 @@ export async function getListing(id) {
     S.loggedIn && S.companyId ? run(sb.from('bids').select('*').eq('load_id', id).eq('carrier_company_id', S.companyId).neq('status', 'retrasa').maybeSingle()) : null,
   ]);
   l.statusHistory = [{ status: 'activ', at: row.created_at }, ...events.map((e) => ({ status: e.status, at: e.at, byCompanyId: e.by_company_id }))];
-  if (contact?.[0]) { l.contactName = contact[0].contact_name || ''; l.phone = contact[0].phone || ''; }
+  if (contact?.[0]) { l.contactName = contact[0].contact_name || ''; l.phone = contact[0].phone || ''; } else if (!S.canAct) l.contactHidden = true;
   l.myBid = mine ? rowToBid(mine) : null;
   return l;
 }
@@ -260,9 +283,16 @@ function requireCompany() {
   if (!S.loggedIn) fail('Intră în cont ca să publici sau să licitezi.');
   if (!S.companyId) fail('Înregistrează-ți firma mai întâi (pagina Cont).');
 }
+// publicare / licitare / rezervare / mesaje: doar după activarea comercială (verificat oricum și în baza de date)
+export const ACTIVATION_MSG = 'Activează contul comercial ca să publici, să licitezi sau să contactezi alte firme. Durează câteva minute.';
+function requireActive() {
+  requireCompany();
+  if (S.blocked) fail('Firma ta este blocată temporar de administrator.');
+  if (!S.canAct) { try { window.dispatchEvent(new CustomEvent('bursa:activation-required', { detail: ACTIVATION_MSG })); } catch { /* */ } fail(ACTIVATION_MSG); }
+}
 // Supabase: insert into loads / trucks (RLS: doar în numele firmei proprii)
 export async function createListing(data) {
-  requireCompany();
+  requireActive();
   if (data.kind === 'load') {
     if (S.role !== 'shipper') fail('Doar expeditorii publică încărcături. Firma ta este înregistrată ca transportator.');
     const row = { ...loadToRow(data), ...sourceCols(data), shipper_company_id: S.companyId, created_by: S.uid };
@@ -271,7 +301,7 @@ export async function createListing(data) {
   }
   if (S.role !== 'carrier') fail('Doar transportatorii publică camioane libere. Firma ta este înregistrată ca expeditor.');
   const row = { ...truckToRow(data), ...sourceCols(data), carrier_company_id: S.companyId, created_by: S.uid };
-  return rowToTruck(await run(sb.from('trucks').insert(row).select('*').single()));
+  return { ...rowToTruck(await run(sb.from('trucks').insert(row).select(TRUCK_COLS).single())), phone: row.phone || '', contactName: row.contact_name || '' };
 }
 export async function createListings(items) {
   const out = [];
@@ -282,15 +312,15 @@ export async function createListings(items) {
 export async function updateListing(id, data) {
   requireCompany();
   if (data.kind === 'truck' || (!data.kind && !data.fromCity && data.locCity)) {
-    const r = await run(sb.from('trucks').update(truckToRow(data)).eq('id', id).select('*'));
+    const r = await run(sb.from('trucks').update(truckToRow(data)).eq('id', id).select(TRUCK_COLS));
     if (!r.length) fail('Anunțul nu poate fi modificat.');
-    return rowToTruck(r[0]);
+    return { ...rowToTruck(r[0]), phone: data.phone || '', contactName: data.contactName || '' };
   }
   const row = { ...loadToRow(data), updated_at: new Date().toISOString() };
   const r = await run(sb.from('loads').update(row).eq('id', id).select(LOAD_COLS));
   if (!r.length) {
-    const t = await run(sb.from('trucks').update(truckToRow(data)).eq('id', id).select('*'));
-    if (t.length) return rowToTruck(t[0]);
+    const t = await run(sb.from('trucks').update(truckToRow(data)).eq('id', id).select(TRUCK_COLS));
+    if (t.length) return { ...rowToTruck(t[0]), phone: data.phone || '', contactName: data.contactName || '' };
     fail('Anunțul nu mai poate fi modificat (are deja oferte sau a fost atribuit).');
   }
   return rowToLoad(r[0]);
@@ -318,7 +348,7 @@ function requireRole(role) {
   requireCompany();
   if (S.role !== role) fail(role === 'carrier' ? 'Doar transportatorii pot licita sau rezerva.' : 'Doar expeditorul încărcării poate face asta.');
 }
-export async function placeBid(loadId, { price, note }) {
+export async function placeBid(loadId, { price, note }) { requireActive();
   requireRole('carrier');
   const p = Math.round(Number(price));
   if (!(p >= 10) || p > 1000000) fail('Introdu un preț valid în EUR.');
@@ -334,7 +364,7 @@ export async function counterBid(bidId, price) {
 export async function declineBid(bidId) { requireCompany(); await run(sb.rpc('decline_bid', { p_bid_id: bidId })); }
 export async function acceptBid(bidId) { requireRole('shipper'); await run(sb.rpc('accept_bid', { p_bid_id: bidId })); invalidate(); }
 export async function acceptCounter(bidId) { requireRole('carrier'); await run(sb.rpc('accept_counter', { p_bid_id: bidId })); invalidate(); }
-export async function bookNow(loadId) { requireRole('carrier'); await run(sb.rpc('book_now', { p_load_id: loadId })); invalidate(); }
+export async function bookNow(loadId) { requireActive(); requireRole('carrier'); await run(sb.rpc('book_now', { p_load_id: loadId })); invalidate(); }
 
 export async function setLoadStatus(loadId, status) { requireCompany(); await run(sb.rpc('set_load_status', { p_load_id: loadId, p_status: status })); }
 
@@ -366,7 +396,7 @@ export async function listMessages(loadId) {
   const rows = await run(sb.from('messages').select('id, load_id, company_id, body, created_at').eq('load_id', loadId).order('created_at'));
   return rows.map((m) => ({ id: m.id, loadId: m.load_id, companyId: m.company_id, text: m.body, createdAt: m.created_at }));
 }
-export async function sendMessage(loadId, text) {
+export async function sendMessage(loadId, text) { requireActive();
   requireCompany();
   const t = String(text || '').trim();
   if (!t) fail('Scrie un mesaj.');
@@ -394,11 +424,11 @@ export async function listDirectMessages(conversationId) {
   const rows = await run(sb.from('conversation_messages').select('id, conversation_id, sender_company_id, body, created_at').eq('conversation_id', conversationId).order('created_at').limit(1000));
   return rows.map(mapDm);
 }
-export async function startConversation(loadId, counterpartId, text) {
+export async function startConversation(loadId, counterpartId, text) { requireActive();
   requireCompany();
   return run(sb.rpc('start_conversation', { p_load_id: loadId, p_counterpart: counterpartId, p_body: nn(String(text || '').trim()) }));
 }
-export async function sendDirectMessage(conversationId, text) {
+export async function sendDirectMessage(conversationId, text) { requireActive();
   requireCompany();
   const t = String(text || '').trim();
   if (!t) fail('Scrie un mesaj.');
@@ -460,7 +490,7 @@ export async function laneInsights(q) {
 
 
 // ---------------- licitare automată (proxy) + istoric imuabil ----------------
-export async function setProxyBid(loadId, minPrice) {
+export async function setProxyBid(loadId, minPrice) { requireActive();
   requireRole('carrier');
   const p = Math.round(Number(minPrice));
   if (!(p >= 10) || p > 1000000) fail('Introdu un preț minim valid în EUR.');
@@ -496,8 +526,8 @@ export function onReconnect(fn) {
 }
 
 // ---------------- verificări firme ----------------
-export const VERIFICATION_LABEL = { cui_anaf: 'CUI activ (ANAF)', vies: 'Cod TVA intracomunitar (VIES)', arr_license: 'Licență transport (ARR / comunitară)', cmr_insurance: 'Asigurare CMR', iban_holder: 'Titular cont IBAN', representative_id: 'Identitate reprezentant legal' };
-export const VERIFICATION_STATUS = { pending: 'În așteptare', verified: 'Verificat', failed: 'Eșuat', manual_review: 'În revizuire', rejected: 'Respins', unavailable: 'Sursă indisponibilă' };
+export const VERIFICATION_LABEL = { cui_anaf: 'CUI activ (ANAF)', vies: 'Cod TVA intracomunitar (VIES)', arr_license: 'Licență transport (ARR / comunitară)', cmr_insurance: 'Asigurare CMR', iban_holder: 'Titular cont IBAN', representative_id: 'Identitate reprezentant legal', representation_right: 'Drept de reprezentare' };
+export const VERIFICATION_STATUS = { pending: 'În așteptare', verified: 'Verificat', failed: 'Eșuat', manual_review: 'În revizuire', rejected: 'Respins', unavailable: 'Sursă indisponibilă', expired: 'Expirat', superseded: 'Înlocuit' };
 const rowToVerif = (v) => ({ id: v.id, companyId: v.company_id, kind: v.kind, status: v.status, method: v.method, source: v.source, checkedAt: v.checked_at, summary: v.summary || {}, submitted: v.submitted || {}, validUntil: v.valid_until, limitEur: v.limit_eur, reviewNote: v.review_note, createdAt: v.created_at });
 export async function listVerifications(companyId) {
   if (!S.loggedIn) return [];
@@ -560,3 +590,203 @@ export async function adminAudit(limit = 100) {
   requireAdmin();
   return run(sb.from('audit_log').select('id, at, actor, tbl, op, row_id').order('at', { ascending: false }).limit(limit));
 }
+
+// =====================================================================================================
+// Înregistrare în 3 etape: (1) cont rapid  (2) activare comercială  (3) activare financiară
+// Toate deciziile (pași obligatorii, aprobare, blocarea acțiunilor, IBAN, plăți) se iau pe server (RPC + RLS).
+// =====================================================================================================
+const LEGAL_KEYS = ['official_name', 'address', 'reg_com', 'caen', 'legal_form', 'organization', 'registration', 'city', 'county', 'vat_payer', 'inactive', 'struck_off', 'source', 'checked_at'];
+export const COMPANY_TYPES = [
+  ['carrier', 'Transportator', 'Licitez și rezerv curse, public camioane libere.'],
+  ['shipper', 'Expeditor', 'Public încărcături și aleg transportatorul din oferte.'],
+  ['forwarder', 'Casă de expediții', 'Intermediez: public încărcături și licitez pentru clienții mei.'],
+];
+export const EU_COUNTRIES = [['RO', 'România'], ['MD', 'Republica Moldova'], ['BG', 'Bulgaria'], ['HU', 'Ungaria'], ['DE', 'Germania'], ['AT', 'Austria'], ['IT', 'Italia'], ['FR', 'Franța'], ['ES', 'Spania'], ['NL', 'Țările de Jos'], ['BE', 'Belgia'], ['PL', 'Polonia'], ['CZ', 'Cehia'], ['SK', 'Slovacia'], ['SI', 'Slovenia'], ['HR', 'Croația'], ['GR', 'Grecia'], ['PT', 'Portugalia'], ['LT', 'Lituania'], ['LV', 'Letonia'], ['EE', 'Estonia'], ['DK', 'Danemarca'], ['SE', 'Suedia'], ['FI', 'Finlanda'], ['IE', 'Irlanda'], ['LU', 'Luxemburg'], ['CY', 'Cipru'], ['MT', 'Malta']];
+export const TERMS_VERSION = '2026-12-05';
+
+export { roCuiValid, ibanValid, formatIban } from './ids';
+import { roCuiValid, ibanValid } from './ids';
+
+// amprentă ușoară a dispozitivului (hash SHA-256 local; nu se trimite nimic din care să se refacă datele)
+export async function deviceFingerprint() {
+  try {
+    const n = navigator, sc = window.screen || {};
+    const raw = [n.userAgent, n.language, (n.languages || []).join(','), Intl.DateTimeFormat().resolvedOptions().timeZone, sc.width + 'x' + sc.height + 'x' + sc.colorDepth, n.hardwareConcurrency, n.platform, n.maxTouchPoints].join('|');
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch { return null; }
+}
+
+// căutare CUI/TVA (Edge Function publică: ANAF pentru RO, VIES pentru UE). Nu salvează nimic; doar precompletare.
+export async function lookupCompany(country, cui) {
+  const { data, error } = await sb.functions.invoke('company-lookup', { body: { country, cui } });
+  if (error) {
+    let j = null; try { j = await error.context?.json?.(); } catch { /* */ }
+    return j || { ok: false, status: 'unavailable', reason: 'Căutarea nu a funcționat acum. Completează manual – verificăm după înregistrare.' };
+  }
+  return data;
+}
+
+const randomPassword = () => { const a = new Uint8Array(24); crypto.getRandomValues(a); return 'Bt!' + Array.from(a, (b) => b.toString(36)).join('') + 'aA9'; };
+
+// Etapa 1: cont + firmă dintr-un singur ecran. Parola e generată aleator (utilizatorul intră cu link pe email / passkey
+// sau își setează o parolă din Cont). Verificarea oficială (ANAF/VIES) pornește automat după creare.
+export async function quickSignup(f) {
+  const email = String(f.email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) fail('Adresa de email nu pare corectă.');
+  if (!COMPANY_TYPES.some(([k]) => k === f.type)) fail('Alege tipul firmei.');
+  if (!f.terms) fail('Trebuie să accepți termenii și politica de confidențialitate.');
+  if (f.country === 'RO' && !roCuiValid(f.cui)) fail('CUI-ul nu este valid. Verifică cifrele.');
+  if (!String(f.name || '').trim()) fail('Completează denumirea firmei.');
+  if (!String(f.first || '').trim() || !String(f.last || '').trim()) fail('Completează prenumele și numele.');
+  if (String(f.phone || '').replace(/\D/g, '').length < 9) fail('Numărul de telefon nu pare complet.');
+  if (!S.loggedIn) {
+    const { data, error } = await sb.auth.signUp({ email, password: randomPassword(), options: { emailRedirectTo: SITE_URL + '?verify=1', data: { full_name: `${f.first} ${f.last}`.trim() } } });
+    if (error) {
+      if (/already registered|already exists/i.test(error.message)) fail('Există deja un cont cu acest email. Intră în cont cu link pe email.');
+      if (/rate limit/i.test(error.message)) fail('Prea multe înregistrări de pe această rețea. Încearcă peste câteva minute.');
+      fail(errMsg(error));
+    }
+    if (!data.session) fail('Contul a fost creat. Confirmă emailul din mesajul primit, apoi intră în cont ca să adaugi firma.');
+    await run(sb.rpc('set_has_password', { p_value: false }));
+  }
+  const legal = {};
+  for (const k of LEGAL_KEYS) if (f.legal?.[k] != null && f.legal[k] !== '') legal[k] = typeof f.legal[k] === 'boolean' ? f.legal[k] : String(f.legal[k]).slice(0, 300);
+  const res = await run(sb.rpc('register_company_quick', {
+    p_type: f.type, p_country: f.country, p_cui: String(f.cui || '').trim(), p_name: String(f.name).trim(), p_first: String(f.first).trim(), p_last: String(f.last).trim(),
+    p_phone: String(f.phone).trim(), p_terms_version: TERMS_VERSION, p_legal: legal, p_fingerprint: await deviceFingerprint(), p_user_agent: navigator.userAgent.slice(0, 300),
+  }));
+  const { data: u } = await sb.auth.getUser();
+  await loadProfile(u.user); invalidate(); emit();
+  if (res?.status === 'created') {
+    // verificarea oficială se face pe server (Edge Function) și se salvează doar dacă sursa confirmă
+    verifyCompany(f.country === 'RO' ? 'cui_anaf' : 'vies').then(() => refreshOnboarding()).catch(() => {});
+  }
+  return res;
+}
+
+export async function refreshOnboarding() {
+  if (!S.loggedIn) return null;
+  const { data: u } = await sb.auth.getUser();
+  await loadProfile(u.user); emit();
+  return S.onboarding;
+}
+export async function myOnboarding() { return run(sb.rpc('my_onboarding')); }
+export async function saveDraft(step, data) { if (!S.loggedIn) return null; return run(sb.rpc('save_onboarding_draft', { p_step: step, p_data: data || {} })); }
+export async function requestActivation() { const r = await run(sb.rpc('request_commercial_activation')); await refreshOnboarding(); return r; }
+
+// email: link pe email (sau cod, dacă șablonul Supabase conține {{ .Token }}) – sesiunea nouă are metoda „otp” în JWT
+export async function sendEmailVerification() {
+  if (!S.loggedIn) fail('Intră în cont mai întâi.');
+  const { error } = await sb.auth.signInWithOtp({ email: S.email, options: { emailRedirectTo: SITE_URL + '?verify=1', shouldCreateUser: false } });
+  if (error) fail(/rate limit|security purposes/i.test(error.message) ? 'Am trimis deja un email recent. Serverul de email al platformei are o limită pe oră; încearcă puțin mai târziu.' : errMsg(error));
+}
+export async function verifyEmailCode(code) {
+  const { error } = await sb.auth.verifyOtp({ email: S.email, token: String(code || '').trim(), type: 'email' });
+  if (error) fail(/expired|invalid/i.test(error.message) ? 'Codul este greșit sau a expirat.' : errMsg(error));
+  return markEmailVerified();
+}
+export async function markEmailVerified() {
+  const ok = await run(sb.rpc('mark_email_verified'));
+  await refreshOnboarding();
+  return !!ok;
+}
+
+// telefon: cod SMS prin Supabase Auth → funcționează doar după configurarea unui furnizor SMS (Twilio/Vonage/MessageBird)
+let authSettings = null;
+export async function authCapabilities() {
+  if (!authSettings) {
+    authSettings = fetch(URL_ + '/auth/v1/settings', { headers: { apikey: KEY } }).then((r) => r.json()).catch(() => ({}));
+  }
+  const s = await authSettings;
+  return { phone: !!s?.external?.phone, passkeys: !!s?.passkeys_enabled, autoconfirm: !!s?.mailer_autoconfirm };
+}
+export async function sendPhoneCode(phone) {
+  const caps = await authCapabilities();
+  if (!caps.phone || !S.onboarding?.sms_enabled) fail('Verificarea prin SMS nu este încă configurată pe platformă (neconfigurat).');
+  const p = '+' + String(phone || '').replace(/\D/g, '').replace(/^0+/, '');
+  const { error } = await sb.auth.updateUser({ phone: p });
+  if (error) fail(/sms|provider|twilio|vonage|messagebird/i.test(error.message) ? 'Furnizorul SMS nu este configurat (neconfigurat).' : errMsg(error));
+}
+export async function verifyPhoneCode(phone, code) {
+  const p = '+' + String(phone || '').replace(/\D/g, '').replace(/^0+/, '');
+  const { error } = await sb.auth.verifyOtp({ phone: p, token: String(code || '').trim(), type: 'phone_change' });
+  if (error) fail('Codul SMS este greșit sau a expirat.');
+  const ok = await run(sb.rpc('mark_phone_verified'));
+  await refreshOnboarding();
+  return ok;
+}
+
+// step-up: reautentificare recentă pentru IBAN / datele firmei
+export async function reauthWithPassword(password) {
+  const { error } = await sb.auth.signInWithPassword({ email: S.email, password });
+  if (error) fail(/Invalid login/i.test(error.message) ? 'Parola nu este corectă.' : errMsg(error));
+}
+export async function sendReauthLink() {
+  const { error } = await sb.auth.signInWithOtp({ email: S.email, options: { emailRedirectTo: SITE_URL + '?verify=1', shouldCreateUser: false } });
+  if (error) fail(/rate limit|security purposes/i.test(error.message) ? 'Am trimis deja un email recent; încearcă puțin mai târziu.' : errMsg(error));
+}
+export async function setPasswordFirstTime(pw) {
+  if (String(pw).length < 10) fail('Parola trebuie să aibă cel puțin 10 caractere.');
+  const { error } = await sb.auth.updateUser({ password: pw });
+  if (error) fail(/reauthenticat|recent/i.test(error.message) ? 'Pentru siguranță, intră din nou cu linkul pe email, apoi setează parola.' : /weak|pwned|leaked/i.test(error.message) ? 'Parola este prea slabă sau compromisă. Alege alta.' : errMsg(error));
+  await run(sb.rpc('set_has_password', { p_value: true }));
+  await refreshOnboarding();
+}
+
+// passkeys (WebAuthn) prin Supabase Auth – disponibile doar după activarea din panoul Supabase
+export async function registerPasskey() {
+  const caps = await authCapabilities();
+  if (!caps.passkeys) fail('Passkey-urile nu sunt încă activate pe platformă (neconfigurat).');
+  const { error } = await sb.auth.registerPasskey();
+  if (error) fail(errMsg(error));
+}
+export async function signInWithPasskey() {
+  const caps = await authCapabilities();
+  if (!caps.passkeys) fail('Autentificarea cu passkey nu este încă activată pe platformă.');
+  const { error } = await sb.auth.signInWithPasskey();
+  if (error) fail(errMsg(error));
+  const { data } = await sb.auth.getUser();
+  await loadProfile(data.user); invalidate(); emit();
+}
+
+// Etapa 2: documente pentru pași (încărcare + coadă admin); câmpurile OCR sunt doar precompletări confirmate de utilizator
+export const STEP_LABEL = {
+  terms: 'Termeni acceptați', email: 'Email confirmat', phone: 'Telefon confirmat prin SMS', registry: 'Firmă activă în registrul oficial',
+  representative: 'Identitatea reprezentantului', representation: 'Dreptul de reprezentare', licence: 'Licență de transport / expediție', cmr: 'Asigurare CMR',
+};
+export const STEP_STATUS = { verified: 'Verificat', in_review: 'În verificare', rejected: 'Respins', expired: 'Expirat', unavailable: 'Sursă indisponibilă', missing: 'De completat', neconfigurat: 'Neconfigurat' };
+export const STEP_KIND = { representative: 'representative_id', representation: 'representation_right', licence: 'arr_license', cmr: 'cmr_insurance' };
+export async function submitStepDocument(step, fields, file) {
+  const kind = STEP_KIND[step];
+  if (!kind) fail('Pas necunoscut.');
+  const v = await requestVerification(kind, fields, file);
+  await refreshOnboarding();
+  return v;
+}
+
+// Etapa 3: IBAN (validare locală + pe server; titularul rămâne „neverificat” fără serviciu autorizat)
+export async function setIban(iban, holder) {
+  if (!ibanValid(iban)) fail('IBAN invalid: verifică țara, lungimea și cifrele de control.');
+  const r = await run(sb.rpc('set_company_iban', { p_iban: String(iban).replace(/\s/g, '').toUpperCase(), p_holder: String(holder || '').trim() }));
+  await refreshOnboarding();
+  return r;
+}
+
+// notificări în aplicație
+export async function listNotifications() {
+  if (!S.loggedIn) return [];
+  return run(sb.from('notifications').select('id, kind, title, body, link, read_at, created_at').order('created_at', { ascending: false }).limit(50));
+}
+export async function markNotificationsRead() { if (S.loggedIn) await run(sb.rpc('mark_notifications_read')); }
+
+// GDPR
+export async function exportMyData() { return run(sb.rpc('my_data_export')); }
+export async function requestGdpr(kind, note) { return run(sb.rpc('request_gdpr', { p_kind: kind, p_note: nn(note) })); }
+
+// administrare: cozi de aprobare / revendicări / semnale / cereri GDPR
+export async function adminOnboardingQueue() { requireAdmin(); return run(sb.rpc('admin_onboarding_queue')); }
+export async function adminSetCommercial(companyId, status, note) { requireAdmin(); await run(sb.rpc('admin_set_commercial_status', { p_company: companyId, p_status: status, p_note: nn(note) })); }
+export async function adminResolveClaim(id, approve, note) { requireAdmin(); await run(sb.rpc('admin_resolve_claim', { p_claim: id, p_approve: !!approve, p_note: nn(note) })); }
+export async function adminResolveGdpr(id, status, note) { requireAdmin(); await run(sb.rpc('admin_resolve_gdpr', { p_id: id, p_status: status, p_note: nn(note) })); }
+export async function adminResolveSignal(id, status, note) { requireAdmin(); await run(sb.rpc('admin_resolve_signal', { p_id: id, p_status: status, p_note: nn(note) })); }

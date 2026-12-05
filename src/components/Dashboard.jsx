@@ -100,7 +100,7 @@ export default function Dashboard({ items, session, go, onOpen }) {
             <b>{!session.loggedIn ? 'Poți vedea bursa fără cont.' : 'Mai ai un pas: înregistrează-ți firma.'}</b>
             <p>{!session.loggedIn ? 'Ca să licitezi sau să publici, intră în cont și înregistrează-ți firma (Expeditor sau Transportator).' : 'Alege rolul Expeditor sau Transportator ca să publici sau să licitezi.'}</p>
           </div>
-          <button className="btn primary" onClick={() => go('account')}>{session.loggedIn ? 'Înregistrează firma' : 'Intră în cont'}</button>
+          <button className="btn primary" onClick={() => go(session.loggedIn ? 'account' : 'signup')}>{session.loggedIn ? 'Înregistrează firma' : 'Creează cont gratuit'}</button>
         </div>
       )}
 

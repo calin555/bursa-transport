@@ -241,6 +241,10 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
             <div className="card">
               <div className="card-head"><h2>Contact</h2></div>
               <p className="muted small">Acest anunț nu are licitație: contactezi direct expeditorul.</p>
+              {l.contactHidden ? (
+                <div className="contact-locked" data-testid="contact-locked"><Lock className="ico-sm" aria-hidden /> <span>Datele de contact sunt vizibile după activarea contului comercial.</span>
+                  <a className="btn small primary" href="#/activare">Activează contul</a></div>
+              ) : (
               <div className="contact">
                 <div className="contact-name"><User className="ico-sm" aria-hidden /> {orUnspec(l.contactName)}{hasVal(l.phone) && <span className="phone-text">{l.phone}</span>}</div>
                 <div className="contact-btns">
@@ -250,6 +254,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                   </>) : l.sourceUrl ? <a className="btn primary fb-contact" href={l.sourceUrl} target="_blank" rel="noopener noreferrer"><MessageCircle className="ico-sm" aria-hidden /> Contact prin Facebook</a> : <span className="muted">Telefon nespecificat</span>}
                 </div>
               </div>
+              )}
             </div>
           ) : (
             <>

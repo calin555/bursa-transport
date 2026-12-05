@@ -5,7 +5,8 @@ import { fmtDateTime } from './ui';
 
 // Administrare: coada de verificări manuale, blocare firme, scor de risc, conturi duplicate, jurnal de audit.
 export default function AdminPage({ go, say, companies, onChanged }) {
-  const [tab, setTab] = useState('queue');
+  const [tab, setTab] = useState('activation');
+  const [ob, setOb] = useState({ pending: [], claims: [], signals: [], gdpr: [] });
   const [queue, setQueue] = useState([]);
   const [dups, setDups] = useState([]);
   const [audit, setAudit] = useState([]);
@@ -13,8 +14,8 @@ export default function AdminPage({ go, say, companies, onChanged }) {
   const load = async () => {
     setErr('');
     try {
-      const [q, d, a] = await Promise.all([api.adminReviewQueue(), api.adminDuplicates(), api.adminAudit(150)]);
-      setQueue(q); setDups(d || []); setAudit(a || []);
+      const [q, d, a, o] = await Promise.all([api.adminReviewQueue(), api.adminDuplicates(), api.adminAudit(150), api.adminOnboardingQueue()]);
+      setQueue(q); setDups(d || []); setAudit(a || []); setOb(o || { pending: [], claims: [], signals: [], gdpr: [] });
     } catch (e) { setErr(e.message); }
   };
   useEffect(() => { load(); }, []);
@@ -26,11 +27,66 @@ export default function AdminPage({ go, say, companies, onChanged }) {
     <section className="fade-in">
       <div className="page-head"><div><h1>Administrare</h1><p className="muted small">Verificări manuale, risc, duplicate și jurnal de audit</p></div></div>
       <div className="tabs" role="tablist">
-        {[['queue', `Verificări (${queue.length})`], ['companies', 'Firme și risc'], ['dups', `Duplicate (${dups.length})`], ['audit', 'Audit']].map(([k, t]) => (
+        {[['activation', `Activări (${ob.pending.length})`], ['queue', `Documente (${queue.length})`], ['claims', `Revendicări (${ob.claims.length})`], ['signals', `Semnale risc (${ob.signals.length})`], ['gdpr', `GDPR (${ob.gdpr.length})`], ['companies', 'Firme și risc'], ['dups', `Duplicate (${dups.length})`], ['audit', 'Audit']].map(([k, t]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>
         ))}
       </div>
       {err && <div className="alert error-alert">{err}</div>}
+      {tab === 'activation' && (
+        <div className="stack" data-testid="admin-activation">
+          {ob.outbox_pending > 0 && <div className="alert warn-alert">{ob.outbox_pending} email(uri) de notificare așteaptă un furnizor de email (neconfigurat). Notificările în aplicație funcționează.</div>}
+          {ob.pending.length === 0 && <p className="muted">Nicio firmă în așteptarea activării.</p>}
+          {ob.pending.map((c) => (
+            <div key={c.id} className="card" data-company={c.name}>
+              <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
+                <span><b>{c.name}</b> <small className="muted">{c.cui} · {c.country} · {c.type}</small></span>
+                <span className="small">Stare: <b>{{ none: 'necerută', pending: 'în așteptare', suspended: 'suspendată' }[c.status] || c.status}</b> · risc <b className={c.risk >= 70 ? 'risk-high' : ''}>{c.risk}</b>{c.open_signals ? ` · ${c.open_signals} semnale` : ''}</span>
+              </div>
+              <div className="vbadges" style={{ margin: '8px 0' }}>{Object.entries(c.steps || {}).map(([k, st]) => <span key={k} className={`vbadge ${st === 'verified' ? 'ok' : st === 'in_review' ? 'warn' : st === 'rejected' || st === 'expired' ? 'no' : 'na'}`}>{api.STEP_LABEL[k] || k}: {api.STEP_STATUS[st] || st}</span>)}</div>
+              {c.note && <p className="hint">{c.note}</p>}
+              <div className="head-btns">
+                <button className="btn small primary" data-testid="admin-approve" onClick={() => { const n = window.prompt('Notă aprobare (ce ai verificat):', 'Verificat manual de administrator'); if (n !== null) act(() => api.adminSetCommercial(c.id, 'approved', n), 'Firmă activată comercial'); }}>Aprobă</button>
+                <button className="btn small danger" onClick={() => { const n = window.prompt('Motivul respingerii:'); if (n) act(() => api.adminSetCommercial(c.id, 'rejected', n), 'Activare respinsă'); }}>Respinge</button>
+                {c.status !== 'suspended' && <button className="btn small" onClick={() => { const n = window.prompt('Motivul suspendării:'); if (n) act(() => api.adminSetCommercial(c.id, 'suspended', n), 'Firmă suspendată; ofertele active au fost retrase'); }}>Suspendă</button>}
+              </div>
+            </div>
+          ))}
+          <p className="hint">Firmele activate pot fi suspendate din tabul „Firme și risc” (blocare) sau din semnalele de risc.</p>
+        </div>
+      )}
+      {tab === 'claims' && (
+        <div className="stack">
+          {ob.claims.length === 0 && <p className="muted">Nicio revendicare.</p>}
+          {ob.claims.map((c) => (
+            <div key={c.id} className="card">
+              <div><b>{c.email}</b> pretinde că reprezintă <b>{c.company}</b> · <small className="muted">{fmtDateTime(c.created_at)}</small></div>
+              <dl className="details">{Object.entries(c.submitted || {}).map(([k, val]) => <div key={k} className="drow"><dt>{k}</dt><dd>{String(val)}</dd></div>)}</dl>
+              <div className="head-btns">
+                <button className="btn small primary" onClick={() => { const n = window.prompt('Notă (cum ai confirmat):'); if (n) act(() => api.adminResolveClaim(c.id, true, n), 'Revendicare aprobată: utilizatorul a fost adăugat la firmă'); }}>Aprobă</button>
+                <button className="btn small danger" onClick={() => { const n = window.prompt('Motivul respingerii:'); if (n) act(() => api.adminResolveClaim(c.id, false, n), 'Revendicare respinsă'); }}>Respinge</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {tab === 'signals' && (
+        <table className="verif-table">
+          <thead><tr><th>Când</th><th>Firmă</th><th>Semnal</th><th>Grav.</th><th></th></tr></thead>
+          <tbody>{ob.signals.map((f) => (
+            <tr key={f.id}><td><small>{fmtDateTime(f.created_at)}</small></td><td>{f.company || '—'}</td><td>{f.kind}<br /><small className="muted">{JSON.stringify(f.details || {}).slice(0, 120)}</small></td><td>{f.severity}</td>
+              <td><button className="btn small" onClick={() => act(() => api.adminResolveSignal(f.id, 'dismissed', 'fals pozitiv'), 'Semnal închis')}>Închide</button> <button className="btn small" onClick={() => act(() => api.adminResolveSignal(f.id, 'confirmed', 'confirmat'), 'Semnal confirmat')}>Confirmă</button></td></tr>
+          ))}</tbody>
+        </table>
+      )}
+      {tab === 'gdpr' && (
+        <div className="stack">
+          {ob.gdpr.length === 0 && <p className="muted">Nicio cerere GDPR deschisă.</p>}
+          {ob.gdpr.map((g) => (
+            <div key={g.id} className="card"><b>{g.kind === 'delete' ? 'Ștergere cont' : g.kind}</b> · {g.email} · <small className="muted">{fmtDateTime(g.created_at)}</small>{g.note && <p className="small">{g.note}</p>}
+              <div className="head-btns"><button className="btn small" onClick={() => { const n = window.prompt('Ce ai făcut:'); if (n) act(() => api.adminResolveGdpr(g.id, 'done', n), 'Cerere închisă'); }}>Marchează rezolvată</button></div></div>
+          ))}
+        </div>
+      )}
       {tab === 'queue' && (
         <div className="stack">
           {queue.length === 0 && <p className="muted">Nicio cerere în așteptare.</p>}
