@@ -62,8 +62,9 @@ reset role;
 -- ---------- înregistrări în masă ----------
 insert into auth.users(id, email) select ('e0000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, 'fp' || i || '@test.ro' from generate_series(1, 7) i;
 insert into device_fingerprints(user_id, fp_hash) select ('e0000000-0000-0000-0000-' || lpad(i::text, 12, '0'))::uuid, repeat('b', 64) from generate_series(1, 5) i;
-do $$ begin insert into device_fingerprints(user_id, fp_hash) values ('e0000000-0000-0000-0000-000000000006', repeat('b', 64)); raise exception 'SHOULD FAIL';
-  exception when sqlstate 'P0429' then raise notice 'ok al 6-lea cont de pe același dispozitiv într-o zi refuzat'; end $$;
+-- amprenta e grosieră (același model de telefon + limbă + fus orar) → NU blocăm; doar semnal „shared_device” pentru admin
+insert into device_fingerprints(user_id, fp_hash) values ('e0000000-0000-0000-0000-000000000006', repeat('b', 64));
+select t_ok((select count(*) from device_fingerprints where fp_hash = repeat('b', 64)) = 6, 'al 6-lea cont pe aceeași amprentă: permis (doar semnal pentru admin, fără blocare)');
 insert into device_fingerprints(user_id, fp_hash) values ('e0000000-0000-0000-0000-000000000001', repeat('b', 64)) on conflict (user_id, fp_hash) do update set last_seen = now();
 select t_ok(true, 'același utilizator pe același dispozitiv: permis');
 select as_user('e0000000-0000-0000-0000-000000000007');
