@@ -119,3 +119,29 @@ describe('citire ancorată (OCR a pierdut primele caractere ale rândurilor)', (
     expect(r?.confident).not.toBe(true);
   });
 });
+
+describe('TD1 citit de pe o poză de telefon (rânduri cu caractere lipsă / în plus)', () => {
+  // text OCR real obținut pe o poză sintetică înclinată și ușor neclară a unui buletin nou (date inventate)
+  const phone = [
+    'ROMANIA - CARTE DE IDENTITATE / IDENTITY CARD', 'STEFANESCU', 'ANDREI-SERBAN', '15.03.1988', 'ci 10.05.2022 - 10.05.2032',
+    'TDROUXR12 34567 Q<<<<<<<<<<<< <<“', '8803 159M3205 105ROU<<<<<<<<<<<8', 'STE FANESCU<<ANDREI<SERBAN<****',
+  ].join('\n');
+  it('găsește numele și expirarea prin rândul 2 (cifre de control naștere + expirare)', () => {
+    const r = parseMrz(phone);
+    expect(r.confident).toBe(true);
+    expect(r.format).toBe('TD1');
+    expect(r.fullName).toBe('STEFANESCU ANDREI SERBAN');
+    expect(r.expiry).toBe('2032-05-10');
+    expect(r.documentType).toBe('Carte de identitate');
+  });
+  it('extractFields precompletează numele cu diacriticele din zona vizuală', () => {
+    const f = extractFields('representative', phone.replace('STEFANESCU\n', 'ȘTEFĂNESCU\n'));
+    expect(f.mrz).toBe('ok');
+    expect(f.full_name).toBe('ȘTEFĂNESCU ANDREI SERBAN');
+    expect(f.valid_until).toBe('2032-05-10');
+  });
+  it('cifră de control greșită la expirare → nu e „sigur” (nu inventăm date)', () => {
+    const bad = phone.replace('3205 105ROU', '3205 195ROU');
+    expect(parseMrz(bad)?.confident).not.toBe(true);
+  });
+});

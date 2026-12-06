@@ -109,6 +109,24 @@ function anchored(prev, line2) {
     confident: checks.expiry && checks.birth && !!expiry && !!nm.surname };
 }
 
+// TD1 (3×30: buletinul românesc nou, majoritatea buletinelor din UE): rândul 2 începe cu naștere(6)+cifră sex expirare(6)+cifră cetățenie(3),
+// iar numele e pe rândul 3. Pe pozele de telefon rândurile ies adesea cu un caracter în plus/minus, deci nu cerem lungimea exactă de 30.
+const ANCHOR_TD1 = new RegExp(`(${D}{6})(${D})([MFX<])(${D}{6})(${D})([A-Z<]{3})`);
+function anchoredTd1(prev, line2, line3) {
+  const m = line2.match(ANCHOR_TD1);
+  if (!m || line2.indexOf(m[0]) > 2 || !line3) return null;
+  const [, dobR, dobCR, , expR, expCR, nat] = m;
+  if (!/^[A-Z<]{3}$/.test(nat) || /\d/.test(nat)) return null;
+  const dob = num(dobR), exp = num(expR);
+  const checks = { expiry: dOk(exp, num(expCR)), birth: dOk(dob, num(dobCR)), number: false, composite: false };
+  const expiry = ymd(exp);
+  const nm = parseMrzName(alpha(line3.slice(0, 31)));
+  const type = /^[IAC][A-Z<]/.test(prev || '') ? prev.slice(0, 2).replace(/</g, '') : 'I';
+  const passed = Object.values(checks).filter(Boolean).length;
+  return { format: 'TD1', type, country: alpha(nat), documentType: docKind(type) || 'Carte de identitate', surname: nm.surname, given: nm.given, fullName: nm.fullName, expiry, checks, passed,
+    confident: checks.expiry && checks.birth && !!expiry && nm.surname.length >= 2 };
+}
+
 const normLine = (l) => l.toUpperCase().replace(/[«‹〈]/g, '<').replace(/[\s]/g, '').replace(/[^A-Z0-9<]/g, '');
 
 // text OCR (orice) → cel mai bun bloc MRZ găsit sau null. Chiar și un bloc fără cifre de control valide e returnat (confident=false) ca să știm că a fost văzut.
@@ -132,6 +150,10 @@ export function parseMrz(text) {
   if (!best?.confident) {
     const cand = String(text || '').split(/\r?\n/).map(normLine).filter((l) => l.length >= 20);
     for (let i = 1; i < cand.length; i++) { const r = anchored(cand[i - 1], cand[i]); if (r && (!best || (r.confident && !best.confident) || (r.confident === best.confident && r.passed > best.passed))) best = r; }
+  }
+  if (!best?.confident) {
+    const cand = String(text || '').split(/\r?\n/).map(normLine).filter((l) => l.length >= 10);
+    for (let i = 0; i + 1 < cand.length; i++) { const r = anchoredTd1(cand[i - 1], cand[i], cand[i + 1]); if (r && (!best || (r.confident && !best.confident) || (r.confident === best.confident && r.passed > best.passed))) best = r; }
   }
   return best;
 }
