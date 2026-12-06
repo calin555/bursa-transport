@@ -7,6 +7,7 @@ import { fmtDate, hasVal, orUnspec, telHref, waHref } from '../utils';
 import { Badges } from './ListingCard';
 import BidChart from './BidChart';
 import MarginCalc from './MarginCalc';
+import { useDialog } from './Dialog';
 import { BID_STATUS, DemoBadge, EmptyState, Flag, Skeleton, STATUS_LABEL, StatusChip, Stars, URGENT_MS, VerifyBadges, fmtDateTime, money, remaining, timeAgo, useNow } from './ui';
 
 const RouteMap = lazy(() => import('./RouteMap'));
@@ -34,6 +35,7 @@ function Timer({ l }) {
 }
 
 export default function LoadDetail({ id, session, go, onChanged, say }) {
+  const dialog = useDialog();
   const [l, setL] = useState(null);
   const [bids, setBids] = useState([]);
   const [msgs, setMsgs] = useState([]);
@@ -75,6 +77,22 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
   if (!l) return <div className="card"><Skeleton rows={6} /></div>;
 
   const km = l.distanceKm;
+  const confirmBook = async () => {
+    const ok = await dialog.confirm({
+      title: 'Confirmi rezervarea?',
+      message: 'Rezervarea este fermă: încărcarea îți este atribuită imediat, iar datele de contact ale expeditorului devin vizibile.',
+      details: (
+        <>
+          <div><span>Rută</span><b>{orUnspec(l.fromCity)} → {orUnspec(l.toCity || (l.toCountry && countryName(l.toCountry)))}</b></div>
+          {l.loadDate ? <div><span>Încărcare</span><b>{fmtDate(l.loadDate)}</b></div> : null}
+          <div><span>Preț</span><b>{money(l.bookNowPrice)}</b></div>
+          {km ? <div><span>€/km</span><b>{perKm(l.bookNowPrice, km).toFixed(2)}</b></div> : null}
+        </>
+      ),
+      confirmLabel: `Rezervă la ${money(l.bookNowPrice)}`,
+    });
+    if (ok) act(() => api.bookNow(l.id), 'Încărcare rezervată. Contactul expeditorului este acum vizibil.');
+  };
   const shipper = companies[l.shipperId];
   const carrier = companies[l.carrierId];
   const contactOnly = l.bidMode === 'contact' || l.source === 'facebook' || !l.shipperId;
@@ -278,7 +296,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                   {session.role === 'carrier' && !isOwner && (
                     <>
                       {bookable && (
-                        <button className="btn book-btn" onClick={() => window.confirm(`Rezervi încărcarea la ${money(l.bookNowPrice)}? Rezervarea este fermă.`) && act(() => api.bookNow(l.id), 'Încărcare rezervată. Contactul expeditorului este acum vizibil.')}>
+                        <button className="btn book-btn" onClick={confirmBook}>
                           <Zap className="ico-sm" aria-hidden /> Rezervă acum la {money(l.bookNowPrice)}{km ? <small> · {perKm(l.bookNowPrice, km).toFixed(2)} €/km</small> : null}
                         </button>
                       )}
@@ -309,7 +327,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                   {isOwner && (
                     <div className="owner-tools">
                       <p className="hint">Ești expeditorul acestei încărcări: alege o ofertă, fă o contraofertă sau așteaptă o rezervare la preț fix.{isAuction && !open ? ' Licitația s-a încheiat – poți accepta în continuare una dintre oferte.' : ''}</p>
-                      <button className="btn small danger" onClick={() => window.confirm('Anulezi încărcarea?') && act(() => api.setLoadStatus(l.id, 'anulat'), 'Încărcare anulată')}>Anulează încărcarea</button>
+                      <button className="btn small danger" onClick={async () => (await dialog.confirm({ title: 'Anulezi încărcarea?', message: 'Licitația se închide, iar ofertele primite sunt respinse automat. Acțiunea nu poate fi anulată.', confirmLabel: 'Anulează încărcarea', cancelLabel: 'Înapoi', tone: 'danger' })) && act(() => api.setLoadStatus(l.id, 'anulat'), 'Încărcare anulată')}>Anulează încărcarea</button>
                     </div>
                   )}
                 </div>
@@ -369,8 +387,8 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                             {isOwner && canDm && l.status === 'activ' && <button className="btn small dm-btn" onClick={() => dm(b.carrierId)} aria-label={`Mesaj privat către ${c?.name || 'transportator'}`}><MessagesSquare className="ico-sm" aria-hidden /> Mesaj</button>}
                             {isOwner && l.status === 'activ' && ['activa', 'contraoferta'].includes(b.status) && (
                               <span className="btns">
-                                <button className="btn small success" onClick={() => window.confirm(`Accepți oferta ${c?.name} de ${money(b.price)}? Încărcarea va fi atribuită.`) && act(() => api.acceptBid(b.id), 'Ofertă acceptată – încărcarea este Atribuită')}>Acceptă</button>
-                                <button className="btn small" onClick={() => { const v = window.prompt('Contraofertă (EUR):', String(Math.round(b.price * 0.95 / 10) * 10)); if (v) act(() => api.counterBid(b.id, v), 'Contraofertă trimisă'); }}>Contraofertă</button>
+                                <button className="btn small success" onClick={async () => (await dialog.confirm({ title: 'Accepți oferta?', message: 'Încărcarea va fi atribuită acestui transportator, iar celelalte oferte se închid. Datele de contact devin vizibile pentru ambele părți.', details: <><div><span>Transportator</span><b>{c?.name || 'nespecificat'}</b></div><div><span>Preț</span><b>{money(b.price)}</b></div>{km ? <div><span>€/km</span><b>{perKm(b.price, km).toFixed(2)}</b></div> : null}</>, confirmLabel: 'Acceptă și atribuie', tone: 'success' })) && act(() => api.acceptBid(b.id), 'Ofertă acceptată – încărcarea este Atribuită')}>Acceptă</button>
+                                <button className="btn small" onClick={async () => { const v = await dialog.prompt({ title: 'Trimite o contraofertă', message: `Oferta actuală a ${c?.name || 'transportatorului'}: ${money(b.price)}. Transportatorul poate accepta sau refuza contraoferta.`, label: 'Preț propus (EUR)', defaultValue: String(Math.round(b.price * 0.95 / 10) * 10), inputMode: 'numeric', required: true, confirmLabel: 'Trimite contraoferta' }); if (v) act(() => api.counterBid(b.id, v.replace(/[^\d]/g, '')), 'Contraofertă trimisă'); }}>Contraofertă</button>
                                 <button className="btn small danger" onClick={() => act(() => api.declineBid(b.id), 'Ofertă respinsă')}>Refuză</button>
                               </span>
                             )}

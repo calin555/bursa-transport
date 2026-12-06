@@ -4,6 +4,7 @@ import * as api from '../data/api';
 import { COUNTRIES, VEHICLE_TYPES, countryName, vehicleLabel } from '../data/constants';
 import { deleteSearch, getFavs, getSaved, saveSearch, setFavsLocal, toggleFav } from '../data/prefs';
 import { fmtDate, fmtShort, norm, openOnClick } from '../utils';
+import { useDialog } from './Dialog';
 import { isExpired } from '../validation';
 import { Badges } from './ListingCard';
 import { Countdown, DemoBadge, EmptyState, Place, RouteText, Skeleton, money, useToast } from './ui';
@@ -85,6 +86,7 @@ function SortTh({ k, sort, setSort, children, right }) {
 }
 
 export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {}, session = {}, go, onChanged, loading }) {
+  const dialog = useDialog();
   const isLoad = kind === 'load';
   const uid = session.uid;
   const toast = useToast();
@@ -177,8 +179,8 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
     setFavs(next);
     if (uid && session.loggedIn) api.setFavorite(id, next.has(id)).catch(() => {});
   };
-  const doSave = () => {
-    const name = window.prompt('Nume pentru căutarea salvată:', [f.fromC || f.from, f.toC || f.to, f.vehicle && vehicleLabel(f.vehicle)].filter(Boolean).join(' – ') || 'Căutarea mea');
+  const doSave = async () => {
+    const name = await dialog.prompt({ title: 'Salvează căutarea', message: 'Filtrele curente se păstrează în acest browser și le poți reaplica dintr-un clic.', label: 'Nume', defaultValue: [f.fromC || f.from, f.toC || f.to, f.vehicle && vehicleLabel(f.vehicle)].filter(Boolean).join(' – ') || 'Căutarea mea', required: true, confirmLabel: 'Salvează' });
     if (!name) return;
     setSaved(saveSearch(uid, name.slice(0, 40), { ...f, kind }));
     toast('Căutare salvată în acest browser', 'ok');

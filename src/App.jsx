@@ -11,6 +11,7 @@ import LoadDetail from './components/LoadDetail';
 import CompanyProfile from './components/CompanyProfile';
 import AccountPage from './components/AccountPage';
 import ErrorBoundary from './components/ErrorBoundary';
+import { DialogProvider, useDialog } from './components/Dialog';
 import { NotFound, StorageNotice } from './components/SitePages';
 import { EmptyState, Logo, Skeleton, ToastProvider, useToast } from './components/ui';
 import NotificationBell from './components/NotificationBell';
@@ -48,11 +49,12 @@ function parseHash() {
 const TITLES = { dashboard: 'Panou', loads: 'Licitații', trucks: 'Camioane libere', mine: 'Cursele mele', 'add-load': 'Încărcare nouă', 'add-truck': 'Camion liber nou', import: 'Import Facebook', load: 'Licitație', company: 'Profil firmă', account: 'Cont', admin: 'Administrare', messages: 'Mesaje', help: 'Ajutor', activation: 'Activare cont', signup: 'Cont nou', terms: 'Termeni și condiții', privacy: 'Confidențialitate', notfound: 'Pagină inexistentă' };
 
 export default function App() {
-  return <ToastProvider><Shell /></ToastProvider>;
+  return <ToastProvider><DialogProvider><Shell /></DialogProvider></ToastProvider>;
 }
 
 function Shell() {
   const toast = useToast();
+  const dialog = useDialog();
   const [route, setRoute] = useState(parseHash);
   const [items, setItems] = useState([]);
   const [companies, setCompanies] = useState({});
@@ -156,7 +158,7 @@ function Shell() {
   };
   const startEdit = (l) => { setEditing(l); setRoute({ page: l.kind === 'load' ? 'add-load' : 'add-truck', param: null }); window.scrollTo(0, 0); };
   const remove = async (l) => {
-    if (!window.confirm('Ștergi acest anunț?')) return;
+    if (!(await dialog.confirm({ title: 'Ștergi acest anunț?', message: 'Anunțul dispare din bursă și nu mai poate fi recuperat.', confirmLabel: 'Șterge anunțul', tone: 'danger' }))) return;
     try { await api.deleteListing(l.id); await refresh(); say('Anunț șters', 'ok'); } catch (e) { say(e.message, 'err'); }
   };
   const saveMany = async (list) => {
