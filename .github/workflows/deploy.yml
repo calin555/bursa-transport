@@ -21,7 +21,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # fixat pe 24.04: testele SQL au nevoie de postgresql-16 + postgresql-16-cron din depozitul Ubuntu (lipsesc pe 26.04)
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
