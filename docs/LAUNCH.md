@@ -47,7 +47,16 @@ Actualizat: 6 decembrie 2026. Marcaje:
   - Datele firmei operatoare trebuie trecute în pagini: denumire, CUI, sediu, email de contact pentru GDPR.
   - Cost estimativ: 1.500–4.000 lei, o singură dată.
   - Trimite-mi textele finale și le public cu o versiune nouă; utilizatorilor li se va cere acordul din nou.
-- [CALIN] Adresă de email pentru GDPR și suport (de exemplu `contact@<domeniu>`). Se poate face după ce ai domeniul.
+- [GATA ACUM] Pagina **Contact** (`#/contact`, link în subsol): email + cine operează site-ul. Termenii și Politica de confidențialitate au secțiunea „Cine operează platforma” / „Operatorul datelor”. Toate citesc din `src/data/site-info.js`.
+- [CALIN] **Datele firmei:** completează în `src/data/site-info.js` denumirea, CUI, nr. Registrul Comerțului și sediul (sau trimite-mi-le). Până atunci se afișează „nespecificat” și un avertisment pe pagina Contact.
+- [CALIN] **Adresa `contact@cargobursa.ro`** (redirecționare gratuită către Gmail-ul tău, ~10 minute). Alege UNA dintre variante:
+  - **Cloudflare Email Routing** – doar dacă DNS-ul domeniului e (sau îl muți) la Cloudflare: Cloudflare → `cargobursa.ro` → Email → Email Routing → Get started → Custom address `contact` → Destination = Gmail-ul tău → confirmi emailul primit → „Add records and enable” (adaugă singur MX + SPF).
+  - **ImprovMX** (DNS rămâne la firma de la care ai cumpărat domeniul): cont pe improvmx.com cu domeniul `cargobursa.ro`, alias `contact` → Gmail-ul tău. În panoul DNS al domeniului adaugi:
+    - `MX` `@` → `mx1.improvmx.com` (prioritate 10) și `MX` `@` → `mx2.improvmx.com` (prioritate 20);
+    - `TXT` `@` → `v=spf1 include:spf.improvmx.com ~all` (dacă există deja un TXT `v=spf1`, adaugi doar `include:spf.improvmx.com` în el – un domeniu are voie la UN singur SPF).
+  - Test: trimite un email la `contact@cargobursa.ro` din alt cont; trebuie să ajungă în Gmail (propagarea DNS poate dura până la câteva ore).
+  - **Răspuns ca `contact@`:** Gmail → Setări → Conturi → „Trimite e-mail ca” → adaugi `contact@cargobursa.ro` cu serverul SMTP al furnizorului de trimitere (Resend: `smtp.resend.com`, port 465, user `resend`, parola = cheia API; vezi secțiunea 3). Fără asta, răspunsurile pleacă de pe Gmail-ul personal.
+  - MX-ul de pe `@` nu intră în conflict cu Resend/Brevo pentru trimitere (Resend folosește subdomeniul `send.`).
 - [CALIN] Înregistrarea ANSPDCP nu mai e obligatorie, dar e nevoie de un registru al prelucrărilor (art. 30). Îl poate face avocatul.
 - [GATA ACUM] Feed-ul din grupurile de Facebook (`public/data/facebook-posts.json`) nu mai conține nume, telefoane sau autori; textele trec prin aceeași mascare „[contact ascuns]” (import și afișare). Contactul se face prin postarea originală. [CALIN] Versiunile vechi ale fișierului, cu telefoane, rămân în istoricul git: ștergerea lor cere rescrierea istoricului (`git filter-repo`) și un push forțat pe `main` – decizia ta, de discutat cu avocatul.
 

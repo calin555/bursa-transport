@@ -668,6 +668,8 @@ section > h2 { margin: 20px 0 8px; } section > h2:first-of-type { margin-top: 4p
 .code-input { height: 30px; width: 150px; border: 1px solid var(--line-2); border-radius: 6px; padding: 0 8px; background: var(--surface); }
 .legal section + section { margin-top: 12px; }
 .legal h2 { font-size: .9375rem; margin-bottom: 4px; }
+.contact-page section + section { margin-top: 14px; }
+.contact-page h2 { font-size: .9375rem; margin-bottom: 4px; }
 @media (max-width: 520px) {
   .su-form { padding: 14px; border-radius: 12px; }
   .signup { padding-top: 0; }

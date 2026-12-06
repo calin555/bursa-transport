@@ -13,6 +13,7 @@ import AccountPage from './components/AccountPage';
 import ErrorBoundary from './components/ErrorBoundary';
 import { DialogProvider, useDialog } from './components/Dialog';
 import { NotFound, StorageNotice } from './components/SitePages';
+import { CONTACT_EMAIL } from './data/site-info';
 import { EmptyState, Logo, Skeleton, ToastProvider, useToast } from './components/ui';
 import NotificationBell from './components/NotificationBell';
 
@@ -23,12 +24,13 @@ const MessagesPage = lazy(() => import('./components/MessagesPage'));
 const HelpPage = lazy(() => import('./components/HelpPage'));
 const ActivationPage = lazy(() => import('./components/ActivationPage'));
 const LegalPage = lazy(() => import('./components/LegalPage'));
+const ContactPage = lazy(() => import('./components/ContactPage'));
 
 const ROUTES = {
   dashboard: 'panou', loads: 'incarcaturi', trucks: 'camioane', mine: 'activitatea-mea',
   'add-load': 'adauga-incarcare', 'add-truck': 'adauga-camion', import: 'import-facebook',
   load: 'incarcare', company: 'firma', account: 'cont', admin: 'admin', messages: 'mesaje', help: 'ajutor',
-  activation: 'activare', signup: 'inregistrare', terms: 'termeni', privacy: 'confidentialitate',
+  activation: 'activare', signup: 'inregistrare', terms: 'termeni', privacy: 'confidentialitate', contact: 'contact',
 };
 const BY_HASH = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
 BY_HASH['anunturile-mele'] = 'mine';
@@ -168,7 +170,7 @@ function Shell() {
   // publicarea / activitatea cer cont + firmă (și rolul potrivit)
   const gate = (need) => {
     if (!session.loggedIn) return { msg: 'Intră în cont ca să continui. Contul este gratuit.', btn: 'Intră în cont' };
-    if (session.blocked) return { msg: 'Firma ta este blocată temporar de administrator. Contactează suportul.', btn: null };
+    if (session.blocked) return { msg: 'Firma ta este blocată temporar de administrator. Contactează suportul: ' + CONTACT_EMAIL + '.', btn: null };
     if (session.needsCompany) return { msg: 'Înregistrează-ți firma ca să continui (durează un minut).', btn: 'Înregistrează firma' };
     if (need !== null && !session.canAct) return { msg: api.ACTIVATION_MSG, btn: 'Activează contul', to: 'activation' };
     if (need && session.role !== need) return { msg: need === 'shipper' ? 'Doar expeditorii publică încărcături. Firma ta este înregistrată ca transportator.' : 'Doar transportatorii publică camioane libere. Firma ta este înregistrată ca expeditor.', btn: null };
@@ -286,6 +288,7 @@ function Shell() {
               {page === 'company' && <CompanyProfile key={route.param} id={route.param} items={items} go={go} onOpen={openItem} session={session} say={say} />}
               {page === 'messages' && <MessagesPage key={session.companyId || 'x'} items={items} session={session} companies={companies} go={go} param={route.param} dmTick={dmTick} onRead={refreshUnread} />}
               {page === 'help' && <HelpPage go={go} />}
+              {page === 'contact' && <ContactPage go={go} />}
               {page === 'admin' && (session.isAdmin ? <AdminPage go={go} say={say} companies={companies} onChanged={refresh} /> : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Pagină disponibilă doar administratorilor" /></div>)}
               </Suspense>
             </ErrorBoundary>
@@ -294,7 +297,7 @@ function Shell() {
 
         <footer className="footer">
           <span>Bursa Transport · licitație inversă pentru transport marfă · EUR, km</span>
-          <span>Anunțurile marcate „Date demonstrative” sunt exemple, nu firme reale · <button className="link small" onClick={() => go('help')}>Ajutor</button> · <button className="link small" onClick={() => go('terms')}>Termeni</button> · <button className="link small" onClick={() => go('privacy')}>Confidențialitate</button></span>
+          <span>Anunțurile marcate „Date demonstrative” sunt exemple, nu firme reale · <button className="link small" onClick={() => go('help')}>Ajutor</button> · <button className="link small" onClick={() => go('terms')}>Termeni</button> · <button className="link small" onClick={() => go('privacy')}>Confidențialitate</button> · <button className="link small" onClick={() => go('contact')}>Contact</button></span>
         </footer>
       </div>
 

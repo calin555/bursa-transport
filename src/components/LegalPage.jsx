@@ -1,7 +1,11 @@
 // Termeni și condiții + Politica de confidențialitate (versiunea curentă se salvează la acceptare, cu data și ora).
 import * as api from '../data/api';
+import { OPERATOR, CONTACT_EMAIL, shown } from '../data/site-info';
+
+const OP = `${shown(OPERATOR.name)} (CUI ${shown(OPERATOR.cui)}, Reg. Com. ${shown(OPERATOR.regCom)}, sediul: ${shown(OPERATOR.address)})`;
 
 const TERMS = [
+  ['Cine operează platforma', `Bursa Transport este operată de ${OP}. Contact: ${CONTACT_EMAIL}.`],
   ['Ce este Bursa Transport', 'O platformă online prin care expeditorii, transportatorii și casele de expediții publică încărcături și camioane libere și organizează licitații inverse. Platforma nu este parte în contractul de transport dintre utilizatori.'],
   ['Contul', 'Contul este gratuit. Un cont aparține unei singure firme. Datele declarate la înregistrare trebuie să fie reale; folosirea identității altei firme duce la suspendarea contului.'],
   ['Activarea comercială', 'Publicarea, licitarea, rezervarea și contactarea altor firme sunt disponibile după verificarea firmei (registru oficial, identitatea și dreptul de reprezentare, licența și asigurarea CMR, unde sunt obligatorii). Putem cere verificări suplimentare sau suspenda conturile cu risc ridicat.'],
@@ -11,6 +15,7 @@ const TERMS = [
   ['Răspundere', 'Fiecare utilizator răspunde pentru transporturile contractate și pentru documentele încărcate. Platforma afișează „verificat” doar după o verificare efectivă.'],
 ];
 const PRIVACY = [
+  ['Operatorul datelor', `Operatorul datelor cu caracter personal este ${OP}. Pentru orice cerere privind datele tale scrie la ${CONTACT_EMAIL}.`],
   ['Ce date colectăm', 'La înregistrare: tipul contului, țara, CUI/cod TVA, numele și prenumele, telefonul, emailul și acceptarea termenilor (versiune, dată, browser). La activare: documentele încărcate și câmpurile confirmate de tine. Pentru securitate: o amprentă tehnică a dispozitivului, păstrată doar ca hash (nu poate fi refăcută), și jurnale de audit.'],
   ['De ce', 'Pentru crearea și securitatea contului, verificarea firmei, prevenirea fraudei, funcționarea licitațiilor și obligațiile legale (temei: contract, interes legitim, obligație legală).'],
   ['Surse oficiale', 'Datele firmei se preiau din ANAF (România) și VIES (Comisia Europeană). Căutarea după CUI înainte de cont nu se salvează.'],
@@ -19,7 +24,7 @@ const PRIVACY = [
   ['Cât timp', 'Cât timp contul este activ și apoi atât cât cere legea (ex. evidențe contabile); documentele de verificare se șterg la închiderea contului, cu excepția celor necesare pentru dispute sau obligații legale.'],
   ['Stocare în browser și cookie-uri', 'Folosim doar stocare strict necesară în browser (localStorage): sesiunea de autentificare, tema, preferințele de afișare, favoritele și căutările salvate. Nu folosim cookie-uri de urmărire, analiză sau publicitate. Dacă activăm vreodată astfel de instrumente, îți vom cere acordul înainte.'],
   ['Jurnal de erori', 'Când o pagină dă eroare, browserul trimite automat mesajul tehnic al erorii, pagina (fără parametri), tipul de browser și, dacă ești autentificat, identificatorul contului. Folosim aceste date doar pentru a repara problemele și le ștergem după 30 de zile.'],
-  ['Drepturile tale', 'Acces, rectificare, ștergere, restricționare, portabilitate și opoziție. Din „Cont → Datele mele” poți descărca datele tale și poți cere ștergerea contului. Ai dreptul să te adresezi ANSPDCP.'],
+  ['Drepturile tale', `Acces, rectificare, ștergere, restricționare, portabilitate și opoziție. Din „Cont → Datele mele” poți descărca datele tale și poți cere ștergerea contului; celelalte cereri le trimiți la ${CONTACT_EMAIL}. Ai dreptul să te adresezi ANSPDCP.`],
 ];
 
 export default function LegalPage({ kind }) {
