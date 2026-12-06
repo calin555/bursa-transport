@@ -114,10 +114,11 @@ do $$ begin perform request_verification('cui_anaf', '{}'); raise exception 'SHO
 do $$ begin insert into company_verifications(company_id, kind, status, method, source) values (private.my_company_id(), 'cui_anaf', 'verified', 'automatic', 'fals'); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok utilizatorul nu poate scrie verificări'; end $$;
 do $$ begin perform admin_review_verification((select id from company_verifications limit 1), true, 'x'); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok doar adminul aprobă'; end $$;
 select t_ok((select not license_verified from companies_public where name = 'Carrier Unu SRL'), 'licența rămâne neverificată până la aprobare');
-select risk_score as r0 from companies_public where name = 'Carrier Unu SRL' \gset
+reset role; select risk_score as r0 from companies where name = 'Carrier Unu SRL' \gset
+set role authenticated;
 select as_user('a0000000-0000-0000-0000-000000000009');
 select admin_review_verification((select id from company_verifications where kind = 'arr_license' and status = 'manual_review' limit 1), true, 'Licență verificată în registrul ARR') is not null as _r \gset
-select t_ok((select license_verified and risk_score < :r0 from companies_public where name = 'Carrier Unu SRL'), 'după aprobare: licență verificată, risc mai mic');
+select t_ok((select license_verified from companies_public where name = 'Carrier Unu SRL') and (admin_company_risk()->>(select id::text from companies where name = 'Carrier Unu SRL'))::int < :r0, 'după aprobare: licență verificată, risc mai mic (scor văzut doar de admin)');
 reset role;
 insert into company_verifications(company_id, kind, status, method, source, checked_at, raw)
   select id, 'cui_anaf', 'verified', 'automatic', 'ANAF webservicesp v9 (test)', now(), '{"found":[1]}' from companies where name = 'Exp Doi SRL';
@@ -128,7 +129,9 @@ reset role;
 insert into auth.users(id, email) values ('a0000000-0000-0000-0000-000000000005','dup@test.ro');
 set role authenticated;
 select as_user('a0000000-0000-0000-0000-000000000005'); select register_company('Clona SRL','carrier','5005','Arad','0700 500 500','X') is not null as _r \gset
-select t_ok((select risk_score >= 70 from companies_public where name = 'Clona SRL'), 'cont duplicat (CUI fără RO + telefon identic) → risc ridicat');
+reset role; select t_ok((select risk_score >= 70 from companies where name = 'Clona SRL'), 'cont duplicat (CUI fără RO + telefon identic) → risc ridicat'); set role authenticated;
+do $$ begin perform risk_score from companies limit 1; raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok scorul de risc nu e vizibil utilizatorilor obișnuiți'; end $$;
+do $$ begin perform admin_company_risk(); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok doar adminul vede scorurile de risc'; end $$;
 select as_user('a0000000-0000-0000-0000-000000000009');
 select t_ok((select count(*) from admin_duplicate_groups()) >= 1, 'adminul vede grupurile de duplicate');
 select admin_block_company((select id from companies where name = 'Clona SRL'), true, 'cont duplicat');

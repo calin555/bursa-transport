@@ -27,6 +27,7 @@ const errors = [];
 const mobile = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 async function newPage(opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, colorScheme: 'light', ...opts });
+  await ctx.addInitScript(() => { try { localStorage.setItem('bt:storage-notice', '1'); } catch { /* */ } });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(e.message));
   return p;

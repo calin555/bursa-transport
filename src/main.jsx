@@ -3,10 +3,13 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
 import App from './App';
 import { applyTheme } from './data/prefs';
+import { initMonitoring } from './data/monitoring';
+import ErrorBoundary from './components/ErrorBoundary';
 import './styles.css';
 
 applyTheme();
-createRoot(document.getElementById('root')).render(<React.StrictMode><App /></React.StrictMode>);
+initMonitoring();
+createRoot(document.getElementById('root')).render(<React.StrictMode><ErrorBoundary><App /></ErrorBoundary></React.StrictMode>);
 
 // PWA: service worker înregistrat sub base-ul curent (/bursa-transport/ sau /bursa-transport/dev/)
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

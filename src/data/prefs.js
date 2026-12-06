@@ -1,5 +1,5 @@
 // Preferințe UI locale (per utilizator, în localStorage): temă, sidebar, favorite, căutări salvate.
-// Nu sunt date de business și nu ajung pe server.
+// Favoritele se sincronizează și pe server pentru utilizatorii autentificați (tabelul `favorites`); restul rămân locale.
 const get = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* mod privat */ } };
 
@@ -28,6 +28,7 @@ export function toggleFav(uid, id) {
   set(`bt:fav:${who(uid)}`, [...s]);
   return s;
 }
+export function setFavsLocal(uid, ids) { set(`bt:fav:${who(uid)}`, [...ids]); return new Set(ids); }
 export const getSaved = (uid) => get(`bt:saved:${who(uid)}`, []);
 export function saveSearch(uid, name, filters) {
   const list = getSaved(uid).filter((s) => s.name !== name);

@@ -17,6 +17,8 @@ const PRIVACY = [
   ['Documente și OCR', 'Citirea automată a documentelor (OCR) rulează în browserul tău; fotografia se trimite doar când o confirmi și este văzută numai de echipa de verificare. Nu păstrăm CNP-ul.'],
   ['Unde sunt datele', 'Baza de date și fișierele sunt găzduite în Uniunea Europeană (Supabase, Frankfurt). Site-ul este servit prin GitHub Pages.'],
   ['Cât timp', 'Cât timp contul este activ și apoi atât cât cere legea (ex. evidențe contabile); documentele de verificare se șterg la închiderea contului, cu excepția celor necesare pentru dispute sau obligații legale.'],
+  ['Stocare în browser și cookie-uri', 'Folosim doar stocare strict necesară în browser (localStorage): sesiunea de autentificare, tema, preferințele de afișare, favoritele și căutările salvate. Nu folosim cookie-uri de urmărire, analiză sau publicitate. Dacă activăm vreodată astfel de instrumente, îți vom cere acordul înainte.'],
+  ['Jurnal de erori', 'Când o pagină dă eroare, browserul trimite automat mesajul tehnic al erorii, pagina (fără parametri), tipul de browser și, dacă ești autentificat, identificatorul contului. Folosim aceste date doar pentru a repara problemele și le ștergem după 30 de zile.'],
   ['Drepturile tale', 'Acces, rectificare, ștergere, restricționare, portabilitate și opoziție. Din „Cont → Datele mele” poți descărca datele tale și poți cere ștergerea contului. Ai dreptul să te adresezi ANSPDCP.'],
 ];
 
@@ -27,6 +29,7 @@ export default function LegalPage({ kind }) {
     <article className="card narrow legal" data-testid={terms ? 'terms-page' : 'privacy-page'}>
       <h1>{terms ? 'Termeni și condiții' : 'Politica de confidențialitate'}</h1>
       <p className="small muted">Versiunea {api.TERMS_VERSION}</p>
+      <p className="legal-draft" data-testid="legal-draft"><b>Document în curs de revizuire juridică.</b> Textul descrie fidel cum funcționează platforma, dar urmează să fie verificat de un avocat; versiunea finală va fi publicată aici, cu dată nouă, și ți se va cere din nou acceptul dacă se schimbă ceva important.</p>
       {list.map(([h, p]) => (<section key={h}><h2>{h}</h2><p>{p}</p></section>))}
     </article>
   );

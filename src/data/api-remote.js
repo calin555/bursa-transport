@@ -11,6 +11,7 @@ import { estimateKm } from './geo';
 import { fetchFacebookFeed } from './feed';
 import { syncClock } from './clock';
 
+import { captchaToken } from './captcha';
 const URL_ = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const configured = !!(URL_ && KEY);
@@ -109,7 +110,7 @@ export function setRole(role) {
 }
 
 export async function signInPassword(email, password) {
-  const { error } = await sb.auth.signInWithPassword({ email: String(email).trim(), password });
+  const { error } = await sb.auth.signInWithPassword({ email: String(email).trim(), password, options: { captchaToken: await captchaToken() } });
   if (error) fail(/Invalid login/i.test(error.message) ? 'Email sau parolă greșită.' : /Email not confirmed/i.test(error.message) ? 'Emailul nu a fost confirmat încă. Verifică-ți căsuța de email.' : errMsg(error));
   const { data } = await sb.auth.getUser();
   await loadProfile(data.user); invalidate(); emit();
@@ -117,7 +118,7 @@ export async function signInPassword(email, password) {
 }
 export async function signUpPassword(email, password) {
   if (String(password).length < 8) fail('Parola trebuie să aibă cel puțin 8 caractere.');
-  const { data, error } = await sb.auth.signUp({ email: String(email).trim(), password, options: { emailRedirectTo: SITE_URL } });
+  const { data, error } = await sb.auth.signUp({ email: String(email).trim(), password, options: { emailRedirectTo: SITE_URL, captchaToken: await captchaToken() } });
   if (error) {
     if (/not authorized|sending.*email|confirmation email/i.test(error.message)) fail('Contul nu a putut fi creat: serverul de email al platformei nu e încă configurat pentru adrese noi. Încearcă mai târziu.');
     if (/already registered/i.test(error.message)) fail('Există deja un cont cu acest email. Intră în cont.');
@@ -127,7 +128,7 @@ export async function signUpPassword(email, password) {
   return { confirmed: false };
 }
 export async function sendMagicLink(email) {
-  const { error } = await sb.auth.signInWithOtp({ email: String(email).trim(), options: { emailRedirectTo: SITE_URL, shouldCreateUser: true } });
+  const { error } = await sb.auth.signInWithOtp({ email: String(email).trim(), options: { emailRedirectTo: SITE_URL, shouldCreateUser: true, captchaToken: await captchaToken() } });
   if (error) fail(/rate limit/i.test(error.message) ? 'Prea multe emailuri trimise. Încearcă peste o oră sau folosește parola.' : /not authorized/i.test(error.message) ? 'Serverul de email al platformei nu poate trimite încă la această adresă. Folosește parola.' : errMsg(error));
 }
 export async function signOut() { await sb.auth.signOut(); await loadProfile(null); invalidate(); emit(); }
@@ -146,7 +147,7 @@ export async function registerCompany({ name, type, cui, city, phone, contactNam
 
 // ---------------- mapare rânduri ↔ obiecte din interfață ----------------
 const LOAD_COLS = 'id, shipper_company_id, created_by, from_city, from_country, to_city, to_country, load_date, unload_date, load_window, unload_window, weight_t, volume_m3, pallets, vehicle_type, distance_km, budget_eur, bid_mode, bid_deadline, book_now_eur, payment_terms_days, notes, status, carrier_company_id, final_price_eur, source, source_url, source_group, source_author, source_text, source_posted_at, bid_count, best_bid_eur, is_demo, created_at, updated_at, auction_visibility, auto_award, min_decrement_eur, extensions, closed_at';
-const COMPANY_COLS = 'id, name, official_name, type, city, country, vat_country, cui, cui_verified, vies_verified, transport_license, license_verified, cmr_insurance_eur, cmr_insurance_valid_until, cmr_verified, iban_verified, representative_verified, fleet_size, days_to_pay_avg, on_time_pct, credit_score, completed, member_since, is_demo, blocked, risk_score, created_at, rating_avg, rating_count';
+const COMPANY_COLS = 'id, name, official_name, type, city, country, vat_country, cui, cui_verified, vies_verified, transport_license, license_verified, cmr_insurance_eur, cmr_insurance_valid_until, cmr_verified, iban_verified, representative_verified, fleet_size, days_to_pay_avg, on_time_pct, credit_score, completed, member_since, is_demo, blocked, created_at, rating_avg, rating_count';
 
 const rowToLoad = (r) => ({
   id: r.id, kind: 'load', shipperId: r.shipper_company_id, carrierId: r.carrier_company_id, ownerId: r.created_by,
@@ -269,7 +270,7 @@ export async function getListing(id) {
   const l = rowToLoad(row);
   const [events, contact, mine] = await Promise.all([
     run(sb.from('load_status_events').select('status, at, by_company_id').eq('load_id', id).order('at')),
-    run(sb.rpc('load_contact', { p_load_id: id })),
+    S.loggedIn ? run(sb.rpc('load_contact', { p_load_id: id })) : [],
     S.loggedIn && S.companyId ? run(sb.from('bids').select('*').eq('load_id', id).eq('carrier_company_id', S.companyId).neq('status', 'retrasa').maybeSingle()) : null,
   ]);
   l.statusHistory = [{ status: 'activ', at: row.created_at }, ...events.map((e) => ({ status: e.status, at: e.at, byCompanyId: e.by_company_id }))];
@@ -444,7 +445,17 @@ export async function unreadMessageCount() {
   return (await run(sb.rpc('unread_message_count'))) || 0;
 }
 // serverul anunță pe `company:<id>` doar id-ul conversației/mesajului; conținutul se recitește prin RLS
-export const subscribeCompany = (companyId, fn, st) => subscribe('company:' + companyId, fn, st);
+// canal PRIVAT: serverul (RLS pe realtime.messages) permite abonarea doar utilizatorilor firmei respective
+export function subscribeCompany(companyId, fn, st) {
+  let off = () => {};
+  let stopped = false;
+  sb.auth.getSession().then(({ data }) => {
+    if (stopped) return;
+    if (data?.session?.access_token) sb.realtime.setAuth(data.session.access_token);
+    off = subscribe('company:' + companyId, fn, st, { private: true });
+  }).catch(() => {});
+  return () => { stopped = true; off(); };
+}
 
 // ---------------- parolă ----------------
 export function passwordStrength(pw) {
@@ -463,7 +474,7 @@ export async function changePassword(currentPassword, newPassword) {
   if (!S.loggedIn) fail('Intră în cont mai întâi.');
   if (String(newPassword).length < 10) fail('Parola nouă trebuie să aibă cel puțin 10 caractere.');
   if (currentPassword != null) {
-    const { error } = await sb.auth.signInWithPassword({ email: S.email, password: currentPassword });
+    const { error } = await sb.auth.signInWithPassword({ email: S.email, password: currentPassword, options: { captchaToken: await captchaToken() } });
     if (error) fail(/Invalid login/i.test(error.message) ? 'Parola actuală nu este corectă.' : errMsg(error));
   }
   if (currentPassword === newPassword) fail('Parola nouă trebuie să fie diferită de cea actuală.');
@@ -474,7 +485,7 @@ export async function changePassword(currentPassword, newPassword) {
 export async function requestPasswordReset(email) {
   const e = String(email || '').trim();
   if (!/^\S+@\S+\.\S+$/.test(e)) fail('Introdu adresa de email a contului.');
-  const { error } = await sb.auth.resetPasswordForEmail(e, { redirectTo: SITE_URL + '?reset=1' });
+  const { error } = await sb.auth.resetPasswordForEmail(e, { redirectTo: SITE_URL + '?reset=1', captchaToken: await captchaToken() });
   if (error) fail(/rate limit|security purposes/i.test(error.message) ? 'Prea multe cereri de resetare. Încearcă din nou peste o oră.' : /not authorized|sending.*email/i.test(error.message) ? 'Serverul de email al platformei nu poate trimite încă la această adresă. Contactează administratorul.' : errMsg(error));
 }
 
@@ -511,8 +522,8 @@ export async function listBidEvents(loadId) {
 // ---------------- ceas server + Realtime ----------------
 export const syncServerClock = () => syncClock(async () => run(sb.rpc('server_now')));
 // Serverul trimite (realtime.send) pe topicurile `load:<id>` și `loads` doar ID-uri; datele se recitesc prin RLS.
-export function subscribe(topic, onChange, onStatus) {
-  const ch = sb.channel(topic).on('broadcast', { event: 'change' }, (m) => onChange(m.payload || {}))
+export function subscribe(topic, onChange, onStatus, opts = {}) {
+  const ch = sb.channel(topic, opts.private ? { config: { private: true } } : undefined).on('broadcast', { event: 'change' }, (m) => onChange(m.payload || {}))
     .subscribe((status) => onStatus && onStatus(status));
   return () => { sb.removeChannel(ch); };
 }
@@ -641,7 +652,7 @@ export async function quickSignup(f) {
   if (!String(f.first || '').trim() || !String(f.last || '').trim()) fail('Completează prenumele și numele.');
   if (String(f.phone || '').replace(/\D/g, '').length < 9) fail('Numărul de telefon nu pare complet.');
   if (!S.loggedIn) {
-    const { data, error } = await sb.auth.signUp({ email, password: randomPassword(), options: { emailRedirectTo: SITE_URL + '?verify=1', data: { full_name: `${f.first} ${f.last}`.trim() } } });
+    const { data, error } = await sb.auth.signUp({ email, password: randomPassword(), options: { emailRedirectTo: SITE_URL + '?verify=1', data: { full_name: `${f.first} ${f.last}`.trim() }, captchaToken: await captchaToken() } });
     if (error) {
       if (/already registered|already exists/i.test(error.message)) fail('Există deja un cont cu acest email. Intră în cont cu link pe email.');
       if (/rate limit/i.test(error.message)) fail('Prea multe înregistrări de pe această rețea. Încearcă peste câteva minute.');
@@ -678,7 +689,7 @@ export async function requestActivation() { const r = await run(sb.rpc('request_
 // email: link pe email (sau cod, dacă șablonul Supabase conține {{ .Token }}) – sesiunea nouă are metoda „otp” în JWT
 export async function sendEmailVerification() {
   if (!S.loggedIn) fail('Intră în cont mai întâi.');
-  const { error } = await sb.auth.signInWithOtp({ email: S.email, options: { emailRedirectTo: SITE_URL + '?verify=1', shouldCreateUser: false } });
+  const { error } = await sb.auth.signInWithOtp({ email: S.email, options: { emailRedirectTo: SITE_URL + '?verify=1', shouldCreateUser: false, captchaToken: await captchaToken() } });
   if (error) fail(/rate limit|security purposes/i.test(error.message) ? 'Am trimis deja un email recent. Serverul de email al platformei are o limită pe oră; încearcă puțin mai târziu.' : errMsg(error));
 }
 export async function verifyEmailCode(code) {
@@ -719,11 +730,11 @@ export async function verifyPhoneCode(phone, code) {
 
 // step-up: reautentificare recentă pentru IBAN / datele firmei
 export async function reauthWithPassword(password) {
-  const { error } = await sb.auth.signInWithPassword({ email: S.email, password });
+  const { error } = await sb.auth.signInWithPassword({ email: S.email, password, options: { captchaToken: await captchaToken() } });
   if (error) fail(/Invalid login/i.test(error.message) ? 'Parola nu este corectă.' : errMsg(error));
 }
 export async function sendReauthLink() {
-  const { error } = await sb.auth.signInWithOtp({ email: S.email, options: { emailRedirectTo: SITE_URL + '?verify=1', shouldCreateUser: false } });
+  const { error } = await sb.auth.signInWithOtp({ email: S.email, options: { emailRedirectTo: SITE_URL + '?verify=1', shouldCreateUser: false, captchaToken: await captchaToken() } });
   if (error) fail(/rate limit|security purposes/i.test(error.message) ? 'Am trimis deja un email recent; încearcă puțin mai târziu.' : errMsg(error));
 }
 export async function setPasswordFirstTime(pw) {
@@ -790,3 +801,28 @@ export async function adminSetCommercial(companyId, status, note) { requireAdmin
 export async function adminResolveClaim(id, approve, note) { requireAdmin(); await run(sb.rpc('admin_resolve_claim', { p_claim: id, p_approve: !!approve, p_note: nn(note) })); }
 export async function adminResolveGdpr(id, status, note) { requireAdmin(); await run(sb.rpc('admin_resolve_gdpr', { p_id: id, p_status: status, p_note: nn(note) })); }
 export async function adminResolveSignal(id, status, note) { requireAdmin(); await run(sb.rpc('admin_resolve_signal', { p_id: id, p_status: status, p_note: nn(note) })); }
+
+// ---------------- favorite pe server (sincronizate între dispozitive) ----------------
+export async function listFavorites() {
+  if (!S.loggedIn) return null;
+  const rows = await run(sb.from('favorites').select('item_id').limit(500));
+  return rows.map((r) => r.item_id);
+}
+export async function setFavorite(itemId, on) {
+  if (!S.loggedIn || !/^[A-Za-z0-9:_-]{1,80}$/.test(String(itemId))) return;
+  if (on) await run(sb.from('favorites').upsert({ item_id: String(itemId) }, { onConflict: 'user_id,item_id', ignoreDuplicates: true }));
+  else await run(sb.from('favorites').delete().eq('item_id', String(itemId)));
+}
+
+// ---------------- jurnal de erori (fără servicii externe; plafonat pe server) ----------------
+let errCount = 0;
+export function logClientError(message, stack, extra = {}) {
+  if (errCount++ > 10 || !message) return;
+  sb.rpc('log_client_error', {
+    p_message: String(message).slice(0, 500), p_stack: stack ? String(stack).slice(0, 4000) : null,
+    p_url: location.origin + location.pathname + location.hash.split('?')[0], p_ua: navigator.userAgent.slice(0, 300),
+    p_release: extra.release || import.meta.env.VITE_RELEASE || null,
+  }).then(() => {}, () => {});
+}
+export async function adminCompanyRisk() { return (await run(sb.rpc('admin_company_risk'))) || {}; }
+export async function adminClientErrors(limit = 100) { return run(sb.rpc('admin_client_errors', { p_limit: limit })); }

@@ -10,28 +10,44 @@ export default function AdminPage({ go, say, companies, onChanged }) {
   const [queue, setQueue] = useState([]);
   const [dups, setDups] = useState([]);
   const [audit, setAudit] = useState([]);
+  const [errs, setErrs] = useState([]);
+  const [risk, setRisk] = useState({});
   const [err, setErr] = useState('');
   const load = async () => {
     setErr('');
     try {
-      const [q, d, a, o] = await Promise.all([api.adminReviewQueue(), api.adminDuplicates(), api.adminAudit(150), api.adminOnboardingQueue()]);
+      const [q, d, a, o, e, rk] = await Promise.all([api.adminReviewQueue(), api.adminDuplicates(), api.adminAudit(150), api.adminOnboardingQueue(), api.adminClientErrors(100).catch(() => []), api.adminCompanyRisk().catch(() => ({}))]);
+      setErrs(e || []); setRisk(rk || {});
       setQueue(q); setDups(d || []); setAudit(a || []); setOb(o || { pending: [], claims: [], signals: [], gdpr: [] });
     } catch (e) { setErr(e.message); }
   };
   useEffect(() => { load(); }, []);
   const act = async (fn, msg) => { try { await fn(); say(msg, 'ok'); await load(); onChanged && onChanged(); } catch (e) { say(e.message, 'err'); } };
   const openDoc = async (path) => { try { window.open(await api.documentUrl(path), '_blank', 'noopener'); } catch (e) { say(e.message, 'err'); } };
-  const list = Object.values(companies).filter((c) => !c.demo).sort((a, b) => (b.riskScore || 0) - (a.riskScore || 0));
+  const list = Object.values(companies).filter((c) => !c.demo).map((c) => ({ ...c, riskScore: risk[c.id] ?? c.riskScore })).sort((a, b) => (b.riskScore || 0) - (a.riskScore || 0));
 
   return (
     <section className="fade-in">
       <div className="page-head"><div><h1>Administrare</h1><p className="muted small">Verificări manuale, risc, duplicate și jurnal de audit</p></div></div>
       <div className="tabs" role="tablist">
-        {[['activation', `Activări (${ob.pending.length})`], ['queue', `Documente (${queue.length})`], ['claims', `Revendicări (${ob.claims.length})`], ['signals', `Semnale risc (${ob.signals.length})`], ['gdpr', `GDPR (${ob.gdpr.length})`], ['companies', 'Firme și risc'], ['dups', `Duplicate (${dups.length})`], ['audit', 'Audit']].map(([k, t]) => (
+        {[['activation', `Activări (${ob.pending.length})`], ['queue', `Documente (${queue.length})`], ['claims', `Revendicări (${ob.claims.length})`], ['signals', `Semnale risc (${ob.signals.length})`], ['gdpr', `GDPR (${ob.gdpr.length})`], ['companies', 'Firme și risc'], ['dups', `Duplicate (${dups.length})`], ['audit', 'Audit'], ['errors', `Erori site (${errs.length})`]].map(([k, t]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>
         ))}
       </div>
       {err && <div className="alert error-alert">{err}</div>}
+      {tab === 'errors' && (
+        <div className="card" data-testid="admin-errors">
+          <p className="muted small">Erori JavaScript raportate automat de browserele vizitatorilor (ultimele 100, păstrate 30 de zile, fără IP).</p>
+          {!errs.length ? <p className="muted">Nicio eroare raportată.</p> : (
+            <ul className="audit-list">
+              {errs.map((x) => (
+                <li key={x.id}><b>{x.message}</b><br /><span className="muted small">{fmtDateTime(x.at)} · {x.url || '—'}{x.release ? ` · versiunea ${x.release}` : ''}{x.user_id ? ' · utilizator autentificat' : ''}</span>
+                  {x.stack && <details><summary className="small">Detalii tehnice</summary><pre className="small" style={{ whiteSpace: 'pre-wrap' }}>{x.stack}</pre></details>}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {tab === 'activation' && (
         <div className="stack" data-testid="admin-activation">
           {ob.outbox_pending > 0 && <div className="alert warn-alert">{ob.outbox_pending} email(uri) de notificare așteaptă un furnizor de email (neconfigurat). Notificările în aplicație funcționează.</div>}

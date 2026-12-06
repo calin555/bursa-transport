@@ -15,7 +15,7 @@ const step = async (m, fn) => { try { await fn(); check(true, m); } catch (e) { 
 
 const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const errors = [];
-const page = async () => { const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(e.message)); return p; };
+const page = async () => { const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } }); await ctx.addInitScript(() => { try { localStorage.setItem('bt:storage-notice', '1'); } catch { /* */ } }); const p = await ctx.newPage(); p.on('pageerror', (e) => errors.push(e.message)); return p; };
 const email = (who) => `bt-smoke-${who}-${tag}@example.com`;
 async function signUp(p, who, type, company) {
   // noul flux: cont în 60 s (CUI primul) → prima parolă setată din Cont → aprobare comercială de către adminul de test

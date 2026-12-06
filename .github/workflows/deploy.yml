@@ -1,6 +1,9 @@
 name: Deploy to GitHub Pages
 # Site-ul public (branch main) la /<repo>/ + previzualizarea de dezvoltare (branch dev) la /<repo>/dev/.
 # Build-ul dev e izolat: dacă eșuează, site-ul principal se publică oricum, neschimbat.
+# Domeniu propriu: setează variabila de repo CUSTOM_DOMAIN (Settings → Secrets and variables → Actions → Variables),
+# ex. bursatransport.ro. Atunci site-ul se construiește pentru / (și /dev/), iar fișierul CNAME se publică automat.
+# Opțional: TURNSTILE_SITE_KEY și SENTRY_LOADER_URL (variabile publice; fără ele, CAPTCHA și Sentry rămân oprite).
 on:
   push:
     branches: [main, dev]
@@ -25,9 +28,16 @@ jobs:
           node-version: 20
       - name: Build main
         working-directory: site-main
-        run: npm ci && npm run build && cp dist/index.html dist/404.html
+        run: |
+          npm ci && npm run build && cp dist/index.html dist/404.html
+          if [ -n "$CUSTOM_DOMAIN" ]; then echo "$CUSTOM_DOMAIN" > dist/CNAME; fi
         env:
-          BASE_PATH: /${{ github.event.repository.name }}/
+          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
+          BASE_PATH: ${{ vars.CUSTOM_DOMAIN != '' && '/' || format('/{0}/', github.event.repository.name) }}
+          VITE_SITE_URL: ${{ vars.CUSTOM_DOMAIN != '' && format('https://{0}/', vars.CUSTOM_DOMAIN) || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
+          VITE_RELEASE: ${{ github.sha }}
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+          VITE_SENTRY_LOADER_URL: ${{ vars.SENTRY_LOADER_URL }}
       - uses: actions/checkout@v4
         continue-on-error: true
         with:
@@ -40,7 +50,11 @@ jobs:
           npm ci && npm run build
           mkdir -p ../site-main/dist/dev && cp -r dist/. ../site-main/dist/dev/
         env:
-          BASE_PATH: /${{ github.event.repository.name }}/dev/
+          BASE_PATH: ${{ vars.CUSTOM_DOMAIN != '' && '/dev/' || format('/{0}/dev/', github.event.repository.name) }}
+          VITE_SITE_URL: ${{ vars.CUSTOM_DOMAIN != '' && format('https://{0}/dev/', vars.CUSTOM_DOMAIN) || format('https://{0}.github.io/{1}/dev/', github.repository_owner, github.event.repository.name) }}
+          VITE_RELEASE: dev-${{ github.sha }}
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+          VITE_SENTRY_LOADER_URL: ${{ vars.SENTRY_LOADER_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site-main/dist
