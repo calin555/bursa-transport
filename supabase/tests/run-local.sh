@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 PGBIN=${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)};
 [ -x "$PGBIN/initdb" ] || { echo "Nu găsesc PostgreSQL (initdb). Setează PGBIN=/cale/spre/postgresql/bin"; exit 1; }
 PORT=${PGPORT_TEST:-55432}; DIR=$(mktemp -d /tmp/bursa-pg.XXXX)
-$PGBIN/initdb -D "$DIR/data" -U postgres -A trust >/dev/null
+$PGBIN/initdb -D "$DIR/data" -U postgres -A trust -E UTF8 --locale=C.UTF-8 >/dev/null
 $PGBIN/pg_ctl -D "$DIR/data" -o "-p $PORT -k $DIR -c listen_addresses='' -c max_connections=300 -c shared_preload_libraries=pg_cron -c cron.database_name=postgres" -l "$DIR/log" start >/dev/null
 trap '$PGBIN/pg_ctl -D "$DIR/data" stop -m fast >/dev/null; rm -rf "$DIR"' EXIT
 sleep 1

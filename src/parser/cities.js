@@ -1,4 +1,5 @@
 // Dicționar de orașe: [nume afișat, cod țară, ...alias-uri]. Alias-urile se scriu FĂRĂ diacritice, litere mici.
+// Orașele noi trebuie adăugate și în baza de date: migrație nouă cu insert în private.city_countries (verificat de tests/unit/validation-feed.test.js).
 // Numele afișat este cel care ajunge în formular. Se potrivește și "Cluj-Napoca" / "cluj napoca" / "Tg. Mures".
 export const CITIES = [
   // România

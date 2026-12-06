@@ -87,3 +87,17 @@ describe('oraș ↔ țară', () => {
     expect(validate('truck', { locCity: 'Iași', locCountry: 'GR', availDate: '2027-01-01', capacity: '20', vehicleType: 'prelata', contactName: 'A', phone: '+40 712 345 678' }).locCity).toMatch(/România/);
   });
 });
+
+describe('oraș ↔ țară: lista din baza de date e sincronizată cu cities.js', () => {
+  it('fiecare oraș/alias din cities.js are un insert în private.city_countries', async () => {
+    const { CITIES } = await import('../../src/parser/cities.js');
+    const { norm } = await import('../../src/utils.js');
+    const dir = 'supabase/migrations';
+    const sql = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).map((f) => fs.readFileSync(`${dir}/${f}`, 'utf8')).join('\n');
+    const missing = [];
+    for (const [d, c, ...a] of CITIES) for (const k of [norm(d).replace(/\s+/g, ' '), ...a]) {
+      if (!sql.includes(`('${k.replace(/'/g, "''")}', '`)) missing.push(`${k} (${c})`);
+    }
+    expect(missing, 'adaugă-le într-o migrație nouă: insert into private.city_countries').toEqual([]);
+  });
+});
