@@ -1,0 +1,148 @@
+# Bursa Transport – lista de pregătire pentru lansare
+
+Actualizat: 6 decembrie 2026. Marcaje:
+- **[GATA]** – făcut în etapele anterioare.
+- **[GATA ACUM]** – făcut în această etapă (backup `backup-pre-launch-2026-12-06`).
+- **[CALIN]** – blocat până faci tu ceva (cont, cheie, plată sau decizie). Scrie exact ce, unde și cât costă.
+- **[PANOU]** – un click în panoul Supabase, pe care îl pot face eu prin browser dacă ești logat.
+
+## 1. Securitate
+- [GATA] RLS pe toate tabelele. Scrierile sensibile (oferte, atribuiri, mesaje, verificări) trec doar prin funcții pe server. Istoricul ofertelor și jurnalul de audit nu pot fi modificate.
+- [GATA] Blocarea acțiunilor comerciale până la aprobarea comercială se face pe server (cod P0403), nu doar în interfață.
+- [GATA ACUM] Audit RLS și permisiuni pe baza live:
+  - toate tabelele din `public` au RLS;
+  - vizitatorii anonimi văd doar coloane publice (fără telefon sau persoană de contact);
+  - bucket-ul de documente e privat.
+- [GATA ACUM] Scorul de risc anti-fraudă nu mai e citibil public, ci doar de administratori (`admin_company_risk`).
+- [GATA ACUM] `load_contact` nu mai poate fi apelat anonim.
+- [GATA ACUM] Limitarea abuzurilor:
+  - existau deja limite per utilizator pentru oferte (20/min), mesaje (20/min, 500/zi), conversații noi (30/oră), anunțuri (30/oră, 200/zi), înregistrare firmă (3/zi);
+  - nou: maximum 5 conturi pe zi de pe același dispozitiv;
+  - nou: plafon global de 200 de firme noi pe oră (frână la atacuri);
+  - nou: jurnalul de erori e plafonat per IP și global.
+- [GATA ACUM] Datele de contact din textele libere se ascund automat ca „[contact ascuns]”. Este vorba de observațiile la anunțuri, textul sursă și întrebările publice de pe curse; regula acoperă telefoane, emailuri, linkuri WhatsApp, Telegram și Messenger. Contactul se pune în câmpul dedicat, vizibil doar firmelor activate. Mesajele private nu se filtrează, pentru că ambele firme sunt deja aprobate comercial (altfel serverul refuză mesajul).
+- [GATA ACUM] Notificările de mesaje private circulă pe un canal Realtime **privat**. Doar utilizatorii firmei destinatare se pot abona; alte firme și vizitatorii primesc refuz (testat).
+- [GATA ACUM] CAPTCHA (Cloudflare Turnstile) e pregătit în cod pentru toate formularele de autentificare și **oprit implicit**.
+- [CALIN] **CAPTCHA anti-roboți (gratuit):**
+  1. Fă un cont pe dash.cloudflare.com → Turnstile → Add widget (domeniile: `calin555.github.io` și viitorul domeniu, mod Managed). Primești *Site Key* și *Secret Key*.
+  2. Pune *Secret Key* în Supabase → Authentication → Attack Protection → Enable CAPTCHA protection → provider Turnstile. **[PANOU]**
+  3. Pune *Site Key* în GitHub → repo → Settings → Secrets and variables → Actions → **Variables** → `TURNSTILE_SITE_KEY`. Apoi trebuie redeploy.
+  4. Ordinea contează: întâi variabila GitHub plus redeploy, apoi activarea în Supabase. Altfel autentificarea refuză cererile fără token.
+- [PANOU] **Leaked password protection** (blochează parolele apărute în scurgeri publice) cere **planul Pro** (25 $/lună). Pe Free comutatorul e dezactivat.
+- [PANOU] Authentication → Sign In / Providers → Email:
+  - **Secure password change** = ON (gratuit);
+  - lungime minimă a parolei 10 (gratuit; interfața cere deja 10).
+- [PANOU] Authentication → Rate Limits: verifică „Sign-ups and sign-ins per 5 min per IP” (implicit 30) și „Token verifications”. Valorile implicite sunt rezonabile pentru lansare.
+- [CALIN] Parola contului tău de admin (`12345678`) e slabă. Schimb-o din Cont → Parolă și securitate înainte de lansare (minimum 12 caractere).
+
+## 2. Juridic și GDPR
+- [GATA] Consimțămintele (termeni + confidențialitate, cu versiune, dată și browser) se salvează la înregistrare și nu pot fi modificate.
+- [GATA] Export de date („Cont → Datele mele” → descarcă JSON), cerere de ștergere și coadă GDPR în Admin.
+- [GATA] Ștergerea unui cont nu mai e blocată de tabelele de consimțăminte.
+- [GATA ACUM] Paginile Termeni și Confidențialitate sunt marcate vizibil „Document în curs de revizuire juridică”.
+- [GATA ACUM] Politica de confidențialitate explică stocarea din browser și jurnalul de erori (păstrat 30 de zile, fără IP).
+- [GATA ACUM] Informare despre stocare la prima vizită. Site-ul folosește doar stocare strict necesară (sesiune, temă, preferințe) și **nicio** urmărire sau reclamă, deci nu e nevoie de banner de consimțământ, doar de informare (ePrivacy art. 5(3)). Dacă vei adăuga Google Analytics, Meta Pixel etc., va fi nevoie de un banner de consimțământ real.
+- [CALIN] **Avocat:** revizuirea Termenilor, a Politicii de confidențialitate și a unui DPA cu furnizorii.
+  - Furnizori: Supabase = procesator UE (Frankfurt); GitHub Pages = SUA; Cloudflare dacă activezi Turnstile.
+  - Datele firmei operatoare trebuie trecute în pagini: denumire, CUI, sediu, email de contact pentru GDPR.
+  - Cost estimativ: 1.500–4.000 lei, o singură dată.
+  - Trimite-mi textele finale și le public cu o versiune nouă; utilizatorilor li se va cere acordul din nou.
+- [CALIN] Adresă de email pentru GDPR și suport (de exemplu `contact@<domeniu>`). Se poate face după ce ai domeniul.
+- [CALIN] Înregistrarea ANSPDCP nu mai e obligatorie, dar e nevoie de un registru al prelucrărilor (art. 30). Îl poate face avocatul.
+- [LIMITARE] Anunțurile din grupurile de Facebook (`public/data/facebook-posts.json`) sunt publice, cu numele și telefonul autorului din postarea publică. În interfață telefonul e ascuns pentru conturile neactivate, dar fișierul e public. Trebuie decis împreună cu avocatul dacă se păstrează.
+
+## 3. Autentificare și email
+- [GATA] Cont fără parolă (link pe email), confirmare email prin link, reautentificare (step-up) pentru IBAN și telefon.
+- [GATA ACUM] Clientul Supabase are activată opțiunea experimentală pentru passkeys (`auth.experimental.passkey`). Fără ea, butoanele de passkey nu ar fi mers nici după activarea din panou.
+- [PANOU] **Passkeys** (gratuit, beta): Authentication → Passkeys → Enable.
+  - Relying Party Display Name: „Bursa Transport”.
+  - RP ID: `calin555.github.io` (sau domeniul tău, dacă îl cumperi **înainte**).
+  - Origins: `https://calin555.github.io`.
+  - Passkey-urile sunt legate de RP ID: dacă schimbi domeniul după activare, utilizatorii trebuie să-și refacă passkey-ul. **Recomandare:** activează passkeys abia după ce ai domeniul.
+- [CALIN] **SMTP propriu (obligatoriu pentru lansare):** emailul inclus în Supabase trimite doar câteva mesaje pe oră.
+  - Resend (gratuit până la 3.000 emailuri/lună, apoi 20 $/lună) sau Brevo (gratuit 300/zi).
+  - Necesită domeniul tău, verificat prin DNS (SPF, DKIM).
+  - Supabase → Authentication → Emails → SMTP Settings: host `smtp.resend.com`, port 465, user `resend`, parolă = cheia API, expeditor `noreply@<domeniu>`. **[PANOU]**
+  - Apoi Authentication → Rate Limits → „emails per hour” = 100 sau mai mult. **[PANOU]**
+  - Template Magic Link: adaugă `{{ .Token }}` pentru confirmarea prin cod. **[PANOU]**
+- [CALIN] **Emailuri de notificare** (aprobat, respins, IBAN schimbat): stau în `email_outbox` cu starea „neconfigurat”. Cu aceeași cheie Resend, pusă în Supabase → Edge Functions → Secrets ca `RESEND_API_KEY`, leg trimiterea.
+- [CALIN] **SMS (opțional la lansare):**
+  - Twilio: cont + număr expeditor, aproximativ 0,05–0,08 $/SMS în RO.
+  - Supabase → Authentication → Sign In / Providers → Phone: Account SID, Auth Token, Message Service SID. **[PANOU]**
+  - Apoi: `update private.app_settings set value='true' where key='sms_enabled';`
+  - Până atunci pasul „Telefon” apare „neconfigurat” și nu e obligatoriu.
+
+## 4. Monitorizare
+- [GATA ACUM] Jurnal de erori propriu, fără servicii externe:
+  - erorile JavaScript din browserele vizitatorilor ajung în baza de date (fără IP, fără parametri din URL, plafonat) și se văd în **Admin → Erori site**;
+  - se șterg automat după 30 de zile;
+  - ecran prietenos „A apărut o eroare” în loc de pagină albă.
+- [GATA ACUM] Verificare de disponibilitate la 30 de minute (GitHub Actions, gratuit): site, bază de date, funcția ANAF/VIES. La eșec GitHub îți trimite email. Ajută și la ținerea proiectului Supabase Free „activ”.
+- [CALIN] *Opțional*, **Sentry** (gratuit 5.000 erori/lună): creezi proiect Browser JavaScript → Settings → Loader Script → copiezi URL-ul `https://js.sentry-cdn.com/<cheie>.min.js` → GitHub Variables → `SENTRY_LOADER_URL` → redeploy. Fără variabilă, Sentry rămâne oprit.
+- [PANOU] Supabase → Logs & Analytics: pe Free se păstrează 1 zi, pe Pro 7 zile.
+
+## 5. Performanță
+- [GATA ACUM] Lighthouse (build de producție, local):
+  - mobil: performanță 89, accesibilitate 100, bune practici 100, SEO 100;
+  - desktop: 100 / 100 / 100 / 100.
+  - Corectat: deplasarea de layout la încărcare (CLS 0,15 → 0), contrastul din meniu, eticheta butonului de logo.
+- [GATA] Test de concurență: 120 de transportatori licitează simultan; „Rezervă acum” are exact un câștigător; anti-sniping. Rezultat: p50 70 ms, p95 292 ms (local).
+- [GATA] Indexuri. Advisorul de performanță arată doar indexuri „nefolosite încă”, normal pentru un proiect nou.
+
+## 6. SEO
+- [GATA ACUM] Titlu, descriere, canonical, Open Graph + Twitter Card cu imagine 1200×630 (`og-image.png`), JSON-LD (WebSite), `<noscript>`, `robots.txt`, `sitemap.xml`, manifest cu scurtături. Previzualizarea `/dev/` are `noindex`.
+- [GATA ACUM] Pagină 404 pentru rute inexistente (atât `#/ceva`, cât și căi greșite pe server).
+- [LIMITARE] Pe `calin555.github.io/bursa-transport/`, Google citește `robots.txt` doar din rădăcina domeniului, deci al nostru contează abia cu domeniu propriu. Site-ul folosește rute cu `#`, deci se indexează doar pagina principală (suficient pentru o aplicație). Pentru pagini indexabile per traseu ar fi nevoie de randare pe server, o etapă separată.
+- [CALIN] După domeniu: Google Search Console → adaugi proprietatea (verificare DNS TXT) → trimiți `https://<domeniu>/sitemap.xml`. Gratuit.
+
+## 7. Domeniu propriu
+- [GATA ACUM] Aplicația și workflow-ul sunt pregătite. Calea de bază, adresa publică, `CNAME`, canonical, OG, sitemap și robots se generează automat din variabila `CUSTOM_DOMAIN`. Funcțiile edge acceptă orice origine. Adresele de redirect din aplicație se calculează din adresa curentă.
+- [CALIN] Pași după cumpărarea domeniului (de exemplu `bursatransport.ro`):
+  1. **DNS** la registrar:
+     - 4 înregistrări `A` pentru `@`: 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153;
+     - opțional `AAAA`: 2606:50c0:8000::153, 2606:50c0:8001::153, 2606:50c0:8002::153, 2606:50c0:8003::153;
+     - `CNAME` `www` → `calin555.github.io`.
+  2. GitHub → repo → Settings → Secrets and variables → Actions → Variables → `CUSTOM_DOMAIN` = `bursatransport.ro`.
+  3. GitHub → repo → Settings → Pages → Custom domain = `bursatransport.ro` → Save → după verificare, bifezi **Enforce HTTPS**.
+  4. Redeploy (Actions → Deploy to GitHub Pages → Run workflow).
+  5. **[PANOU] Supabase → Authentication → URL Configuration:**
+     - Site URL = `https://bursatransport.ro/`;
+     - Redirect URLs: adaugi `https://bursatransport.ro/`, `https://bursatransport.ro/dev/`, `https://bursatransport.ro/**`. Le păstrezi pe cele vechi o perioadă, pentru linkurile din emailuri deja trimise.
+  6. Turnstile: adaugi domeniul în widget. Passkeys: RP ID = domeniul (vezi 3).
+  7. Vechea adresă `calin555.github.io/bursa-transport/` va redirecționa automat la domeniu (o face GitHub).
+
+## 8. Backup și date
+- [LIMITARE] Planul Free Supabase **nu are backup automat** și **pune pe pauză** proiectul după aproximativ 7 zile cu activitate prea mică. Verificarea la 30 de minute ajută, dar nu e o garanție.
+- [GATA ACUM] Backup zilnic **criptat** prin GitHub Actions (`db-backup.yml`), oprit până adaugi secretele:
+  - GitHub → Settings → Secrets and variables → Actions → **Secrets**:
+    - `SUPABASE_DB_URL` = Supabase → Connect → Session pooler → URI (cu parola bazei);
+    - `BACKUP_PASSPHRASE` = o parolă lungă, păstrată separat.
+  - Repo-ul e public, de aceea backup-ul e criptat AES-256. Fără parolă nu poate fi deschis de nimeni (nici de tine).
+- [CALIN] **Recomandat la lansare: Supabase Pro (25 $/lună, aproximativ 115 lei).** Include:
+  - backup zilnic păstrat 7 zile și fără pauză pentru inactivitate;
+  - leaked password protection, loguri 7 zile, 8 GB;
+  - posibilitatea unui proiect de dezvoltare separat (+10 $/lună) sau Branching.
+  - Unde: Supabase → Organization → Billing → Upgrade to Pro.
+- [GATA] Date demo marcate „Date demonstrative” și regenerate zilnic. Feed-ul Facebook se actualizează prin rutina de import.
+
+## 9. Separarea dezvoltare / producție
+- **Acum:** `/dev/` folosește aceeași bază ca producția. Conturile de test (`bt-smoke-*@example.com`) se șterg după fiecare rulare.
+- **Planul Free** permite maximum **2 proiecte active** în organizație. Ai deja 2 active: `bursa-transport` și „calin.achim@gmail.com's Project” (`dynnchhopbrpafhjsxhn`); „Site Case Smart” e pe pauză. Un proiect de dezvoltare gratuit e posibil doar dacă pui pe pauză `dynnchhopbrpafhjsxhn` (decizia ta, nu l-am atins).
+- **Recomandare:** la lansare treci pe Pro și creezi proiectul de dezvoltare (+10 $/lună) sau folosești Branching. Apoi construcția `/dev/` primește URL-ul și cheia publică ale proiectului de dezvoltare, prin variabilele `DEV_SUPABASE_URL` și `DEV_SUPABASE_PUBLISHABLE_KEY` (le leg eu). Migrațiile se aplică întâi pe dezvoltare, apoi pe producție.
+
+## 10. Operare admin (zilnic)
+- [GATA] Admin are filele:
+  - Activări (aprobă, respinge, suspendă);
+  - Documente;
+  - Revendicări CUI;
+  - Semnale de risc;
+  - GDPR;
+  - Firme și risc;
+  - Duplicate;
+  - Audit;
+  - **Erori site** (nou).
+- [CALIN] De făcut acum:
+  - aprobă firma ta „Oldwood Transilvania” (Admin → Activări → Aprobă);
+  - decide pentru „CORRETTO MED S.R.L.” (utilizator real, risc 70 din cauza unui telefon duplicat): verifică documentele, apoi aprobă sau respinge.
+- [CALIN] Plăți cu comision 1% (Stripe Connect sau Mangopay): necesită cont de firmă la furnizor, KYC și o decizie juridică (fără custodie directă a banilor). Plățile către IBAN neverificat rămân blocate.
+- [CALIN] Verificarea titularului IBAN (SurePay sau Verification of Payee prin bancă/PSP): contract plus chei API. Până atunci titularul apare „neverificat”.

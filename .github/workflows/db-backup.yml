@@ -1,0 +1,48 @@
+name: Backup baza de date (zilnic, criptat)
+# Planul Free Supabase nu are backup automat. Acest job face zilnic un pg_dump, îl CRIPTEAZĂ (AES-256, gpg) și îl păstrează
+# 14 zile ca artefact. Repo-ul e public, deci fără criptare backup-ul ar fi descărcabil de oricine – de aceea e obligatorie parola.
+# OPRIT până se adaugă (Settings → Secrets and variables → Actions → New repository secret):
+#   SUPABASE_DB_URL     – Supabase → Connect → Session pooler → URI (cu parola bazei de date)
+#   BACKUP_PASSPHRASE   – o parolă lungă, păstrată și separat (fără ea backup-ul nu se poate deschide)
+# Restaurare: gpg -d backup.sql.gz.gpg | gunzip | psql "<URL bază nouă>"
+on:
+  schedule:
+    - cron: '20 1 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verifică configurarea
+        id: cfg
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB" ] || [ -z "$PASS" ]; then echo "Backup neconfigurat (lipsesc SUPABASE_DB_URL / BACKUP_PASSPHRASE) – nu se face nimic."; echo "ok=false" >> "$GITHUB_OUTPUT"; else echo "ok=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Instalează clientul PostgreSQL 17
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+      - name: pg_dump + criptare
+        if: steps.cfg.outputs.ok == 'true'
+        env:
+          DB: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          f="bursa-$(date -u +%Y%m%d-%H%M).sql.gz.gpg"
+          /usr/lib/postgresql/17/bin/pg_dump "$DB" --schema=public --schema=private --schema=auth --schema=storage --no-owner --no-privileges \
+            | gzip -9 | gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --symmetric --cipher-algo AES256 -o "$f"
+          ls -la "$f"; echo "FILE=$f" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          name: ${{ env.FILE }}
+          path: ${{ env.FILE }}
+          retention-days: 14

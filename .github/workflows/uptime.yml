@@ -1,0 +1,25 @@
+name: Verificare disponibilitate (la 30 de minute)
+# Gratuit, fără conturi externe: dacă site-ul, baza de date sau căutarea ANAF/VIES nu răspund, jobul eșuează
+# și GitHub trimite email proprietarului repo-ului. Interogarea REST ține și proiectul Supabase (Free) „activ”.
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Site, bază de date, funcție edge
+        env:
+          SITE: ${{ vars.CUSTOM_DOMAIN != '' && format('https://{0}/', vars.CUSTOM_DOMAIN) || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
+          SB: https://svvjzzumhnapeizgszdh.supabase.co
+          KEY: sb_publishable_SjMLrvcBFnZRyS9ixbvhFA_QGX2Eh-c
+        run: |
+          set -u; fail=0
+          code=$(curl -s -o /tmp/i.html -w '%{http_code}' --max-time 20 "$SITE"); grep -q 'id="root"' /tmp/i.html && [ "$code" = 200 ] && echo "site OK" || { echo "::error::Site indisponibil ($code) $SITE"; fail=1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$SB/rest/v1/loads?select=id&limit=1" -H "apikey: $KEY"); [ "$code" = 200 ] && echo "baza de date OK" || { echo "::error::Supabase REST indisponibil ($code)"; fail=1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -X OPTIONS "$SB/functions/v1/company-lookup"); [ "$code" = 200 ] && echo "funcție edge OK" || { echo "::error::Funcția company-lookup indisponibilă ($code)"; fail=1; }
+          exit $fail

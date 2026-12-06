@@ -16,7 +16,7 @@ const URL_ = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const configured = !!(URL_ && KEY);
 export const sb = configured
-  ? createClient(URL_, KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true } })
+  ? createClient(URL_, KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true, experimental: { passkey: true } } })
   : null;
 export const SITE_URL = typeof location !== 'undefined' ? location.origin + import.meta.env.BASE_URL : '';
 
