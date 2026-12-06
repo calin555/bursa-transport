@@ -1,4 +1,6 @@
 import { isValidPhone, todayISO } from './utils';
+import { countryOfCity, cityCountryMismatch } from './data/geo';
+import { countryName } from './data/constants';
 
 export const EMPTY_LOAD = {
   fromCity: '', fromCountry: 'RO', toCity: '', toCountry: 'DE', loadDate: '', unloadDate: '',
@@ -51,6 +53,12 @@ export function validate(kind, v) {
     if (!(c > 0) || c > 100) e.capacity = 'Capacitate în tone (0 – 100)';
     optNum(v.pallets, 'Paleți', 100, e, 'pallets');
     optNum(v.volume, 'Volum', 200, e, 'volume');
+  }
+  // Orașul trebuie să fie în țara aleasă (ex. nu „Iași, Grecia”).
+  const pairs = kind === 'load' ? [['fromCity', 'fromCountry'], ['toCity', 'toCountry']] : [['locCity', 'locCountry'], ['destCity', 'destCountry']];
+  for (const [ck, tk] of pairs) {
+    const city = String(v[ck] ?? '').trim();
+    if (!e[ck] && cityCountryMismatch(city, v[tk])) e[ck] = `${city} este în ${countryName(countryOfCity(city))}, nu în ${countryName(v[tk])} – corectează țara sau orașul`;
   }
   req('vehicleType', 'Alege tipul de vehicul');
   req('contactName', 'Introdu numele persoanei de contact');

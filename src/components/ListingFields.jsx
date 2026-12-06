@@ -1,5 +1,6 @@
 import { COUNTRIES, VEHICLE_TYPES } from '../data/constants';
 import { CITIES } from '../parser/cities';
+import { countryOfCity } from '../data/geo';
 
 const CITY_LIST_ID = 'city-suggestions';
 export const CityDatalist = () => (
@@ -30,6 +31,13 @@ const CountrySelect = ({ value, onChange, allowEmpty }) => (
 export default function ListingFields({ kind, values: v, errors = {}, onChange, auction = false, auctionExtra = null }) {
   const set = (k) => (e) => onChange({ ...v, [k]: e && e.target ? e.target.value : e });
   const text = (k, props = {}) => <input value={v[k] ?? ''} onChange={set(k)} {...props} />;
+  // Oraș cunoscut → țara se completează automat (utilizatorul o poate schimba după, dar validarea verifică potrivirea).
+  const city = (k, countryKey) => (
+    <input value={v[k] ?? ''} list={CITY_LIST_ID} onChange={(e) => {
+      const val = e.target.value, c = countryOfCity(val);
+      onChange({ ...v, [k]: val, ...(c ? { [countryKey]: c } : {}) });
+    }} />
+  );
   const vehicle = (
     <Field label="Tip vehicul" required error={errors.vehicleType}>
       <select value={v.vehicleType} onChange={set('vehicleType')}>
@@ -55,12 +63,12 @@ export default function ListingFields({ kind, values: v, errors = {}, onChange, 
       <div className="form-grid">
         <CityDatalist />
         <fieldset className="group"><legend>Încărcare</legend>
-          <Field label="Oraș" required error={errors.fromCity}>{text('fromCity', { list: CITY_LIST_ID })}</Field>
+          <Field label="Oraș" required error={errors.fromCity}>{city('fromCity', 'fromCountry')}</Field>
           <Field label="Țară"><CountrySelect value={v.fromCountry} onChange={(x) => onChange({ ...v, fromCountry: x })} /></Field>
           <Field label="Data încărcării" required error={errors.loadDate}>{text('loadDate', { type: 'date' })}</Field>
         </fieldset>
         <fieldset className="group"><legend>Descărcare</legend>
-          <Field label="Oraș" required error={errors.toCity}>{text('toCity', { list: CITY_LIST_ID })}</Field>
+          <Field label="Oraș" required error={errors.toCity}>{city('toCity', 'toCountry')}</Field>
           <Field label="Țară"><CountrySelect value={v.toCountry} onChange={(x) => onChange({ ...v, toCountry: x })} /></Field>
           <Field label="Data descărcării" error={errors.unloadDate}>{text('unloadDate', { type: 'date' })}</Field>
         </fieldset>
@@ -117,9 +125,9 @@ export default function ListingFields({ kind, values: v, errors = {}, onChange, 
     <div className="form-grid">
       <CityDatalist />
       <fieldset className="group"><legend>Locație și destinație</legend>
-        <Field label="Locația curentă (oraș)" required error={errors.locCity}>{text('locCity', { list: CITY_LIST_ID })}</Field>
+        <Field label="Locația curentă (oraș)" required error={errors.locCity}>{city('locCity', 'locCountry')}</Field>
         <Field label="Țară"><CountrySelect value={v.locCountry} onChange={(x) => onChange({ ...v, locCountry: x })} /></Field>
-        <Field label="Destinație dorită" hint="Oraș sau țară; gol = oriunde">{text('destCity', { list: CITY_LIST_ID })}</Field>
+        <Field label="Destinație dorită" hint="Oraș sau țară; gol = oriunde" error={errors.destCity}>{city('destCity', 'destCountry')}</Field>
         <Field label="Țară destinație"><CountrySelect allowEmpty value={v.destCountry} onChange={(x) => onChange({ ...v, destCountry: x })} /></Field>
         <Field label="Disponibil din" required error={errors.availDate}>{text('availDate', { type: 'date' })}</Field>
       </fieldset>

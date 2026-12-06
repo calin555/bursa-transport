@@ -1,3 +1,6 @@
+import { CITIES } from '../parser/cities.js';
+import { norm } from '../utils.js';
+
 // Coordonate aproximative (lat, lon) pentru estimarea distanței rutiere (haversine × factor rutier).
 // Cu Supabase/PostGIS sau un API de rutare (OSRM) se poate înlocui cu distanța reală.
 const C = {
@@ -58,3 +61,16 @@ export function coordsOf(city, country) {
   if (COUNTRY_CENTER[country]) return { pos: COUNTRY_CENTER[country], exact: false };
   return null;
 }
+
+// Țara unui oraș din dicționar (după numele afișat sau un alias, fără diacritice). null = oraș necunoscut.
+const CITY_COUNTRY = new Map();
+for (const [display, country, ...aliases] of CITIES) {
+  for (const k of [norm(display), ...aliases]) if (!CITY_COUNTRY.has(k)) CITY_COUNTRY.set(k, country);
+}
+export const countryOfCity = (city) => (city ? CITY_COUNTRY.get(norm(city).replace(/\s+/g, ' ')) || null : null);
+
+// true dacă orașul e cunoscut și NU e în țara aleasă (ex. Iași + Grecia). Orașele necunoscute sau țara goală trec.
+export const cityCountryMismatch = (city, country) => {
+  const c = countryOfCity(city);
+  return !!(c && country && c !== country);
+};

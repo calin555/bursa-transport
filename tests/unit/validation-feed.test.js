@@ -65,3 +65,25 @@ describe('piață', () => {
     expect(compareToMarket(1000, null, null)).toBeFalsy();
   });
 });
+
+import { countryOfCity, cityCountryMismatch } from '../../src/data/geo.js';
+describe('oraș ↔ țară', () => {
+  it('găsește țara după nume sau alias, fără diacritice', () => {
+    expect(countryOfCity('Iași')).toBe('RO');
+    expect(countryOfCity('iasi')).toBe('RO');
+    expect(countryOfCity('Viena')).toBe('AT');
+    expect(countryOfCity('Satu Necunoscut')).toBeNull();
+  });
+  it('semnalează doar orașe cunoscute în țara greșită', () => {
+    expect(cityCountryMismatch('Iași', 'GR')).toBe(true);
+    expect(cityCountryMismatch('Iași', 'RO')).toBe(false);
+    expect(cityCountryMismatch('Satu Necunoscut', 'GR')).toBe(false);
+    expect(cityCountryMismatch('Iași', '')).toBe(false);
+  });
+  it('validarea blochează „Iași, Grecia” la încărcări și camioane', () => {
+    expect(validate('load', load({ toCity: 'Iași', toCountry: 'GR' })).toCity).toMatch(/Iași este în România, nu în Grecia/);
+    expect(validate('load', load({ toCity: 'Iași', toCountry: 'RO' })).toCity).toBeUndefined();
+    expect(validate('load', load({ fromCity: 'Cluj', fromCountry: 'RO', toCity: 'Viena', toCountry: 'AT' })).fromCity).toBeUndefined();
+    expect(validate('truck', { locCity: 'Iași', locCountry: 'GR', availDate: '2027-01-01', capacity: '20', vehicleType: 'prelata', contactName: 'A', phone: '+40 712 345 678' }).locCity).toMatch(/România/);
+  });
+});
