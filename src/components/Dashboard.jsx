@@ -6,6 +6,7 @@ import { vehicleLabel } from '../data/constants';
 import { isExpired } from '../validation';
 import { currentPrice } from './ListingsPage';
 import { Countdown, DemoBadge, EmptyState, RouteText, money, timeAgo } from './ui';
+import { openOnClick } from '../utils';
 
 const AWARDED = ['atribuit', 'in_tranzit', 'livrat'];
 
@@ -119,7 +120,7 @@ export default function Dashboard({ items, session, go, onOpen }) {
             {d.soon.length === 0 ? <EmptyState icon={Gavel} title="Nicio licitație deschisă acum">Licitațiile noi apar aici în timp real.</EmptyState> : (
               <ul className="mini-list">
                 {d.soon.map((l) => { const p = currentPrice(l); return (
-                  <li key={l.id} onClick={() => onOpen(l)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(l)}>
+                  <li key={l.id} {...openOnClick(() => onOpen(l))}>
                     <div className="grow" style={{ display: 'grid', gap: 2 }}>
                       <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} />
                       <span className="muted small">{l.distanceKm ? `${l.distanceKm} km · ` : ''}{vehicleLabel(l.vehicleType)} · {l.bidCount || 0} oferte {l.demo && <DemoBadge />}</span>
@@ -136,7 +137,7 @@ export default function Dashboard({ items, session, go, onOpen }) {
             {d.rec.length === 0 ? <EmptyState icon={Sparkles} title="Nicio recomandare acum">{session.role === 'carrier' ? 'Publică un camion liber ca să primești potriviri după tip și locație.' : 'Nu există licitații deschise.'}</EmptyState> : (
               <ul className="mini-list">
                 {d.rec.map((l) => { const p = currentPrice(l); return (
-                  <li key={l.id} onClick={() => onOpen(l)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(l)}>
+                  <li key={l.id} {...openOnClick(() => onOpen(l))}>
                     <div className="grow" style={{ display: 'grid', gap: 2 }}>
                       <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} />
                       <span className="muted small">{l.weight ? `${l.weight} t · ` : ''}{vehicleLabel(l.vehicleType)} · încărcare {l.loadDate ? l.loadDate.split('-').reverse().slice(0, 2).join('.') : '—'} {l.demo && <DemoBadge />}</span>
@@ -162,7 +163,7 @@ export default function Dashboard({ items, session, go, onOpen }) {
             {d.recent.length === 0 ? <EmptyState icon={Inbox} title="Nicio activitate" /> : (
               <ul className="activity">
                 {d.recent.map((l) => (
-                  <li key={l.id} onClick={() => onOpen(l)} style={{ cursor: 'pointer' }}>
+                  <li key={l.id} {...openOnClick(() => onOpen(l))} style={{ cursor: 'pointer' }}>
                     <span className="dot">{l.source === 'facebook' ? <Share2 className="ico-sm" aria-hidden /> : l.kind === 'load' ? <Package className="ico-sm" aria-hidden /> : <Truck className="ico-sm" aria-hidden />}</span>
                     <div className="grow">
                       <div>{l.kind === 'load' ? 'Încărcare' : 'Camion liber'} {l.kind === 'load' ? `${l.fromCity || '?'} → ${l.toCity || l.toCountry || '?'}` : `${l.locCity || '?'} → ${l.destCity || 'oriunde'}`}</div>

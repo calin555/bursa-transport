@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Building2, Info, Lock, LogIn, MessagesSquare, Send, ShieldAlert } from 'lucide-react';
 import * as api from '../data/api';
 import { EmptyState, RouteText, Skeleton, fmtDateTime, timeAgo } from './ui';
+import { openOnClick } from '../utils';
 
 const MAX = 2000;
 const loadLabel = (l, loadId) => (l ? <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} /> : loadId ? <span className="muted small">Încărcare #{String(loadId).slice(0, 6)}</span> : null);
@@ -216,7 +217,7 @@ function LoadQA({ items, session, companies, go }) {
         : (
           <div className="conv">
             {convs.map(({ l, list }) => (
-              <div key={l.id} className="conv-item" role="button" tabIndex={0} onClick={() => go('load', l.id)} onKeyDown={(e) => e.key === 'Enter' && go('load', l.id)}>
+              <div key={l.id} className="conv-item" role="button" {...openOnClick(() => go('load', l.id))}>
                 <div className="grow" style={{ display: 'grid', gap: 3, minWidth: 0 }}>
                   <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} />
                   <span className="last"><b>{companies[list[0].companyId]?.name || 'Firmă'}:</b> {list[0].text}</span>

@@ -116,6 +116,13 @@ function Shell() {
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
+  // meniul mobil (drawer) se închide cu Escape
+  useEffect(() => {
+    if (!drawer) return undefined;
+    const esc = (e) => { if (e.key === 'Escape') setDrawer(false); };
+    document.addEventListener('keydown', esc);
+    return () => document.removeEventListener('keydown', esc);
+  }, [drawer]);
   // acțiune comercială încercată înainte de aprobare (client sau server P0403) → ghidăm spre activare
   useEffect(() => {
     const h = (e) => { say(e.detail || 'Activează contul comercial ca să continui.', 'info'); go('activation'); };

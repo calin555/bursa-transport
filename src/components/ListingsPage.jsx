@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Bookmark, BookmarkPlus, Filter, Gavel,
 import * as api from '../data/api';
 import { COUNTRIES, VEHICLE_TYPES, countryName, vehicleLabel } from '../data/constants';
 import { deleteSearch, getFavs, getSaved, saveSearch, setFavsLocal, toggleFav } from '../data/prefs';
-import { fmtDate, fmtShort, norm } from '../utils';
+import { fmtDate, fmtShort, norm, openOnClick } from '../utils';
 import { isExpired } from '../validation';
 import { Badges } from './ListingCard';
 import { Countdown, DemoBadge, EmptyState, Place, RouteText, Skeleton, money, useToast } from './ui';
@@ -327,7 +327,7 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
                 </thead>
                 <tbody>
                   {filtered.map((l) => isLoad ? (
-                    <tr key={l.id} data-id={l.id} className={flash.has(l.id) ? 'flash' : ''} onClick={() => onOpen(l)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(l)} aria-label={`${l.fromCity} – ${l.toCity}`}>
+                    <tr key={l.id} data-id={l.id} className={flash.has(l.id) ? 'flash' : ''} {...openOnClick(() => onOpen(l))} aria-label={`${l.fromCity} – ${l.toCity}`}>
                       <td><FavBtn l={l} /></td>
                       <td><div className="route-cell"><Place city={l.fromCity} country={l.fromCountry} /><div className="sub-line"><Badges l={l} /></div></div></td>
                       <td><Place city={l.toCity} country={l.toCountry} /></td>
@@ -342,7 +342,7 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
                       <td className="r"><QuickBid l={l} session={session} go={go} onDone={onChanged} /></td>
                     </tr>
                   ) : (
-                    <tr key={l.id} onClick={() => onOpen(l)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(l)}>
+                    <tr key={l.id} {...openOnClick(() => onOpen(l))}>
                       <td><FavBtn l={l} /></td>
                       <td><div className="route-cell"><Place city={l.locCity} country={l.locCountry} /><div className="sub-line"><Badges l={l} /></div></div></td>
                       <td>{l.destCity || l.destCountry ? <Place city={l.destCity} country={l.destCountry} /> : <span className="muted">Oriunde</span>}</td>
@@ -360,7 +360,7 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
               {filtered.map((l) => {
                 const p = currentPrice(l);
                 return (
-                  <article key={l.id} className={`lcard${flash.has(l.id) ? ' flash' : ''}`} onClick={() => onOpen(l)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(l)}>
+                  <article key={l.id} className={`lcard${flash.has(l.id) ? ' flash' : ''}`} {...openOnClick(() => onOpen(l))}>
                     <div className="top">
                       {isLoad ? <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} />
                         : <RouteText from={l.locCity} fromC={l.locCountry} to={l.destCity || 'Oriunde'} toC={l.destCountry} />}

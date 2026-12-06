@@ -3,6 +3,7 @@ import { ArrowLeft, Building2, CalendarDays, CheckCircle2, Clock, FileCheck2, Hi
 import * as api from '../data/api';
 import ListingCard from './ListingCard';
 import { DemoBadge, EmptyState, RouteText, Skeleton, Stars, STATUS_LABEL, TestBadge, VerifyBadges, money, timeAgo } from './ui';
+import { openOnClick } from '../utils';
 import VerificationPanel from './VerificationPanel';
 
 const Row = ({ k, v }) => (v === '' || v == null ? null : <div className="drow"><dt>{k}</dt><dd>{v}</dd></div>);
@@ -106,7 +107,7 @@ export default function CompanyProfile({ id, items, go, onOpen, session, say }) 
         {history.length === 0 ? <EmptyState icon={History} title="Nicio cursă atribuită încă">Cursele câștigate sau atribuite pe platformă apar aici, cu prețul final.</EmptyState> : (
           <ul className="mini-list">
             {history.slice(0, 12).map((l) => (
-              <li key={l.id} onClick={() => onOpen(l)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen(l)}>
+              <li key={l.id} {...openOnClick(() => onOpen(l))}>
                 <div className="grow" style={{ display: 'grid', gap: 2 }}>
                   <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} />
                   <span className="muted small">{l.carrierId === id ? 'transportator' : 'expeditor'} · {STATUS_LABEL[l.status]} {l.demo && <DemoBadge />}</span>

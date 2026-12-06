@@ -50,3 +50,23 @@ export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().to
 
 export const hasVal = (v) => v !== '' && v != null && v !== undefined;
 export const orUnspec = (v) => (hasVal(v) ? v : 'nespecificat');
+
+// Props pentru un element clicabil care deschide un anunț (rând de tabel, card, element de listă).
+// Nu deschide dacă: utilizatorul selectează text (tragere / dublu-clic pentru copiere), clicul e pe un link sau câmp,
+// sau tasta vine de la un buton din interior (ex. Enter pe steluța de favorite). Enter/Space deschid doar când focusul e pe element.
+export function openOnClick(open) {
+  return {
+    tabIndex: 0,
+    onClick: (e) => {
+      if (e.defaultPrevented || e.target.closest?.('a, input, select, textarea, summary')) return;
+      const sel = typeof window !== 'undefined' && window.getSelection?.();
+      if (sel && !sel.isCollapsed && String(sel).trim() && e.currentTarget.contains(sel.anchorNode)) return;
+      open();
+    },
+    onKeyDown: (e) => {
+      if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+      e.preventDefault();
+      open();
+    },
+  };
+}

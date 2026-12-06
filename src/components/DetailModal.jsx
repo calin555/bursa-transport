@@ -1,5 +1,5 @@
 import { ExternalLink, Lock, MessageCircle, Phone, User, X } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { countryName, vehicleLabel } from '../data/constants';
 import { fmtDate, telHref, waHref, hasVal, orUnspec } from '../utils';
 import { Badges, priceText } from './ListingCard';
@@ -8,12 +8,19 @@ import { Stars, VerifyBadges } from './ui';
 const Row = ({ k, v }) => (v === '' || v == null ? null : <div className="drow"><dt>{k}</dt><dd>{v}</dd></div>);
 
 export default function DetailModal({ l, onClose, company, onCompany }) {
+  const closeRef = useRef(null);
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
   }, [onClose]);
+  // focusul intră în modal la deschidere și revine pe elementul de unde s-a deschis la închidere
+  useEffect(() => {
+    const prev = document.activeElement;
+    closeRef.current?.focus({ preventScroll: true });
+    return () => { if (prev && document.contains(prev)) prev.focus?.({ preventScroll: true }); };
+  }, []);
   if (!l) return null;
   const isLoad = l.kind === 'load';
   const place = (city, c) => { const name = orUnspec(city); return c ? `${name} (${countryName(c)})` : name; };
@@ -24,7 +31,7 @@ export default function DetailModal({ l, onClose, company, onCompany }) {
   return (
     <div className="overlay" onClick={onClose} role="presentation">
       <div className="modal" role="dialog" aria-modal="true" aria-label="Detalii anunț" onClick={(e) => e.stopPropagation()}>
-        <button className="icon-btn close" onClick={onClose} aria-label="Închide"><X className="ico" /></button>
+        <button ref={closeRef} className="icon-btn close" onClick={onClose} aria-label="Închide"><X className="ico" /></button>
         <div className="modal-head">
           <div className="kind-tag">{isLoad ? 'Încărcare' : 'Camion liber'}</div>
           <h2>
