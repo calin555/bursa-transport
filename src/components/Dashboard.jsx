@@ -7,6 +7,7 @@ import { isExpired } from '../validation';
 import { currentPrice } from './ListingsPage';
 import { Countdown, DemoBadge, EmptyState, RouteText, money, timeAgo } from './ui';
 import { openOnClick } from '../utils';
+import { isGroupage } from '../data/groupage';
 
 const AWARDED = ['atribuit', 'in_tranzit', 'livrat'];
 
@@ -29,7 +30,8 @@ export default function Dashboard({ items, session, go, onOpen }) {
     const loads = available.filter((l) => l.kind === 'load');
     const trucks = available.filter((l) => l.kind === 'truck');
     const auctions = loads.filter((l) => biddingOpen(l));
-    const awarded = items.filter((l) => l.kind === 'load' && AWARDED.includes(l.status) && l.finalPrice > 0 && l.distanceKm > 0);
+    // tariful mediu €/km doar din curse complete (grupajul are alt preț pe km)
+    const awarded = items.filter((l) => l.kind === 'load' && AWARDED.includes(l.status) && l.finalPrice > 0 && l.distanceKm > 0 && !isGroupage(l));
     const sumP = awarded.reduce((s, l) => s + Number(l.finalPrice), 0), sumK = awarded.reduce((s, l) => s + Number(l.distanceKm), 0);
     const avgKm = sumK ? sumP / sumK : null;
     const awardedDemo = awarded.filter((l) => l.demo).length;

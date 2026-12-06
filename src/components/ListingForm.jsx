@@ -51,7 +51,7 @@ export default function ListingForm({ kind, initial, onSave, onCancel }) {
     onSave(normalizeFields(kind, clean));
   };
 
-  const insightBox = ins ? (
+  const insightBox = ins && values.loadType !== 'grupaj' ? (
     <div className="alert info-alert insight-inline">
       <span><TrendingUp className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> Media pieței pe rută: <b>{ins.avgPerKm.toFixed(2)} €/km</b> → aprox. <b>{money(ins.suggested)}</b> ({ins.basis}; include date demonstrative).</span>
       {String(values.bidMode).includes('fix') && <button type="button" className="btn small" onClick={() => setValues((v) => ({ ...v, bookNowPrice: String(ins.suggested) }))}>Folosește ca preț „Rezervă acum”</button>}

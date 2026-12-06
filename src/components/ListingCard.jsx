@@ -5,11 +5,14 @@ import { fmtDate, fmtShort, hasVal, orUnspec, openOnClick } from '../utils';
 import { isExpired } from '../validation';
 import { ArrowRight, Building2, CalendarDays, Package, Truck, Weight, Zap } from 'lucide-react';
 import { Countdown, Flag, StatusChip, TestBadge, money } from './ui';
+import { isGroupage, truckFreePallets } from '../data/groupage';
 
 export function Badges({ l }) {
   const contactOnly = l.kind === 'load' && (l.bidMode === 'contact' || l.source === 'facebook');
   return (
     <>
+      {l.kind === 'load' && isGroupage(l) && <span className="badge groupage" title="Ocupă doar o parte din camion">Grupaj{l.pallets ? ` · ${l.pallets} paleți` : l.ldm ? ` · ${l.ldm} m` : ''}</span>}
+      {l.kind === 'truck' && truckFreePallets(l) != null && <span className="badge groupage" title="Camionul mai are loc pentru grupaj">Loc grupaj: {l.freePallets ? `${l.freePallets} paleți` : `${l.freeLdm} m`}</span>}
       {l.demo && <span className="badge demo" title="Anunț demonstrativ, cu date fictive">Date demonstrative</span>}
       {l.source === 'facebook' && <span className="badge fb">Preluat din Facebook</span>}
       {contactOnly && <span className="badge contact" title="Fără licitație: contactezi direct expeditorul">Doar contact</span>}

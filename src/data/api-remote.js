@@ -149,7 +149,7 @@ export async function registerCompany({ name, type, cui, city, phone, contactNam
 }
 
 // ---------------- mapare rânduri ↔ obiecte din interfață ----------------
-const LOAD_COLS = 'id, shipper_company_id, created_by, from_city, from_country, to_city, to_country, load_date, unload_date, load_window, unload_window, weight_t, volume_m3, pallets, vehicle_type, distance_km, budget_eur, bid_mode, bid_deadline, book_now_eur, payment_terms_days, notes, status, carrier_company_id, final_price_eur, source, source_url, source_group, source_author, source_text, source_posted_at, bid_count, best_bid_eur, is_demo, created_at, updated_at, auction_visibility, auto_award, min_decrement_eur, extensions, closed_at';
+const LOAD_COLS = 'id, shipper_company_id, created_by, from_city, from_country, to_city, to_country, load_date, unload_date, load_window, unload_window, weight_t, volume_m3, pallets, vehicle_type, distance_km, budget_eur, bid_mode, bid_deadline, book_now_eur, payment_terms_days, notes, status, carrier_company_id, final_price_eur, source, source_url, source_group, source_author, source_text, source_posted_at, bid_count, best_bid_eur, is_demo, created_at, updated_at, auction_visibility, auto_award, min_decrement_eur, extensions, closed_at, load_type, ldm';
 const COMPANY_COLS = 'id, name, official_name, type, city, country, vat_country, cui, cui_verified, vies_verified, transport_license, license_verified, cmr_insurance_eur, cmr_insurance_valid_until, cmr_verified, iban_verified, representative_verified, fleet_size, days_to_pay_avg, on_time_pct, credit_score, completed, member_since, is_demo, is_test, blocked, created_at, rating_avg, rating_count';
 
 const rowToLoad = (r) => ({
@@ -164,6 +164,7 @@ const rowToLoad = (r) => ({
   demo: r.is_demo, createdAt: Date.parse(r.created_at), contactName: '', phone: '', myBid: null,
   auctionVisibility: r.auction_visibility || 'public', autoAward: !!r.auto_award, minDecrement: Number(r.min_decrement_eur || 10),
   extensions: r.extensions || 0, closedAt: r.closed_at,
+  loadType: r.load_type === 'grupaj' ? 'grupaj' : 'complet', ldm: r.ldm ?? '',
 });
 const rowToTruck = (r) => ({
   id: r.id, kind: 'truck', carrierId: r.carrier_company_id, ownerId: r.created_by, locCity: r.loc_city || '', locCountry: r.loc_country || '',
@@ -171,6 +172,7 @@ const rowToTruck = (r) => ({
   capacity: r.capacity_t ?? '', pallets: r.pallets ?? '', volume: r.volume_m3 ?? '', notes: r.notes || '', contactName: r.contact_name || '',
   phone: r.phone || '', source: r.source === 'facebook' ? 'facebook' : 'platforma', sourceUrl: safeSourceUrl(r.source_url), sourceGroup: r.source_group || '',
   sourceAuthor: r.source_author || '', sourceText: r.source_text || '', demo: r.is_demo, createdAt: Date.parse(r.created_at),
+  freePallets: r.free_pallets ?? '', freeLdm: r.free_ldm ?? '',
 });
 const rowToCompany = (r) => ({
   id: r.id, name: r.name, type: r.type, city: r.city || '', cui: r.cui || '', cuiVerified: r.cui_verified, license: r.transport_license,
@@ -183,6 +185,7 @@ const rowToCompany = (r) => ({
 });
 const rowToBid = (r) => ({ id: r.id, loadId: r.load_id, carrierId: r.carrier_company_id, price: Number(r.price_eur), counterPrice: r.counter_price_eur == null ? null : Number(r.counter_price_eur), note: r.note || '', status: r.status, bookNow: r.is_book_now, createdAt: r.created_at });
 
+const posOrNull = (v) => { const n = numOrNull(v); return n > 0 ? n : null; };
 function loadToRow(d) {
   const row = {
     from_city: nn(d.fromCity), from_country: cc(d.fromCountry), to_city: nn(d.toCity), to_country: cc(d.toCountry),
@@ -192,6 +195,7 @@ function loadToRow(d) {
     bid_mode: d.bidMode || 'contact', bid_deadline: String(d.bidMode || '').includes('licitatie') ? nn(d.bidDeadline) : null,
     book_now_eur: String(d.bidMode || '').includes('fix') ? numOrNull(d.bookNowPrice) : null,
     payment_terms_days: numOrNull(d.paymentTerms), notes: nn(d.notes), contact_name: nn(d.contactName), phone: nn(d.phone),
+    load_type: d.loadType === 'grupaj' ? 'grupaj' : 'complet', ldm: posOrNull(d.ldm),
   };
   if (String(row.bid_mode).includes('licitatie')) {
     row.auction_visibility = d.auctionVisibility === 'sealed' ? 'sealed' : 'public';
@@ -205,6 +209,7 @@ function truckToRow(d) {
     loc_city: nn(d.locCity), loc_country: cc(d.locCountry), dest_city: nn(d.destCity), dest_country: cc(d.destCountry), avail_date: nn(d.availDate),
     vehicle_type: nn(d.vehicleType), capacity_t: numOrNull(d.capacity), pallets: numOrNull(d.pallets), volume_m3: numOrNull(d.volume),
     notes: nn(d.notes), contact_name: nn(d.contactName), phone: nn(d.phone),
+    free_pallets: posOrNull(d.freePallets), free_ldm: posOrNull(d.freeLdm),
   };
 }
 const sourceCols = (d) => (d.source === 'facebook'
@@ -238,7 +243,7 @@ export { fetchFacebookFeed };
 
 // ---------------- anunțuri ----------------
 // contactele camioanelor și ale postărilor din feed se văd doar după activarea comercială (DB: truck_contacts / load_contact)
-const TRUCK_COLS = 'id, carrier_company_id, created_by, loc_city, loc_country, dest_city, dest_country, avail_date, vehicle_type, capacity_t, pallets, volume_m3, notes, source, source_url, source_group, source_author, source_text, source_posted_at, is_demo, created_at';
+const TRUCK_COLS = 'id, carrier_company_id, created_by, loc_city, loc_country, dest_city, dest_country, avail_date, vehicle_type, capacity_t, pallets, volume_m3, notes, source, source_url, source_group, source_author, source_text, source_posted_at, is_demo, created_at, free_pallets, free_ldm';
 const hideContact = (l) => (S.canAct || S.isAdmin ? l : { ...l, phone: '', contactName: '', contactHidden: true });
 async function withTruckContacts(trucks) {
   if (!S.loggedIn || !trucks.length) return trucks.map((t) => ({ ...t, contactHidden: !S.canAct }));
@@ -496,9 +501,10 @@ export async function requestPasswordReset(email) {
 let HISTORY = null;
 export async function laneInsights(q) {
   HISTORY ||= buildHistory();
-  const rows = await run(sb.from('loads').select('from_city, from_country, to_city, to_country, vehicle_type, distance_km, final_price_eur, updated_at')
+  const rows = await run(sb.from('loads').select('from_city, from_country, to_city, to_country, vehicle_type, distance_km, final_price_eur, updated_at, load_type')
     .in('status', ['atribuit', 'in_tranzit', 'livrat']).gt('final_price_eur', 0).gt('distance_km', 0).limit(2000)).catch(() => []);
-  const real = rows.map((r) => ({ fromCity: r.from_city, fromCountry: r.from_country, toCity: r.to_city, toCountry: r.to_country, vehicleType: r.vehicle_type, distanceKm: r.distance_km, price: Number(r.final_price_eur), date: String(r.updated_at).slice(0, 10) }));
+  // doar curse complete: €/km la grupaj nu se compară cu camionul întreg
+  const real = rows.filter((r) => r.load_type !== 'grupaj').map((r) => ({ fromCity: r.from_city, fromCountry: r.from_country, toCity: r.to_city, toCountry: r.to_country, vehicleType: r.vehicle_type, distanceKm: r.distance_km, price: Number(r.final_price_eur), date: String(r.updated_at).slice(0, 10) }));
   return computeLaneInsights([...HISTORY, ...real], q);
 }
 

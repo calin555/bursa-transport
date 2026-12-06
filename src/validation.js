@@ -5,11 +5,11 @@ import { countryName } from './data/constants';
 export const EMPTY_LOAD = {
   fromCity: '', fromCountry: 'RO', toCity: '', toCountry: 'DE', loadDate: '', unloadDate: '',
   weight: '', volume: '', pallets: '', vehicleType: '', price: '', contactName: '', phone: '', notes: '',
-  bidMode: 'licitatie', bidDeadline: '', bookNowPrice: '', auctionVisibility: 'public', autoAward: false, minDecrement: '10', distanceKm: '', loadWindow: '', unloadWindow: '', paymentTerms: '30',
+  loadType: 'complet', ldm: '', bidMode: 'licitatie', bidDeadline: '', bookNowPrice: '', auctionVisibility: 'public', autoAward: false, minDecrement: '10', distanceKm: '', loadWindow: '', unloadWindow: '', paymentTerms: '30',
 };
 export const EMPTY_TRUCK = {
   locCity: '', locCountry: 'RO', destCity: '', destCountry: '', availDate: '',
-  vehicleType: '', capacity: '', pallets: '', volume: '', contactName: '', phone: '', notes: '',
+  vehicleType: '', capacity: '', pallets: '', volume: '', freePallets: '', freeLdm: '', contactName: '', phone: '', notes: '',
 };
 export const emptyFor = (kind) => ({ ...(kind === 'load' ? EMPTY_LOAD : EMPTY_TRUCK) });
 
@@ -34,6 +34,8 @@ export function validate(kind, v) {
     optNum(v.pallets, 'Paleți', 100, e, 'pallets');
     optNum(v.price, 'Preț', 1000000, e, 'price');
     optNum(v.distanceKm, 'Distanță', 10000, e, 'distanceKm');
+    optNum(v.ldm, 'Metri de podea', 13.6, e, 'ldm');
+    if (v.loadType === 'grupaj' && !(num(v.pallets) > 0) && !(num(v.ldm) > 0)) e.pallets = 'La grupaj completează paleții sau metrii de podea';
     const mode = v.bidMode || 'contact';
     if (mode.includes('licitatie')) {
       if (!v.bidDeadline) e.bidDeadline = 'Alege termenul licitației';
@@ -53,6 +55,8 @@ export function validate(kind, v) {
     if (!(c > 0) || c > 100) e.capacity = 'Capacitate în tone (0 – 100)';
     optNum(v.pallets, 'Paleți', 100, e, 'pallets');
     optNum(v.volume, 'Volum', 200, e, 'volume');
+    if (v.freePallets !== '' && v.freePallets != null && !(Number.isInteger(num(v.freePallets)) && num(v.freePallets) >= 1 && num(v.freePallets) <= 40)) e.freePallets = 'Paleți liberi: între 1 și 40';
+    optNum(v.freeLdm, 'Metri liberi', 13.6, e, 'freeLdm');
   }
   // Orașul trebuie să fie în țara aleasă (ex. nu „Iași, Grecia”).
   const pairs = kind === 'load' ? [['fromCity', 'fromCountry'], ['toCity', 'toCountry']] : [['locCity', 'locCountry'], ['destCity', 'destCountry']];
@@ -70,7 +74,7 @@ export function validate(kind, v) {
 const toNum = (v) => (v === '' || v == null ? '' : Number(String(v).replace(',', '.')));
 export function normalizeFields(kind, v) {
   const out = { ...v };
-  for (const k of ['weight', 'capacity', 'volume', 'pallets', 'distanceKm']) if (k in out) out[k] = toNum(out[k]);
+  for (const k of ['weight', 'capacity', 'volume', 'pallets', 'distanceKm', 'ldm', 'freePallets', 'freeLdm']) if (k in out) out[k] = toNum(out[k]);
   if (kind === 'load') {
     out.price = v.price === '' || v.price == null ? null : Number(v.price);
     const mode = v.bidMode || 'contact';
@@ -82,6 +86,7 @@ export function normalizeFields(kind, v) {
     out.autoAward = !!v.autoAward;
     out.auctionVisibility = v.auctionVisibility === 'sealed' ? 'sealed' : 'public';
     if (out.distanceKm === '') out.distanceKm = null;
+    out.loadType = v.loadType === 'grupaj' ? 'grupaj' : 'complet';
   }
   for (const k of Object.keys(out)) if (typeof out[k] === 'string') out[k] = out[k].trim();
   return out;

@@ -138,6 +138,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .badge.book { background: var(--violet-soft); color: var(--violet); }
 .badge.mine, .badge.mybid { background: var(--primary-soft); color: var(--primary-text); }
 .badge.expired { background: var(--red-soft); color: var(--red); }
+.plain-list { margin: 0 0 10px; padding-left: 18px; display: grid; gap: 4px; font-size: .8125rem; }
+.badge.groupage { background: color-mix(in srgb, var(--primary) 12%, var(--surface)); color: var(--primary-text); border-color: color-mix(in srgb, var(--primary) 30%, transparent); }
 .badge.sealed { background: var(--surface-3); color: var(--text-2); }
 .badges { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
 .status-chip { display: inline-flex; align-items: center; gap: 5px; height: 20px; padding: 0 7px; border-radius: 4px; font-size: .6875rem; font-weight: 600; background: var(--surface-3); color: var(--text-2); }

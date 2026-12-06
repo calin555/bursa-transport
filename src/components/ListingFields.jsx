@@ -73,8 +73,15 @@ export default function ListingFields({ kind, values: v, errors = {}, onChange, 
           <Field label="Data descărcării" error={errors.unloadDate}>{text('unloadDate', { type: 'date' })}</Field>
         </fieldset>
         <fieldset className="group"><legend>Marfă</legend>
+          <Field label="Tip încărcătură" wide hint={v.loadType === 'grupaj' ? 'Ocupă doar o parte din camion; transportatorul poate lua și alte mărfuri pe drum.' : 'Ocupă tot camionul.'}>
+            <select value={v.loadType || 'complet'} onChange={set('loadType')} data-testid="load-type">
+              <option value="complet">Complet (FTL) – camion întreg</option>
+              <option value="grupaj">Grupaj (LTL) – parțial, câțiva paleți</option>
+            </select>
+          </Field>
           <Field label="Greutate (t)" required error={errors.weight}>{text('weight', { inputMode: 'decimal', placeholder: 'ex. 22' })}</Field>
-          <Field label="Paleți" error={errors.pallets}>{text('pallets', { inputMode: 'numeric' })}</Field>
+          <Field label="Paleți" required={v.loadType === 'grupaj'} error={errors.pallets}>{text('pallets', { inputMode: 'numeric' })}</Field>
+          {v.loadType === 'grupaj' && <Field label="Metri de podea (LDM)" error={errors.ldm} hint="Opțional; camion întreg = 13,6 m">{text('ldm', { inputMode: 'decimal', placeholder: 'ex. 0,8' })}</Field>}
           <Field label="Volum (m³)" error={errors.volume}>{text('volume', { inputMode: 'decimal' })}</Field>
           {vehicle}
           <Field label={auction ? 'Buget orientativ (EUR)' : 'Preț (EUR)'} error={errors.price} hint="Opțional; gol = negociabil">{text('price', { inputMode: 'numeric', placeholder: 'negociabil' })}</Field>
@@ -136,6 +143,11 @@ export default function ListingFields({ kind, values: v, errors = {}, onChange, 
         <Field label="Capacitate (t)" required error={errors.capacity}>{text('capacity', { inputMode: 'decimal', placeholder: 'ex. 24' })}</Field>
         <Field label="Paleți" error={errors.pallets}>{text('pallets', { inputMode: 'numeric' })}</Field>
         <Field label="Volum (m³)" error={errors.volume}>{text('volume', { inputMode: 'decimal' })}</Field>
+      </fieldset>
+      <fieldset className="group"><legend>Spațiu liber pentru grupaj</legend>
+        <p className="hint wide" style={{ margin: 0 }}>Completează doar dacă ai deja marfă în camion și mai ai loc. Gol = camion gol.</p>
+        <Field label="Paleți liberi" error={errors.freePallets}>{text('freePallets', { inputMode: 'numeric', placeholder: 'ex. 10' })}</Field>
+        <Field label="Metri de podea liberi" error={errors.freeLdm}>{text('freeLdm', { inputMode: 'decimal', placeholder: 'ex. 4,2' })}</Field>
       </fieldset>
       <fieldset className="group"><legend>Contact</legend>{contact}{notes}</fieldset>
     </div>

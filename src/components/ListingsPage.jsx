@@ -8,9 +8,10 @@ import { useDialog } from './Dialog';
 import { isExpired } from '../validation';
 import { Badges } from './ListingCard';
 import { Countdown, DemoBadge, EmptyState, Place, RouteText, Skeleton, money, useToast } from './ui';
+import { isGroupage, truckFreePallets } from '../data/groupage';
 
 const RouteMap = lazy(() => import('./RouteMap'));
-export const emptyFilters = { q: '', fromC: '', from: '', toC: '', to: '', dateFrom: '', dateTo: '', vehicle: '', minWeight: '', maxWeight: '', source: '', mode: '', hideExpired: true, favOnly: false };
+export const emptyFilters = { q: '', fromC: '', from: '', toC: '', to: '', dateFrom: '', dateTo: '', vehicle: '', minWeight: '', maxWeight: '', source: '', mode: '', space: '', hideExpired: true, favOnly: false };
 const placeHay = (city, c) => norm(`${city} ${c} ${countryName(c)}`);
 const isContact = (l) => l.bidMode === 'contact' || l.source === 'facebook';
 
@@ -143,6 +144,8 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
       if (f.dateFrom && date < f.dateFrom) return false;
       if (f.dateTo && date > f.dateTo) return false;
       if (f.vehicle && l.vehicleType !== f.vehicle) return false;
+      if (f.space === 'grupaj' && !(isLoad ? isGroupage(l) : truckFreePallets(l) != null)) return false;
+      if (f.space === 'complet' && isLoad && isGroupage(l)) return false;
       if (mw != null && !Number.isNaN(mw) && weight > mw) return false;
       if (nw != null && !Number.isNaN(nw) && !(weight >= nw)) return false;
       if (f.source === 'fb' && l.source !== 'facebook') return false;
@@ -268,6 +271,10 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
               <label className="field"><span className="field-label">Mod de atribuire</span>
                 <select value={f.mode} onChange={set('mode')}><option value="">Toate</option><option value="auction">Licitație</option><option value="book">Rezervă acum (preț fix)</option><option value="contact">Doar contact (ex. Facebook)</option></select></label>
             ) : <span />}
+            <label className="field"><span className="field-label">{isLoad ? 'Tip încărcătură' : 'Grupaj'}</span>
+              <select value={f.space} onChange={set('space')} data-testid="filter-space">{isLoad
+                ? <><option value="">Toate</option><option value="complet">Complet (camion întreg)</option><option value="grupaj">Grupaj (parțial)</option></>
+                : <><option value="">Toate</option><option value="grupaj">Doar cu loc pentru grupaj</option></>}</select></label>
             <label className="field"><span className="field-label">{isLoad ? 'Încărcare de la' : 'Disponibil de la'}</span><input type="date" value={f.dateFrom} onChange={set('dateFrom')} /></label>
             <label className="field"><span className="field-label">{isLoad ? 'Încărcare până la' : 'Disponibil până la'}</span><input type="date" value={f.dateTo} onChange={set('dateTo')} /></label>
             <label className="field"><span className="field-label">{isLoad ? 'Greutate min. (t)' : 'Capacitate min. (t)'}</span><input inputMode="decimal" value={f.minWeight} onChange={set('minWeight')} placeholder="ex. 5" /></label>

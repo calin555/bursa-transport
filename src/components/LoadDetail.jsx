@@ -9,8 +9,29 @@ import BidChart from './BidChart';
 import MarginCalc from './MarginCalc';
 import { useDialog } from './Dialog';
 import { BID_STATUS, DemoBadge, EmptyState, Flag, Skeleton, STATUS_LABEL, StatusChip, Stars, URGENT_MS, VerifyBadges, fmtDateTime, money, remaining, timeAgo, useNow } from './ui';
+import { isGroupage, groupageTruckMatches, truckFreePallets } from '../data/groupage';
 
 const RouteMap = lazy(() => import('./RouteMap'));
+// Camioane libere cu loc pentru acest grupaj (aceeași țară de plecare, destinație și tip compatibile).
+function GroupageTrucks({ l, go }) {
+  const [list, setList] = useState(null);
+  useEffect(() => { let on = true; api.listListings('truck').then((t) => on && setList(groupageTruckMatches(l, t.filter((x) => x.kind === 'truck')))).catch(() => on && setList([])); return () => { on = false; }; }, [l]);
+  if (!list) return null;
+  return (
+    <div className="card" data-testid="groupage-trucks">
+      <div className="card-head"><Truck className="ico" aria-hidden /><h2>Camioane cu loc pentru grupaj</h2></div>
+      {list.length === 0 ? <p className="hint">Niciun camion liber potrivit acum (din {countryName(l.fromCountry) || 'nespecificat'}, tip {vehicleLabel(l.vehicleType)}).</p> : (
+        <ul className="plain-list">
+          {list.slice(0, 5).map((t) => (
+            <li key={t.id}><b>{t.locCity || 'nespecificat'}</b>{t.destCity || t.destCountry ? ` → ${t.destCity || countryName(t.destCountry)}` : ' → oriunde'} · {vehicleLabel(t.vehicleType)} · {truckFreePallets(t) != null ? `loc: ${t.freePallets ? `${t.freePallets} paleți` : `${t.freeLdm} m`}` : 'camion gol'}</li>
+          ))}
+        </ul>
+      )}
+      <button className="btn small" onClick={() => go('trucks')}>Vezi toate camioanele libere</button>
+    </div>
+  );
+}
+
 const Row = ({ k, v }) => (v === '' || v == null ? null : <div className="drow"><dt>{k}</dt><dd>{v}</dd></div>);
 const place = (city, c) => { const n = orUnspec(city); return c ? `${n} (${countryName(c)})` : n; };
 const STEPS = ['activ', 'atribuit', 'in_tranzit', 'livrat'];
@@ -53,7 +74,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
     setL(x);
     const [b, m, cs, r, ev, px] = await Promise.all([api.listBids(id), api.listMessages(id), api.listCompanies(), api.myRatingFor(id), api.listBidEvents(id), api.myProxyBid(id)]);
     setBids(b); setMsgs(m); setCompanies(Object.fromEntries(cs.map((c) => [c.id, c]))); setMyRating(r); setEvents(ev); setProxy(px);
-    setIns(x.distanceKm ? await api.laneInsights({ fromCity: x.fromCity, toCity: x.toCity, fromCountry: x.fromCountry, toCountry: x.toCountry, vehicleType: x.vehicleType, distanceKm: x.distanceKm }) : null);
+    setIns(x.distanceKm && x.loadType !== 'grupaj' ? await api.laneInsights({ fromCity: x.fromCity, toCity: x.toCity, fromCountry: x.fromCountry, toCountry: x.toCountry, vehicleType: x.vehicleType, distanceKm: x.distanceKm }) : null);
   }, [id]);
   useEffect(() => { reload(); }, [reload, session.role, session.companyId]);
   // Realtime: serverul anunță orice ofertă / schimbare pe topicul load:<id>; plus rezervă de siguranță la 60 s
@@ -184,8 +205,10 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
             <dl className="details">
               <Row k="Încărcare" v={`${place(l.fromCity, l.fromCountry)} · ${fmtDate(l.loadDate)}${l.loadWindow ? ' · ' + l.loadWindow : ''}`} />
               <Row k="Descărcare" v={`${place(l.toCity, l.toCountry)}${l.unloadDate ? ' · ' + fmtDate(l.unloadDate) : ''}${l.unloadWindow ? ' · ' + l.unloadWindow : ''}`} />
+              <Row k="Tip încărcătură" v={isGroupage(l) ? 'Grupaj (LTL) – parțial' : 'Complet (FTL) – camion întreg'} />
               <Row k="Greutate" v={hasVal(l.weight) ? `${l.weight} t` : 'nespecificat'} />
               <Row k="Paleți" v={l.pallets} />
+              {isGroupage(l) && <Row k="Metri de podea" v={l.ldm ? `${l.ldm} m din 13,6` : ''} />}
               <Row k="Volum" v={l.volume ? `${l.volume} m³` : ''} />
               <Row k="Vehicul necesar" v={vehicleLabel(l.vehicleType)} />
               <Row k={contactOnly ? 'Preț' : 'Buget orientativ'} v={l.price ? `${money(l.price)}${km ? ` · ${perKm(l.price, km).toFixed(2)} €/km` : ''}` : 'Negociabil'} />
@@ -196,7 +219,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
             {l.source !== 'facebook' && l.notes ? <p className="hint" style={{ marginTop: 10 }}><b>Observații:</b> {l.notes}</p> : null}
           </div>
 
-          {ins && (
+          {ins && !isGroupage(l) && (
             <div className="card">
               <div className="card-head"><TrendingUp className="ico" aria-hidden /><h2>Tarif mediu pe rută</h2><DemoBadge title="Calcul care include istoric sintetic demonstrativ" /></div>
               <div className="insight-row">
@@ -404,7 +427,8 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
               {carrier && l.status !== 'activ' && <CompanyCard c={carrier} kind="Transportator" go={go} />}
             </>
           )}
-          {km ? <MarginCalc km={km} revenue={calcRevenue} revenueLabel={l.status !== 'activ' ? 'Preț inițial: prețul final al cursei.' : !hideBest && best ? 'Preț inițial: cea mai bună ofertă curentă. Modifică-l cu oferta ta.' : 'Preț inițial: bugetul / prețul afișat. Modifică-l cu oferta ta.'} /> : null}
+          {isGroupage(l) && l.status === 'activ' && <GroupageTrucks l={l} go={go} />}
+          {km ? <MarginCalc km={km} load={l} revenue={calcRevenue} revenueLabel={l.status !== 'activ' ? 'Preț inițial: prețul final al cursei.' : !hideBest && best ? 'Preț inițial: cea mai bună ofertă curentă. Modifică-l cu oferta ta.' : 'Preț inițial: bugetul / prețul afișat. Modifică-l cu oferta ta.'} /> : null}
         </aside>
       </div>
 

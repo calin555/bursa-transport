@@ -58,6 +58,7 @@ export default function DetailModal({ l, onClose, company, onCompany }) {
               <Row k="Vehicul" v={vehicleLabel(l.vehicleType)} />
               <Row k="Capacitate" v={hasVal(l.capacity) ? `${l.capacity} t` : 'nespecificat'} />
               <Row k="Paleți" v={l.pallets} />
+              <Row k="Loc pentru grupaj" v={l.freePallets || l.freeLdm ? [l.freePallets ? `${l.freePallets} paleți` : '', l.freeLdm ? `${l.freeLdm} m de podea` : ''].filter(Boolean).join(' · ') : ''} />
               <Row k="Volum" v={l.volume ? `${l.volume} m³` : ''} />
             </>
           )}
