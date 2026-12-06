@@ -93,7 +93,7 @@ export default function SignupWizard({ say, go, onLogin, loggedInEmail }) {
   return (
     <section className="signup" aria-labelledby="su-title">
       <div className="su-head">
-        <Logo size={36} />
+        <Logo variant="wordmark" height={60} className="auth-logo" />
         <h1 id="su-title">Creează cont gratuit</h1>
         <p className="muted">Intră pe piața transporturilor în 60 de secunde</p>
       </div>

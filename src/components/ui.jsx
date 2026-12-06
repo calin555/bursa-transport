@@ -101,13 +101,19 @@ export function StatusChip({ l }) {
 export const BID_STATUS = { activa: 'Activă', contraoferta: 'Contraofertă', acceptata: 'Acceptată', respinsa: 'Respinsă', retrasa: 'Retrasă' };
 
 /* ---------- identitate vizuală ---------- */
-export function Logo({ size = 30, className = 'logo-mark' }) {
+// Logo (imagini din public/brand, generate cu scripts/make-brand-assets.py):
+// variant = 'mark' („B”), 'wordmark' (camion + „Bursa Transport”), 'full' (cu slogan).
+// onDark = fundal mereu închis (bara laterală); altfel varianta se alege după tema curentă (CSS: .logo-light / .logo-dark).
+const LOGO_RATIO = { mark: 277 / 192, wordmark: 590 / 160, full: 803 / 240 };
+export function Logo({ variant = 'mark', height = 30, onDark = false, className = '' }) {
+  const src = (dark) => `${import.meta.env.BASE_URL}brand/logo-${variant}${dark ? '-dark' : ''}.png`;
+  const dims = { height, width: Math.round(height * LOGO_RATIO[variant]) };
+  if (onDark) return <img className={`logo ${className}`} src={src(true)} alt="Bursa Transport" {...dims} decoding="async" />;
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 32 32" role="img" aria-label="Bursa Transport">
-      <rect width="32" height="32" rx="7" fill="#1d5cff" />
-      <path d="M7 22h8M7 15.5h11.5M7 9.5h18" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M20.5 19.5l4.5 3.3-4.5 3.3" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    </svg>
+    <span className={`logo ${className}`} role="img" aria-label="Bursa Transport">
+      <img className="logo-light" src={src(false)} alt="" {...dims} decoding="async" />
+      <img className="logo-dark" src={src(true)} alt="" {...dims} decoding="async" />
+    </span>
   );
 }
 

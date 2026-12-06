@@ -205,7 +205,7 @@ function Shell() {
   const sidebar = (
     <aside className="sidebar" aria-label="Navigare principală" style={drawer ? { display: 'flex', position: 'fixed', left: 0, top: 0, width: 260, boxShadow: 'var(--shadow-pop)' } : undefined}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <button className="brand" onClick={() => go('dashboard')} title="Panou"><Logo /><span className="brand-name">Bursa Transport<small>Freight exchange</small></span></button>
+        <button className="brand" onClick={() => go('dashboard')} title="Panou" aria-label="Bursa Transport – Panou"><Logo variant="wordmark" height={50} onDark className="brand-full" /><Logo variant="mark" height={28} onDark className="brand-mark" /></button>
         {drawer && <button className="icon-btn" style={{ background: 'transparent', color: '#fff', borderColor: 'transparent' }} onClick={() => setDrawer(false)} aria-label="Închide meniul"><X className="ico" /></button>}
       </div>
       <nav>
@@ -235,7 +235,7 @@ function Shell() {
       <div className="main">
         <header className="topbar">
           <button className="icon-btn mobile-brand" onClick={() => setDrawer(true)} aria-label="Deschide meniul"><Menu className="ico" /></button>
-          <button className="mobile-brand brand" style={{ padding: 0, color: 'var(--text)' }} onClick={() => go('dashboard')} aria-label="Bursa Transport"><Logo size={26} /></button>
+          <button className="mobile-brand brand" style={{ padding: 0, color: 'var(--text)' }} onClick={() => go('dashboard')} aria-label="Bursa Transport"><Logo variant="mark" height={28} /></button>
           <div className="crumb">{TITLES[page]}</div>
           <div className="top-actions">
             {session.canSwitch ? (
