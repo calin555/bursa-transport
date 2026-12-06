@@ -46,7 +46,7 @@ function cropBottom(canvas, frac, upTo) {
   // + margine albă: Tesseract pierde adesea primele caractere ale rândurilor lipite de marginea imaginii
   const h = Math.round(canvas.height * frac), y = canvas.height - h;
   const k = Math.min(2, upTo / canvas.width);
-  const m = 0;
+  const m = 24;
   const c = document.createElement('canvas');
   c.width = Math.round(canvas.width * k) + 2 * m; c.height = Math.round(h * k) + 2 * m;
   const g = c.getContext('2d');
@@ -71,15 +71,38 @@ async function recognizeMrz(w, canvas) {
   try {
     const { data } = await w.recognize(cropBottom(canvas, 0.4, 1800));
     return String(data?.text || '');
-  } finally { await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '3' }); }
+  } finally {
+    // revenim la valorile cu care pornește motorul (TessBaseAPI: PSM 6 = bloc unic), NU la 3 (implicitul din linia de comandă):
+    // cu 3, scanările următoare din aceeași pagină citeau mai slab pozele de telefon
+    await w.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '6' });
+  }
 }
 
 // Returnează textul citit (zona vizuală + zona MRZ). onProgress(msg) e opțional.
-export async function ocrImage(file, onProgress) {
-  if (!file || !/^image\//.test(file.type)) throw new Error('OCR funcționează doar pe fotografii (JPG/PNG/WebP). Pentru PDF completează manual.');
+// Mesajele de eroare ajung direct la utilizator: le traducem în română, fără detalii tehnice ale bibliotecii.
+export const OCR_ERR = {
+  notImage: 'Citirea automată funcționează doar pe fotografii (JPG, PNG, WebP). Pentru PDF, completează câmpurile manual.',
+  decode: 'Nu pot deschide această poză în browser (ex. format HEIC de pe iPhone). Alege o poză JPG/PNG sau completează câmpurile manual.',
+  engine: 'Nu am putut porni citirea automată (verifică conexiunea la internet). Poți completa câmpurile manual.',
+  read: 'Citirea automată nu a funcționat pentru această poză. Completează câmpurile manual sau încearcă o poză mai clară.',
+};
+const fail = (msg, cause) => { try { console.warn('[ocr]', cause); } catch { /* */ } return new Error(msg); };
+
+// Un singur motor OCR pentru toată pagina: dacă utilizatorul alege altă poză în timpul citirii, scanările rulează pe rând
+// (altfel parametrii setați pentru MRZ de o scanare ar strica textul citit de cealaltă).
+let queue = Promise.resolve();
+export function ocrImage(file, onProgress) {
+  const job = queue.then(() => ocrImageNow(file, onProgress));
+  queue = job.catch(() => {});
+  return job;
+}
+async function ocrImageNow(file, onProgress) {
+  if (!file || !/^image\//.test(file.type)) throw new Error(OCR_ERR.notImage);
   const say = (m) => { try { onProgress?.(m); } catch { /* ignorat */ } };
-  const w = await worker();
-  const src = await decode(file);
+  let src;
+  try { src = await decode(file); } catch (e) { throw fail(OCR_ERR.decode, e); }
+  let w;
+  try { w = await worker(); } catch (e) { src.close?.(); throw fail(OCR_ERR.engine, e); }
   try {
     // 1) orientare: încercare rapidă (imagine mică) pe 0°, apoi 90°, 270°, 180° până apare text clar
     let rot = 0, bestScore = -1;
@@ -101,7 +124,7 @@ export async function ocrImage(file, onProgress) {
       try { text += '\n' + (await recognizeMrz(w, full)); } catch { /* rămâne textul vizual */ }
     }
     return text;
-  } finally { src.close?.(); }
+  } catch (e) { throw fail(OCR_ERR.read, e); } finally { src.close?.(); }
 }
 
 const DATE_RE = /\b(\d{1,2})[./-](\d{1,2})[./-](\d{4})\b/g;

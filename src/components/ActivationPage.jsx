@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, Clock, FileUp, Landmark, Lock, Mail, RefreshCw, ScanText, ShieldAlert, Smartphone, Wand2 } from 'lucide-react';
 import * as api from '../data/api';
-import { ocrImage, extractFields } from '../data/ocr';
+import { ocrImage, extractFields, OCR_ERR } from '../data/ocr';
 import { isExpired, expiredMessage } from '../data/mrz';
 import { EmptyState, fmtDateTime } from './ui';
 
@@ -173,7 +173,7 @@ function DocStep({ step, ob, say, onDone }) {
       setF((x) => ({ ...x, ...Object.fromEntries(keys.map((k) => [k, ex[k]])) }));
       setAuto(Object.fromEntries(keys.map((k) => [k, true])));
       setOcr(`${ex.mrz === 'ok' ? 'Am citit codul din act (cifrele de control se potrivesc). ' : ''}Am extras automat ${keys.length} câmp(uri). Verifică-le înainte de trimitere.`);
-    } catch (e) { if (run.current === my) setOcr(e.message || 'Citirea automată nu a funcționat. Completează manual.'); }
+    } catch (e) { if (run.current === my) setOcr(e.message || OCR_ERR.read); }
   };
   // act de identitate expirat: avertisment clar + trimiterea e blocată (serverul verifică și el)
   const expired = step === 'representative' && isExpired(f.valid_until);
