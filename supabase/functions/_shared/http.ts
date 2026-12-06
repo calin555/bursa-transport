@@ -3,7 +3,7 @@
 // CORS: doar originile site-ului. Lista vine din secretul ALLOWED_ORIGINS (separate prin virgulă), de ex.
 //   supabase secrets set ALLOWED_ORIGINS="https://bursatransport.ro,https://calin555.github.io"
 // Fără el: GitHub Pages al proiectului + serverele locale de dezvoltare. La trecerea pe domeniu propriu trebuie actualizat.
-const DEFAULT_ORIGINS = ['https://calin555.github.io', 'http://localhost:5173', 'http://localhost:4173'];
+const DEFAULT_ORIGINS = ['https://cargobursa.ro', 'https://www.cargobursa.ro', 'https://calin555.github.io', 'http://localhost:5173', 'http://localhost:4173'];
 const allowed = () => {
   const v = (Deno.env.get('ALLOWED_ORIGINS') || '').split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
   return v.length ? v : DEFAULT_ORIGINS;
