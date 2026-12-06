@@ -654,6 +654,7 @@ section > h2 { margin: 20px 0 8px; } section > h2:first-of-type { margin-top: 4p
 .act-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .act-upload:hover { border-color: var(--primary); }
 .ocr-note { color: var(--violet); display: flex; gap: 6px; align-items: center; }
+.expired-warn { display: flex; gap: 6px; align-items: center; background: var(--red-soft); color: var(--red); border: 1px solid color-mix(in srgb, var(--red) 30%, transparent); border-radius: 8px; padding: 8px 10px; font-weight: 600; font-size: .875rem; }
 .auto-tag { font-style: normal; font-weight: 600; font-size: .6875rem; color: var(--violet); background: var(--violet-soft); border-radius: 4px; padding: 1px 6px; margin-left: 6px; display: inline-flex; gap: 3px; align-items: center; }
 .su-field input.auto { border-color: color-mix(in srgb, var(--violet) 50%, var(--line-2)); background: color-mix(in srgb, var(--violet-soft) 45%, var(--surface)); }
 .code-input { height: 30px; width: 150px; border: 1px solid var(--line-2); border-radius: 6px; padding: 0 8px; background: var(--surface); }
