@@ -38,7 +38,8 @@ jobs:
           set -euo pipefail
           f="bursa-$(date -u +%Y%m%d-%H%M).sql.gz.gpg"
           /usr/lib/postgresql/17/bin/pg_dump "$DB" --schema=public --schema=private --schema=auth --schema=storage --no-owner --no-privileges \
-            | gzip -9 | gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --symmetric --cipher-algo AES256 -o "$f"
+            | gzip -9 | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 -o "$f" 3<<<"$PASS"
+          # parola intră prin descriptorul 3, nu în linia de comandă (vizibilă în lista de procese)
           ls -la "$f"; echo "FILE=$f" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
         if: steps.cfg.outputs.ok == 'true'

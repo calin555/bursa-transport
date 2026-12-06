@@ -3,13 +3,8 @@
 // Nu cere cont (utilizatorul încă nu are unul), NU salvează datele căutate. Limită: hash IP (HMAC) + oră în lookup_events.
 // Rezultatul servește doar la precompletare; verificarea oficială se face separat (verify-company) după crearea contului.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { corsHeaders, jsonResponse, clientIp } from '../_shared/http.ts';
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 const EU = ['AT','BE','BG','CY','CZ','DE','DK','EE','EL','ES','FI','FR','HR','HU','IE','IT','LT','LU','LV','MT','NL','PL','PT','RO','SE','SI','SK','XI'];
 
 function roCuiValid(d: string) {
@@ -65,7 +60,8 @@ async function vies(cc: string, num: string) {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const json = (body: unknown, status = 200) => jsonResponse(req, body, status);
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
   if (req.method !== 'POST') return json({ error: 'Metodă nepermisă' }, 405);
   let body: { country?: string; cui?: string };
   try { body = await req.json(); } catch { return json({ error: 'JSON invalid' }, 400); }
@@ -78,11 +74,15 @@ Deno.serve(async (req) => {
 
   const url = Deno.env.get('SUPABASE_URL')!, service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
   const admin = createClient(url, service, { auth: { persistSession: false } });
-  const ip = (req.headers.get('x-forwarded-for') || req.headers.get('cf-connecting-ip') || 'necunoscut').split(',')[0].trim();
-  const ipHash = await hmac(service, 'lookup:' + ip);
+  const ipHash = await hmac(service, 'lookup:' + clientIp(req));
   const since = new Date(Date.now() - 10 * 60e3).toISOString();
   const { count } = await admin.from('lookup_events').select('id', { count: 'exact', head: true }).eq('ip_hash', ipHash).gte('at', since);
   if ((count || 0) >= 20) return json({ ok: false, status: 'rate_limited', reason: 'Prea multe căutări. Încearcă din nou în câteva minute sau completează manual.' }, 429);
+  // plafon global (protejează serviciile publice ANAF/VIES și dacă cineva folosește multe IP-uri)
+  const { count: total } = await admin.from('lookup_events').select('id', { count: 'exact', head: true }).gte('at', since);
+  if ((total || 0) >= Number(Deno.env.get('LOOKUP_GLOBAL_LIMIT_10MIN') || 600)) {
+    return json({ ok: false, status: 'rate_limited', reason: 'Căutarea automată e foarte solicitată acum. Completează manual – verificăm după înregistrare.' }, 429);
+  }
   await admin.from('lookup_events').insert({ ip_hash: ipHash });
   if (Math.random() < 0.05) await admin.from('lookup_events').delete().lt('at', new Date(Date.now() - 86400e3).toISOString());
 

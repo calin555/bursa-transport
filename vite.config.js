@@ -1,5 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { createHash } from 'node:crypto';
+import { loadEnv } from 'vite';
 
 // BASE_PATH: calea sub care rulează site-ul (GitHub Pages fără domeniu: /<repo>/; cu domeniu propriu: /).
 // VITE_SITE_URL: adresa publică absolută (pentru Open Graph, canonical, sitemap). Le setează workflow-ul de deploy.
@@ -28,8 +30,42 @@ function seoFiles() {
   };
 }
 
-export default defineConfig({
+// Content-Security-Policy (meta; GitHub Pages nu permite antete HTTP). Doar la build: serverul de dezvoltare are scripturi inline (HMR).
+// Scripturile inline din index.html sunt permise prin hash; orice alt script trebuie să vină de pe domeniu sau din lista de mai jos.
+function csp(mode) {
+  const env = { ...loadEnv(mode, process.cwd(), 'VITE_'), ...process.env };
+  const sb = (env.VITE_SUPABASE_URL || '').replace(/\/$/, '');
+  const sbWs = sb.replace(/^https:/, 'wss:');
+  return {
+    name: 'bt-csp',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (ctx.server) return html;
+        const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/g)]
+          .map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+        const policy = [
+          "default-src 'self'",
+          `script-src 'self' ${hashes.join(' ')} 'wasm-unsafe-eval' https://challenges.cloudflare.com https://js.sentry-cdn.com https://browser.sentry-cdn.com https://cdn.jsdelivr.net`,
+          "style-src 'self' 'unsafe-inline'",
+          "img-src 'self' data: blob: https://tile.openstreetmap.org" + (sb ? ` ${sb}` : ''),
+          "font-src 'self' data:",
+          `connect-src 'self'${sb ? ` ${sb} ${sbWs}` : ''} https://cdn.jsdelivr.net https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://*.ingest.us.sentry.io https://challenges.cloudflare.com`,
+          "worker-src 'self' blob:",
+          'frame-src https://challenges.cloudflare.com',
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'self'",
+          'upgrade-insecure-requests',
+        ].join('; ');
+        return html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`);
+      },
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => ({
   base: BASE,
-  plugins: [react(), seoFiles()],
+  plugins: [react(), seoFiles(), csp(mode)],
   build: { rollupOptions: { output: { manualChunks: { supabase: ['@supabase/supabase-js'], react: ['react', 'react-dom'] } } } },
-});
+}));

@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
-# Rulează toate migrațiile + seed-ul demo + testele SQL pe un PostgreSQL 17 local temporar (imitație minimă Supabase).
+# Rulează toate migrațiile + seed-ul demo + testele SQL pe un PostgreSQL local temporar (imitație minimă Supabase).
+# Cere PostgreSQL 16+ cu pg_cron. Calea binarelor: $PGBIN, altfel cea mai nouă versiune din /usr/lib/postgresql.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-PGBIN=${PGBIN:-/usr/lib/postgresql/17/bin}; PORT=${PGPORT_TEST:-55432}; DIR=$(mktemp -d /tmp/bursa-pg.XXXX)
+PGBIN=${PGBIN:-$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1)};
+[ -x "$PGBIN/initdb" ] || { echo "Nu găsesc PostgreSQL (initdb). Setează PGBIN=/cale/spre/postgresql/bin"; exit 1; }
+PORT=${PGPORT_TEST:-55432}; DIR=$(mktemp -d /tmp/bursa-pg.XXXX)
 $PGBIN/initdb -D "$DIR/data" -U postgres -A trust >/dev/null
 $PGBIN/pg_ctl -D "$DIR/data" -o "-p $PORT -k $DIR -c listen_addresses='' -c max_connections=300 -c shared_preload_libraries=pg_cron -c cron.database_name=postgres" -l "$DIR/log" start >/dev/null
 trap '$PGBIN/pg_ctl -D "$DIR/data" stop -m fast >/dev/null; rm -rf "$DIR"' EXIT

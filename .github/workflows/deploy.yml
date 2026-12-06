@@ -4,6 +4,10 @@ name: Deploy to GitHub Pages
 # Domeniu propriu: setează variabila de repo CUSTOM_DOMAIN (Settings → Secrets and variables → Actions → Variables),
 # ex. bursatransport.ro. Atunci site-ul se construiește pentru / (și /dev/), iar fișierul CNAME se publică automat.
 # Opțional: TURNSTILE_SITE_KEY și SENTRY_LOADER_URL (variabile publice; fără ele, CAPTCHA și Sentry rămân oprite).
+# Teste: înainte de publicare rulează testele unitare și testele SQL (migrații + RLS). Dacă testele de pe main pică,
+# nu se publică nimic (site-ul rămâne la versiunea anterioară). Dacă pică cele de pe dev, doar previzualizarea lipsește.
+# Previzualizarea dev folosește un proiect Supabase SEPARAT: variabilele DEV_SUPABASE_URL și DEV_SUPABASE_PUBLISHABLE_KEY.
+# Fără ele previzualizarea NU se publică (altfel cod netestat ar scrie în baza de producție).
 on:
   push:
     branches: [main, dev]
@@ -26,10 +30,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: PostgreSQL + pg_cron pentru testele SQL
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-16 postgresql-16-cron
+      - name: Teste main (lint + unitare + SQL)
+        working-directory: site-main
+        run: npm ci && npm run lint && npm test && npm run test:sql
+        env:
+          PGBIN: /usr/lib/postgresql/16/bin
       - name: Build main
         working-directory: site-main
         run: |
-          npm ci && npm run build && cp dist/index.html dist/404.html
+          npm run build && cp dist/index.html dist/404.html
           if [ -n "$CUSTOM_DOMAIN" ]; then echo "$CUSTOM_DOMAIN" > dist/CNAME; fi
         env:
           CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
@@ -47,9 +58,16 @@ jobs:
         continue-on-error: true
         working-directory: site-dev
         run: |
-          npm ci && npm run build
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::warning::Previzualizarea dev nu se publică: lipsesc variabilele DEV_SUPABASE_URL / DEV_SUPABASE_PUBLISHABLE_KEY (proiect Supabase separat de producție)."; exit 0
+          fi
+          npm ci && npm run lint && npm test && npm run test:sql && npm run build
           mkdir -p ../site-main/dist/dev && cp -r dist/. ../site-main/dist/dev/
         env:
+          VITE_SUPABASE_URL: ${{ vars.DEV_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.DEV_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_AUTH_STORAGE_KEY: bt-dev-auth
+          PGBIN: /usr/lib/postgresql/16/bin
           BASE_PATH: ${{ vars.CUSTOM_DOMAIN != '' && '/dev/' || format('/{0}/dev/', github.event.repository.name) }}
           VITE_SITE_URL: ${{ vars.CUSTOM_DOMAIN != '' && format('https://{0}/dev/', vars.CUSTOM_DOMAIN) || format('https://{0}.github.io/{1}/dev/', github.repository_owner, github.event.repository.name) }}
           VITE_RELEASE: dev-${{ github.sha }}

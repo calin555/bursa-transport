@@ -10,13 +10,16 @@ import { computeLaneInsights } from './market';
 import { estimateKm } from './geo';
 import { fetchFacebookFeed } from './feed';
 import { syncClock } from './clock';
+import { safeSourceUrl } from '../utils';
 
 import { captchaToken } from './captcha';
 const URL_ = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+// previzualizarea dev își ține sesiunea separat de site-ul principal (aceeași origine pe GitHub Pages)
+const AUTH_KEY = import.meta.env.VITE_AUTH_STORAGE_KEY || '';
 export const configured = !!(URL_ && KEY);
 export const sb = configured
-  ? createClient(URL_, KEY, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true, experimental: { passkey: true } } })
+  ? createClient(URL_, KEY, { auth: { ...(AUTH_KEY ? { storageKey: AUTH_KEY } : {}), flowType: 'pkce', detectSessionInUrl: true, persistSession: true, autoRefreshToken: true, experimental: { passkey: true } } })
   : null;
 export const SITE_URL = typeof location !== 'undefined' ? location.origin + import.meta.env.BASE_URL : '';
 
@@ -156,7 +159,7 @@ const rowToLoad = (r) => ({
   weight: r.weight_t ?? '', volume: r.volume_m3 ?? '', pallets: r.pallets ?? '', vehicleType: r.vehicle_type || '',
   distanceKm: r.distance_km, price: r.budget_eur, bidMode: r.bid_mode, bidDeadline: r.bid_deadline, bookNowPrice: r.book_now_eur,
   paymentTerms: r.payment_terms_days ?? '', notes: r.notes || '', status: r.status, finalPrice: r.final_price_eur,
-  source: r.source === 'facebook' ? 'facebook' : 'platforma', sourceUrl: r.source_url || '', sourceGroup: r.source_group || '',
+  source: r.source === 'facebook' ? 'facebook' : 'platforma', sourceUrl: safeSourceUrl(r.source_url), sourceGroup: r.source_group || '',
   sourceAuthor: r.source_author || '', sourceText: r.source_text || '', bidCount: r.bid_count || 0, bestBid: r.best_bid_eur,
   demo: r.is_demo, createdAt: Date.parse(r.created_at), contactName: '', phone: '', myBid: null,
   auctionVisibility: r.auction_visibility || 'public', autoAward: !!r.auto_award, minDecrement: Number(r.min_decrement_eur || 10),
@@ -166,7 +169,7 @@ const rowToTruck = (r) => ({
   id: r.id, kind: 'truck', carrierId: r.carrier_company_id, ownerId: r.created_by, locCity: r.loc_city || '', locCountry: r.loc_country || '',
   destCity: r.dest_city || '', destCountry: r.dest_country || '', availDate: r.avail_date || '', vehicleType: r.vehicle_type || '',
   capacity: r.capacity_t ?? '', pallets: r.pallets ?? '', volume: r.volume_m3 ?? '', notes: r.notes || '', contactName: r.contact_name || '',
-  phone: r.phone || '', source: r.source === 'facebook' ? 'facebook' : 'platforma', sourceUrl: r.source_url || '', sourceGroup: r.source_group || '',
+  phone: r.phone || '', source: r.source === 'facebook' ? 'facebook' : 'platforma', sourceUrl: safeSourceUrl(r.source_url), sourceGroup: r.source_group || '',
   sourceAuthor: r.source_author || '', sourceText: r.source_text || '', demo: r.is_demo, createdAt: Date.parse(r.created_at),
 });
 const rowToCompany = (r) => ({
@@ -205,7 +208,7 @@ function truckToRow(d) {
   };
 }
 const sourceCols = (d) => (d.source === 'facebook'
-  ? { source: 'facebook', source_url: nn(d.sourceUrl), source_group: nn(d.sourceGroup), source_author: nn(d.sourceAuthor), source_text: nn(d.sourceText) }
+  ? { source: 'facebook', source_url: nn(safeSourceUrl(d.sourceUrl)), source_group: nn(d.sourceGroup), source_author: nn(d.sourceAuthor), source_text: nn(d.sourceText) }
   : {});
 
 // ---------------- firme, rating ----------------

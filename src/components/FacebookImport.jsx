@@ -5,6 +5,7 @@ import { parseFacebookPost, splitPosts, REQUIRED_LABELS } from '../parser/facebo
 import { SAMPLE_FB_TEXTS } from '../parser/samples';
 import { isDuplicateSource } from '../data/api';
 import { validate, normalizeFields } from '../validation';
+import { safeSourceUrl, isValidSourceUrl } from '../utils';
 
 let seq = 0;
 const makeDraft = (text, opts, kind) => {
@@ -40,9 +41,10 @@ export default function FacebookImport({ items, onSaveMany, go }) {
     for (const d of drafts) {
       if (!d.include) { next.push(d); continue; }
       const errors = validate(d.kind, { ...d.values, bidMode: 'contact' });
+      if (!isValidSourceUrl(d.sourceUrl)) errors.sourceUrl = 'Linkul trebuie să fie o postare https://…facebook.com/';
       const dup = isDuplicateSource(d.sourceUrl, items);
       if (Object.keys(errors).length || dup) next.push({ ...d, errors, dupWarn: dup });
-      else ok.push({ kind: d.kind, ...normalizeFields(d.kind, { ...d.values, bidMode: 'contact' }), bidMode: 'contact', source: 'facebook', sourceUrl: d.sourceUrl.trim(), sourceAuthor: d.author.trim(), sourceGroup: d.group.trim(), sourceText: d.text });
+      else ok.push({ kind: d.kind, ...normalizeFields(d.kind, { ...d.values, bidMode: 'contact' }), bidMode: 'contact', source: 'facebook', sourceUrl: safeSourceUrl(d.sourceUrl), sourceAuthor: d.author.trim(), sourceGroup: d.group.trim(), sourceText: d.text });
     }
     if (ok.length) await onSaveMany(ok);
     setDrafts(next);
@@ -93,7 +95,7 @@ export default function FacebookImport({ items, onSaveMany, go }) {
             <>
               <ListingFields kind={d.kind} values={d.values} errors={d.errors} onChange={(values) => patch(d.key, { values })} />
               <div className="form-grid three">
-                <label className="field"><span className="field-label">Link postare originală</span><input type="url" value={d.sourceUrl} onChange={(e) => patch(d.key, { sourceUrl: e.target.value })} placeholder="https://…" /></label>
+                <label className={`field${d.errors?.sourceUrl ? ' has-error' : ''}`}><span className="field-label">Link postare originală</span><input type="url" value={d.sourceUrl} onChange={(e) => patch(d.key, { sourceUrl: e.target.value })} placeholder="https://www.facebook.com/…" aria-invalid={!!d.errors?.sourceUrl} />{d.errors?.sourceUrl && <span className="error">{d.errors.sourceUrl}</span>}</label>
                 <label className="field"><span className="field-label">Autor</span><input value={d.author} onChange={(e) => patch(d.key, { author: e.target.value })} /></label>
                 <label className="field"><span className="field-label">Grup</span><input value={d.group} onChange={(e) => patch(d.key, { group: e.target.value })} /></label>
               </div>

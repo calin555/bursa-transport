@@ -34,6 +34,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { parseFacebookPost } from '../src/parser/facebookParser.js';
 import { classifyPost } from '../src/parser/relevance.js';
+import { publicFeedEntry } from '../src/parser/privacy.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_RAW = process.env.BURSA_FB_RAW || '/workspace/bursa-transport-fb/raw';
@@ -203,7 +204,8 @@ export function runImport(argv = process.argv.slice(2)) {
     return true;
   });
 
-  const result = [...added, ...kept].sort((a, b) => {
+  // fără date personale (telefon, nume, autor) – fișierul e public; vezi src/parser/privacy.js
+  const result = [...added, ...kept].map(publicFeedEntry).sort((a, b) => {
     const da = Date.parse(a.postedAt) || 0;
     const db = Date.parse(b.postedAt) || 0;
     return db - da || String(a.id).localeCompare(String(b.id));

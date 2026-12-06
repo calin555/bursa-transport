@@ -31,6 +31,15 @@ export function waHref(p, text) {
   else if (n.startsWith('0')) n = '40' + n.slice(1);
   return `https://wa.me/${n}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 }
+// Linkuri spre postarea originală: DOAR https://…facebook.com/ (sau fb.com). Orice altceva (javascript:, data:, alte domenii) → ''.
+// Aceeași regulă e impusă în baza de date (constrângerea loads/trucks_source_url_fb).
+const FB_URL = /^https:\/\/([a-z0-9-]+\.)*(facebook\.com|fb\.com)(\/|$)/i;
+export const safeSourceUrl = (u) => {
+  const s = String(u || '').trim();
+  if (!FB_URL.test(s)) return '';
+  try { const x = new URL(s); return x.protocol === 'https:' && FB_URL.test(x.href) ? x.href : ''; } catch { return ''; }
+};
+export const isValidSourceUrl = (u) => !String(u || '').trim() || !!safeSourceUrl(u);
 export const isValidPhone = (p) => /^\+?[\d\s().-]{8,20}$/.test(String(p || '').trim()) && normalizePhone(p).replace('+', '').length >= 8;
 
 export const stripDiacritics = (s) =>

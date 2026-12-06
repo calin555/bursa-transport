@@ -82,7 +82,7 @@ function findPlaces(folded, original) {
       taken.push({ start, end });
       let country = c.country;
       // sufix de forma ", DE" / "(DE)" / "-DE" imediat după oraș
-      const suf = original.slice(end, end + 8).match(/^\s*[,(\[/\-]\s*([A-Z]{2})\b/);
+      const suf = original.slice(end, end + 8).match(/^\s*[,([/-]\s*([A-Z]{2})\b/);
       if (suf && COUNTRY_CODES.has(suf[1])) country = suf[1];
       found.push({ kind: 'city', start, end, city: c.display, country });
     }
@@ -157,7 +157,7 @@ function resolveRoute(places, folded, original, warnings) {
 // ---------- telefon ----------
 const PHONE_RES = [
   /(?:\+|00)\d{1,3}(?:[\s.\-()]*\d){8,12}/g,
-  /(?<![\d])0?7(?:[\s.\-]?\d){8}(?![\d])/g,
+  /(?<![\d])0?7(?:[\s.-]?\d){8}(?![\d])/g,
   /(?<![\d])0\d{9}(?![\d])/g,
 ];
 function extractPhones(text) {
@@ -310,7 +310,7 @@ function extractPrice(folded, warnings) {
   let m = cleaned.match(/(\d[\d.,]*)\s*(?:€|eur\b|euro\b|euros\b)/);
   if (!m) m = cleaned.match(/(?:€|eur\b|euro\b)\s*(\d[\d.,]*)/);
   if (!m) {
-    const k = cleaned.match(/(?:pret|tarif|plata|suma|buget)\w*\s*[:=\-]?\s*(\d[\d.,]*)\s*(ron|lei|eur|euro|€)?/);
+    const k = cleaned.match(/(?:pret|tarif|plata|suma|buget)\w*\s*[:=-]?\s*(\d[\d.,]*)\s*(ron|lei|eur|euro|€)?/);
     if (k) {
       if (k[2] === 'ron' || k[2] === 'lei') {
         warnings.push(`Preț în RON (${k[1]}) – câmpul de preț este în EUR; lasă gol sau convertește.`);
@@ -335,7 +335,7 @@ function extractWeight(folded) {
     const tons = /^(kg|kgs|kilograme|kilo)$/.test(unit) ? n / 1000 : n;
     if (tons > 0 && tons <= 100) return Math.round(tons * 100) / 100;
   }
-  const g = folded.match(/(?:greutate|tonaj|capacitate|masa)\w*\s*[:=\-]?\s*(\d{1,6}(?:[.,]\d{1,3})?)(?![\d])/);
+  const g = folded.match(/(?:greutate|tonaj|capacitate|masa)\w*\s*[:=-]?\s*(\d{1,6}(?:[.,]\d{1,3})?)(?![\d])/);
   if (g) {
     const n = parseNum(g[1]);
     if (n != null) return n <= 40 ? n : Math.round(n / 10) / 100;
@@ -344,7 +344,7 @@ function extractWeight(folded) {
 }
 function extractPallets(folded) {
   let m = folded.match(/(\d{1,3})\s*(?:x\s*)?(?:europalet\w*|palet\w*|pallet\w*|pal|plt|pls|euro\s+pal\w*)(?![a-z])/);
-  if (!m) m = folded.match(/(?:palet\w*|pallet\w*|europalet\w*)\s*[:=\-]?\s*(\d{1,3})(?![\d.,])/);
+  if (!m) m = folded.match(/(?:palet\w*|pallet\w*|europalet\w*)\s*[:=-]?\s*(\d{1,3})(?![\d.,])/);
   return m ? parseInt(m[1], 10) : null;
 }
 function extractVolume(folded) {

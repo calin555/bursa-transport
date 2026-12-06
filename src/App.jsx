@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { ClipboardList, Download, Gavel, HelpCircle, LayoutDashboard, Menu, MessagesSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck, Sun, Truck, UserCircle, X } from 'lucide-react';
 import * as api from './data/api';
 import { applyTheme, getSidebarCollapsed, getThemePref, resolveTheme, setSidebarCollapsed, setThemePref } from './data/prefs';
@@ -7,19 +7,21 @@ import ListingsPage from './components/ListingsPage';
 import ListingForm from './components/ListingForm';
 import MyListings from './components/MyListings';
 import DetailModal from './components/DetailModal';
-import FacebookImport from './components/FacebookImport';
 import LoadDetail from './components/LoadDetail';
 import CompanyProfile from './components/CompanyProfile';
 import AccountPage from './components/AccountPage';
-import AdminPage from './components/AdminPage';
-import MessagesPage from './components/MessagesPage';
-import HelpPage from './components/HelpPage';
-import ActivationPage from './components/ActivationPage';
-import LegalPage from './components/LegalPage';
 import ErrorBoundary from './components/ErrorBoundary';
 import { NotFound, StorageNotice } from './components/SitePages';
 import { EmptyState, Logo, Skeleton, ToastProvider, useToast } from './components/ui';
 import NotificationBell from './components/NotificationBell';
+
+// pagini folosite rar: încărcate la cerere (bundle inițial mai mic)
+const FacebookImport = lazy(() => import('./components/FacebookImport'));
+const AdminPage = lazy(() => import('./components/AdminPage'));
+const MessagesPage = lazy(() => import('./components/MessagesPage'));
+const HelpPage = lazy(() => import('./components/HelpPage'));
+const ActivationPage = lazy(() => import('./components/ActivationPage'));
+const LegalPage = lazy(() => import('./components/LegalPage'));
 
 const ROUTES = {
   dashboard: 'panou', loads: 'incarcaturi', trucks: 'camioane', mine: 'activitatea-mea',
@@ -119,7 +121,7 @@ function Shell() {
     const h = (e) => { say(e.detail || 'Activează contul comercial ca să continui.', 'info'); go('activation'); };
     window.addEventListener('bursa:activation-required', h);
     return () => window.removeEventListener('bursa:activation-required', h);
-  }); // eslint-disable-line react-hooks/exhaustive-deps
+  });
   useEffect(() => { document.title = `${TITLES[page] || 'Bursa Transport'} · Bursa Transport`; }, [page]);
 
   const go = (p, param) => {
@@ -254,6 +256,7 @@ function Shell() {
               : <><div className="kpis">{[0, 1, 2, 3].map((i) => <div key={i} className="sk sk-kpi" />)}</div><div className="card"><Skeleton rows={6} /></div></>
           ) : (
             <ErrorBoundary key={page + (route.param || '')}>
+              <Suspense fallback={<Skeleton />}>
               {page === 'notfound' && <NotFound go={go} />}
               {page === 'dashboard' && <Dashboard items={items} session={session} go={go} onOpen={openItem} companies={companies} />}
               {page === 'loads' && <ListingsPage kind="load" items={items.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
@@ -275,6 +278,7 @@ function Shell() {
               {page === 'messages' && <MessagesPage key={session.companyId || 'x'} items={items} session={session} companies={companies} go={go} param={route.param} dmTick={dmTick} onRead={refreshUnread} />}
               {page === 'help' && <HelpPage go={go} />}
               {page === 'admin' && (session.isAdmin ? <AdminPage go={go} say={say} companies={companies} onChanged={refresh} /> : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Pagină disponibilă doar administratorilor" /></div>)}
+              </Suspense>
             </ErrorBoundary>
           )}
         </main>

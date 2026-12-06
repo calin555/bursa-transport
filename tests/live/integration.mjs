@@ -189,7 +189,7 @@ r = await rpc('c2', 'place_bid', { p_load_id: L.id, p_price: 990 });
 {
   const v1 = await U.c1.sb.functions.invoke('verify-company', { body: { kind: 'cui_anaf' } });
   let j1 = v1.data; if (v1.error) { try { j1 = await v1.error.context.json(); } catch { j1 = { error: v1.error.message }; } }
-  check(!!j1?.verification ? j1.verification.status !== 'verified' : !!j1?.error, 'Edge Function: firmă fără CUI → NU e marcată verificată', j1?.verification?.status || j1?.error);
+  check(j1?.verification ? j1.verification.status !== 'verified' : !!j1?.error, 'Edge Function: firmă fără CUI → NU e marcată verificată', j1?.verification?.status || j1?.error);
   const v0 = await anon.functions.invoke('verify-company', { body: { kind: 'cui_anaf' } });
   check(!!v0.error, 'Edge Function: apel anonim refuzat (401)');
   // CUI real (ANAF), denumire declarată diferită → manual_review, nu „verified”
