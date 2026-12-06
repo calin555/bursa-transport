@@ -110,6 +110,10 @@ select t_ok((select not bool_or(cui_verified or license_verified) from companies
 select as_user('a0000000-0000-0000-0000-000000000002');
 select (request_verification('arr_license', '{"number":"RO-123","valid_until":"2030-01-01"}')).status = 'manual_review' as ok \gset
 select t_ok(:'ok'::boolean, 'cererea de licență intră în coada de revizuire');
+do $$ begin perform request_verification('representative_id', jsonb_build_object('full_name','Test Test','document_type','Carte de identitate','valid_until', (current_date - 1)::text)); raise exception 'SHOULD FAIL';
+  exception when raise_exception then if sqlerrm like 'SHOULD%' then raise; end if; if sqlerrm not like 'Actul a expirat la %' then raise; end if; raise notice 'ok act de identitate expirat refuzat pe server'; end $$;
+select (request_verification('representative_id', jsonb_build_object('full_name','Test Test','document_type','Carte de identitate','valid_until', (current_date + 400)::text))).status = 'manual_review' as ok2 \gset
+select t_ok(:'ok2'::boolean, 'act de identitate valabil intră în coada de revizuire');
 do $$ begin perform request_verification('cui_anaf', '{}'); raise exception 'SHOULD FAIL'; exception when raise_exception then if sqlerrm like 'SHOULD%' then raise; end if; raise notice 'ok CUI nu poate fi „declarat” manual'; end $$;
 do $$ begin insert into company_verifications(company_id, kind, status, method, source) values (private.my_company_id(), 'cui_anaf', 'verified', 'automatic', 'fals'); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok utilizatorul nu poate scrie verificări'; end $$;
 do $$ begin perform admin_review_verification((select id from company_verifications limit 1), true, 'x'); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok doar adminul aprobă'; end $$;

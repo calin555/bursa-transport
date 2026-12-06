@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Camera, CheckCircle2, Clock, FileUp, Landmark, Lock, Mail, RefreshCw, ScanText, ShieldAlert, Smartphone, Wand2 } from 'lucide-react';
 import * as api from '../data/api';
 import { ocrImage, extractFields } from '../data/ocr';
+import { isExpired, expiredMessage } from '../data/mrz';
 import { EmptyState, fmtDateTime } from './ui';
 
 // Etapa 2 (activare comercială) + Etapa 3 (activare financiară). Starea fiecărui pas vine de pe server (my_onboarding);
@@ -157,23 +158,29 @@ function DocStep({ step, ob, say, onDone }) {
     t.current = setTimeout(() => { api.saveDraft(step, f).then((at) => setSaved(at)).catch(() => {}); }, 800);
     return () => clearTimeout(t.current);
   }, [f, step]);
+  const run = useRef(0);
   const pick = async (fl) => {
+    const my = ++run.current;
     setFile(fl); setOcr('');
     if (!fl || !/^image\//.test(fl.type)) return;
     setOcr('Citesc documentul…');
     try {
-      const text = await ocrImage(fl);
+      const text = await ocrImage(fl, (m) => { if (run.current === my) setOcr(m); });
+      if (run.current !== my) return;
       const ex = extractFields(step, text);
       const keys = Object.keys(ex).filter((k) => cfg.fields.some(([fk]) => fk === k) || k === 'document_series');
       if (!keys.length) { setOcr('Nu am putut extrage date clare. Completează manual.'); return; }
       setF((x) => ({ ...x, ...Object.fromEntries(keys.map((k) => [k, ex[k]])) }));
       setAuto(Object.fromEntries(keys.map((k) => [k, true])));
-      setOcr(`Am extras automat ${keys.length} câmp(uri). Verifică-le înainte de trimitere.`);
-    } catch (e) { setOcr(e.message || 'Citirea automată nu a funcționat. Completează manual.'); }
+      setOcr(`${ex.mrz === 'ok' ? 'Am citit codul din act (cifrele de control se potrivesc). ' : ''}Am extras automat ${keys.length} câmp(uri). Verifică-le înainte de trimitere.`);
+    } catch (e) { if (run.current === my) setOcr(e.message || 'Citirea automată nu a funcționat. Completează manual.'); }
   };
+  // act de identitate expirat: avertisment clar + trimiterea e blocată (serverul verifică și el)
+  const expired = step === 'representative' && isExpired(f.valid_until);
   const submit = async (e) => {
     e.preventDefault();
     if (!file) { say('Atașează o fotografie sau un PDF al documentului.', 'err'); return; }
+    if (expired) { say(expiredMessage(f.valid_until), 'err'); return; }
     setBusy(true);
     try {
       const fields = { ...f, ocr_prefilled: Object.keys(auto).filter((k) => auto[k]).join(',') || 'nu' };
@@ -192,6 +199,7 @@ function DocStep({ step, ob, say, onDone }) {
         <input type="file" accept="image/*,application/pdf" capture="environment" onChange={(e) => pick(e.target.files?.[0] || null)} data-testid={`doc-file-${step}`} />
       </label>
       {ocr && <div className="small ocr-note" data-testid="ocr-note"><ScanText className="ico-sm" aria-hidden /> {ocr}</div>}
+      {expired && <div className="expired-warn" role="alert" data-testid="expired-warn"><ShieldAlert className="ico-sm" aria-hidden /> {expiredMessage(f.valid_until)}</div>}
       {cfg.fields.map(([k, label, kind]) => (
         <label key={k} className="su-field">
           <span>{label}{auto[k] && <em className="auto-tag" data-testid={`auto-${k}`}><Wand2 className="ico-sm" aria-hidden /> extras automat – verifică</em>}</span>
@@ -201,7 +209,7 @@ function DocStep({ step, ob, say, onDone }) {
         </label>
       ))}
       <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-        <button className="btn primary" disabled={busy}>{busy ? 'Se trimite…' : 'Confirm datele și trimit'}</button>
+        <button className="btn primary" disabled={busy || expired} data-testid="doc-submit">{busy ? 'Se trimite…' : 'Confirm datele și trimit'}</button>
         <button type="button" className="btn ghost" onClick={onDone}>Mai târziu</button>
         {saved && <span className="tiny muted">Salvat automat</span>}
       </div>
