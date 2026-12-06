@@ -33,7 +33,7 @@ Actualizat: 6 decembrie 2026. Marcaje:
   - **Secure password change** = ON (gratuit);
   - lungime minimă a parolei 10 (gratuit; interfața cere deja 10).
 - [PANOU] Authentication → Rate Limits: verifică „Sign-ups and sign-ins per 5 min per IP” (implicit 30) și „Token verifications”. Valorile implicite sunt rezonabile pentru lansare.
-- [CALIN] Parola contului tău de admin (`12345678`) e slabă. Schimb-o din Cont → Parolă și securitate înainte de lansare (minimum 12 caractere).
+- [CALIN] **URGENT:** parola contului de admin a fost scrisă în acest fișier (repo public, rămâne în istoricul git). Schimb-o imediat din Cont → Parolă și securitate (minimum 12 caractere, unică) și activează passkey. Nu scrie parole în repo.
 
 ## 2. Juridic și GDPR
 - [GATA] Consimțămintele (termeni + confidențialitate, cu versiune, dată și browser) se salvează la înregistrare și nu pot fi modificate.
@@ -49,7 +49,7 @@ Actualizat: 6 decembrie 2026. Marcaje:
   - Trimite-mi textele finale și le public cu o versiune nouă; utilizatorilor li se va cere acordul din nou.
 - [CALIN] Adresă de email pentru GDPR și suport (de exemplu `contact@<domeniu>`). Se poate face după ce ai domeniul.
 - [CALIN] Înregistrarea ANSPDCP nu mai e obligatorie, dar e nevoie de un registru al prelucrărilor (art. 30). Îl poate face avocatul.
-- [LIMITARE] Anunțurile din grupurile de Facebook (`public/data/facebook-posts.json`) sunt publice, cu numele și telefonul autorului din postarea publică. În interfață telefonul e ascuns pentru conturile neactivate, dar fișierul e public. Trebuie decis împreună cu avocatul dacă se păstrează.
+- [GATA ACUM] Feed-ul din grupurile de Facebook (`public/data/facebook-posts.json`) nu mai conține nume, telefoane sau autori; textele trec prin aceeași mascare „[contact ascuns]” (import și afișare). Contactul se face prin postarea originală. [CALIN] Versiunile vechi ale fișierului, cu telefoane, rămân în istoricul git: ștergerea lor cere rescrierea istoricului (`git filter-repo`) și un push forțat pe `main` – decizia ta, de discutat cu avocatul.
 
 ## 3. Autentificare și email
 - [GATA] Cont fără parolă (link pe email), confirmare email prin link, reautentificare (step-up) pentru IBAN și telefon.
@@ -135,7 +135,7 @@ Actualizat: 6 decembrie 2026. Marcaje:
 
 ## 9. Separarea dezvoltare / producție
 - **Acum:** `/dev/` folosește aceeași bază ca producția. Conturile de test (`bt-smoke-*@example.com`) se șterg după fiecare rulare.
-- **Planul Free** permite maximum **2 proiecte active** în organizație. Ai deja 2 active: `bursa-transport` și „calin.achim@gmail.com's Project” (`dynnchhopbrpafhjsxhn`); „Site Case Smart” e pe pauză. Un proiect de dezvoltare gratuit e posibil doar dacă pui pe pauză `dynnchhopbrpafhjsxhn` (decizia ta, nu l-am atins).
+- **Planul Free** permite maximum **2 proiecte active** în organizație. Ai deja 2 active: `bursa-transport` și un alt proiect (`dynnchhopbrpafhjsxhn`); „Site Case Smart” e pe pauză. Un proiect de dezvoltare gratuit e posibil doar dacă pui pe pauză `dynnchhopbrpafhjsxhn` (decizia ta, nu l-am atins).
 - **Recomandare:** la lansare treci pe Pro și creezi proiectul de dezvoltare (+10 $/lună) sau folosești Branching. Apoi construcția `/dev/` primește URL-ul și cheia publică ale proiectului de dezvoltare, prin variabilele `DEV_SUPABASE_URL` și `DEV_SUPABASE_PUBLISHABLE_KEY` (le leg eu). Migrațiile se aplică întâi pe dezvoltare, apoi pe producție.
 
 ## 10. Operare admin (zilnic)
@@ -154,3 +154,12 @@ Actualizat: 6 decembrie 2026. Marcaje:
   - decide pentru „CORRETTO MED S.R.L.” (utilizator real, risc 70 din cauza unui telefon duplicat): verifică documentele, apoi aprobă sau respinge.
 - [CALIN] Plăți cu comision 1% (Stripe Connect sau Mangopay): necesită cont de firmă la furnizor, KYC și o decizie juridică (fără custodie directă a banilor). Plățile către IBAN neverificat rămân blocate.
 - [CALIN] Verificarea titularului IBAN (SurePay sau Verification of Payee prin bancă/PSP): contract plus chei API. Până atunci titularul apare „neverificat”.
+
+## Remedieri după auditul din 6 decembrie 2026 (`docs/AUDIT-2026-12-06.md`)
+În cod sunt gata. Pe proiectul live mai trebuie aplicate:
+- [CALIN] Migrația `supabase/migrations/20261206130000_audit_fixes.sql` (SQL Editor sau `supabase db push`). Linkurile `source_url` care nu sunt `https://…facebook.com/` devin goale.
+- [CALIN] Redeploy pentru Edge Functions `company-lookup` și `verify-company` (folosesc `supabase/functions/_shared/http.ts`): `supabase functions deploy company-lookup verify-company`.
+- [CALIN] Secretul `ALLOWED_ORIGINS` pentru Edge Functions: `supabase secrets set ALLOWED_ORIGINS="https://calin555.github.io"` (adaugă domeniul propriu când îl ai, separat prin virgulă). Fără el se acceptă doar GitHub Pages și localhost.
+- [CALIN] Previzualizarea `dev` nu se mai publică pe baza de producție. Pentru a o reporni: proiect Supabase separat, apoi variabilele de repo `DEV_SUPABASE_URL` și `DEV_SUPABASE_PUBLISHABLE_KEY`. Recomandat și o origine separată (alt repo sau subdomeniu), pentru că pe aceeași origine codul din dev poate citi stocarea site-ului principal.
+- [CALIN] Activează CAPTCHA (Turnstile, secțiunea 1). Limita de 5 firme noi / IP / oră e activă, dar CAPTCHA oprește roboții înainte de ea.
+- [GATA ACUM] Testele (lint, unitare, SQL) rulează în GitHub Actions înainte de fiecare publicare; dacă pică pe `main`, site-ul rămâne la versiunea anterioară.

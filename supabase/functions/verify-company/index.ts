@@ -4,13 +4,8 @@
 // Rezultatul (inclusiv răspunsul brut, sursa și ora) se scrie în company_verifications cu cheia service role;
 // insigna „verificat” apare DOAR dacă sursa oficială a confirmat. Erorile de rețea → „unavailable”, niciodată „verified”.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import { corsHeaders, jsonResponse, clientIp } from '../_shared/http.ts';
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
 const norm = (s: string) => String(s || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/\b(S\.?R\.?L\.?|S\.?A\.?|SRL|SA|PFA|II|IF|SNC|SCS|GMBH|SP\. Z O\.O\.|KFT|LTD)\b/g, '').replace(/[^A-Z0-9]/g, '');
@@ -72,7 +67,8 @@ async function checkVies(country: string, cuiRaw: string, declaredName: string) 
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const json = (body: unknown, status = 200) => jsonResponse(req, body, status);
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders(req) });
   if (req.method !== 'POST') return json({ error: 'Metodă nepermisă' }, 405);
   const url = Deno.env.get('SUPABASE_URL')!;
   const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;

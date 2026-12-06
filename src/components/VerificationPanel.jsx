@@ -16,7 +16,7 @@ export default function VerificationPanel({ company, say, onChanged }) {
   const [busy, setBusy] = useState('');
   const [form, setForm] = useState(null);
   const reload = () => api.listVerifications(company.id).then(setList).catch(() => {});
-  useEffect(() => { reload(); }, [company.id]);
+  useEffect(() => { reload(); }, [company.id]); // eslint-disable-line react-hooks/exhaustive-deps -- reîncărcare doar la schimbarea firmei
 
   const auto = async (kind) => {
     setBusy(kind);

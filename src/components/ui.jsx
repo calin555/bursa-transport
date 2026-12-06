@@ -63,7 +63,7 @@ export function VerifyBadges({ c, full }) {
   if (!c) return null;
   const items = [];
   if (c.blocked) items.push([false, 'Firmă blocată', 'Firmă blocată temporar de administrator', 'blocked']);
-  items.push([c.cuiVerified, 'CUI verificat ANAF', c.cuiVerified ? `CUI ${c.cui} – activ la ANAF${c.officialName ? ` (${c.officialName})` : ''}` : c.cui ? `CUI ${c.cui} – declarat, neverificat` : 'CUI nedeclarat']);
+  items.push([c.cuiVerified, 'CUI verificat ANAF', c.cuiVerified ? `CUI ${c.cui} – activ la ANAF${c.officialName ? ` (${c.officialName})` : ''}. Confirmă că firma există, nu identitatea persoanei din cont (vezi „Reprezentant verificat”).` : c.cui ? `CUI ${c.cui} – declarat, neverificat` : 'CUI nedeclarat']);
   if (c.viesVerified || full) items.push([c.viesVerified, 'TVA UE (VIES)', c.viesVerified ? 'Cod TVA valid în VIES' : 'Cod TVA intracomunitar neverificat în VIES']);
   if (c.type !== 'shipper') {
     items.push([c.licenseVerified, 'Licență verificată', c.licenseVerified ? `Licență transport ${c.license || ''} – document verificat` : c.license ? `${/^licen/i.test(c.license) ? '' : 'Licență '}${c.license} – declarată, neverificată` : 'Licență transport nedeclarată']);

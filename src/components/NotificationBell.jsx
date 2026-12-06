@@ -33,7 +33,7 @@ export default function NotificationBell({ session, go }) {
     const onVis = () => { if (document.visibilityState === 'visible') load(); };
     document.addEventListener('visibilitychange', onVis);
     return () => { unsub && unsub(); document.removeEventListener('visibilitychange', onVis); };
-  }, [session?.loggedIn, session?.uid]);
+  }, [session?.loggedIn, session?.uid]); // eslint-disable-line react-hooks/exhaustive-deps -- load() citește starea curentă; reabonare doar la schimbarea contului
 
   useEffect(() => {
     if (!open) return undefined;

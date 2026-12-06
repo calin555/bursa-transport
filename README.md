@@ -15,7 +15,11 @@ Bursă de transport (încărcături + camioane libere), interfață în română
 npm install
 npm run dev        # dezvoltare
 npm run build      # build static (BASE_PATH=/bursa-transport/ pentru GitHub Pages)
+npm run lint       # ESLint
+npm test           # teste unitare (vitest)
+npm run test:sql   # migrații + teste SQL/RLS pe un PostgreSQL 16+ local cu pg_cron (PGBIN=/usr/lib/postgresql/16/bin dacă e nevoie)
 ```
+Testele (lint, unitare, SQL) rulează automat în GitHub Actions înainte de publicare.
 
 ## Structură
 - `src/data/api.js` – **singurul** modul care accesează datele (localStorage + feed Facebook). Funcțiile sunt async și se pot înlocui cu Supabase (vezi comentariul din fișier).
@@ -28,7 +32,7 @@ npm run build      # build static (BASE_PATH=/bursa-transport/ pentru GitHub Pag
 - `src/components/FacebookImport.jsx` – import manual (lipești una sau mai multe postări, verifici, salvezi).
 
 ## Feed Facebook (colector automat)
-Aplicația citește la încărcare `public/data/facebook-posts.json` (array) și îl unește, read-only, cu anunțurile din localStorage (deduplicare după `id`/`postUrl`). Anunțurile apar cu „Preluat din Facebook” și „Vezi postarea originală”. Câmpurile pe care parserul nu le-a găsit se afișează „nespecificat” (nu sunt completate cu valori inventate). Dacă lipsește telefonul, butonul devine „Contact prin Facebook” (link către postare).
+Aplicația citește la încărcare `public/data/facebook-posts.json` (array) și îl unește, read-only, cu anunțurile din localStorage (deduplicare după `id`/`postUrl`). Anunțurile apar cu „Preluat din Facebook” și „Vezi postarea originală”. Câmpurile pe care parserul nu le-a găsit se afișează „nespecificat” (nu sunt completate cu valori inventate). Telefonul nu se publică; butonul este „Contact prin Facebook” (link către postare, acceptat doar `https://…facebook.com/`).
 
 Parserul (`src/parser/facebookParser.js`) înțelege texte în română și, rezonabil, texte traduse automat de Facebook în engleză. Clasificatorul (`src/parser/relevance.js`) păstrează doar anunțurile de marfă (încărcare) și de camion/platformă liberă; elimină transportul de persoane, vânzările/cumpărările auto, anunțurile Marketplace, joburile și reclamele generice.
 
@@ -54,7 +58,7 @@ Formatul brut:
 
 (`postedAt` poate fi și în formatul colectorului, ex. `Sat Dec 5 2026 5:17 PM`, interpretat în Europe/Bucharest.)
 
-> Atenție: postările conțin date personale (nume, telefon). Colectarea automată din Facebook poate încălca termenii Facebook și necesită temei GDPR; publicarea în repo public face datele vizibile oricui.
+> Date personale: fișierul publicat NU conține nume, telefoane sau autori (`src/parser/privacy.js`): importul le elimină, iar textele trec prin mascarea „[contact ascuns]”. Contactul se face prin postarea originală. Colectarea automată din Facebook poate încălca totuși termenii Facebook și necesită temei GDPR.
 
 ## Backend (Supabase)
 Vezi [`docs/BACKEND.md`](docs/BACKEND.md): ce trebuie creat, ce chei sunt necesare și cum se mapează funcțiile din `api.js` pe Supabase.
