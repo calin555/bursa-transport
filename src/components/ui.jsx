@@ -77,6 +77,7 @@ export function VerifyBadges({ c, full }) {
   const Ico = (ok, cls) => (ok ? CircleCheck : cls ? Ban : Circle);
   return (
     <span className="vbadges">
+      {c.isTest && <span className="vbadge test" title="Cont de test – nu este o firmă reală verificată">Cont de test</span>}
       {items.map(([ok, label, title, cls]) => {
         if (!(full || ok || cls)) return null;
         const I = Ico(ok, cls);
@@ -128,6 +129,10 @@ export function RouteText({ from, fromC, to, toC }) {
 
 export function DemoBadge({ title = 'Date demonstrative – nu sunt tranzacții reale' }) {
   return <span className="badge demo" title={title}>Date demonstrative</span>;
+}
+
+export function TestBadge({ title = 'Cont de test – nu este o firmă reală verificată' }) {
+  return <span className="badge test" title={title}>Cont de test</span>;
 }
 
 export function EmptyState({ icon: I = Info, title, children, action }) {
