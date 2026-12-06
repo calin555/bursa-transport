@@ -293,7 +293,12 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
           </div>
         )}
 
-        {loading ? <div style={{ padding: 12 }}><Skeleton rows={8} /></div> : filtered.length === 0 ? (
+        {loading ? <div style={{ padding: 12 }}><Skeleton rows={8} /></div> : !items.some((l) => l.kind === kind) ? (
+          <EmptyState icon={isLoad ? Gavel : Truck} title={isLoad ? 'Încă nu există încărcături publicate' : 'Încă nu există camioane libere publicate'}
+            action={<button className="btn small primary" onClick={onAdd}><Plus className="ico-sm" aria-hidden /> {isLoad ? 'Publică prima încărcare' : 'Publică primul camion'}</button>}>
+            {isLoad ? 'Încărcăturile noi apar aici în timp real.' : 'Camioanele libere noi apar aici în timp real.'}
+          </EmptyState>
+        ) : filtered.length === 0 ? (
           <EmptyState icon={Search} title="Niciun anunț nu corespunde filtrelor" action={<button className="btn small" onClick={() => setF(emptyFilters)}>Resetează filtrele</button>}>
             {f.favOnly ? 'Nu ai favorite care să corespundă. Marchează anunțuri cu steaua din listă.' : 'Încearcă alte criterii sau elimină filtrele.'}
           </EmptyState>
