@@ -13,6 +13,23 @@
     <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png" />
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
     <title>Bursa Transport – licitații de transport, încărcături și camioane libere</title>
+    <meta name="robots" content="index,follow" />
+    <link rel="canonical" href="%VITE_SITE_URL%" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bursa Transport" />
+    <meta property="og:locale" content="ro_RO" />
+    <meta property="og:title" content="Bursa Transport – licitații de transport marfă în România și Europa" />
+    <meta property="og:description" content="Publică încărcături, găsește camioane libere și primește oferte în timp real prin licitație inversă. Cont gratuit în 60 de secunde." />
+    <meta property="og:url" content="%VITE_SITE_URL%" />
+    <meta property="og:image" content="%VITE_SITE_URL%og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Bursa Transport – bursă de transport cu licitație inversă" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Bursa Transport – licitații de transport marfă" />
+    <meta name="twitter:description" content="Încărcături, camioane libere și licitații în timp real, în România și Europa." />
+    <meta name="twitter:image" content="%VITE_SITE_URL%og-image.png" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Bursa Transport","url":"%VITE_SITE_URL%","inLanguage":"ro","description":"Bursă de transport marfă cu licitație inversă: încărcături, camioane libere și licitații în timp real."}</script>
     <script>
       // tema înainte de randare (fără flash): preferința salvată sau prefers-color-scheme
       (function () { try { var p = JSON.parse(localStorage.getItem('bt:theme') || '"system"'); var d = p === 'dark' || (p !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = d ? 'dark' : 'light'; } catch (e) {} })();
@@ -20,6 +37,10 @@
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>Bursa Transport</h1>
+      <p>Bursă de transport marfă cu licitație inversă: expeditorii publică încărcături, transportatorii licitează în timp real. Pentru a folosi platforma, activează JavaScript în browser.</p>
+    </noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

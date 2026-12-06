@@ -20,6 +20,7 @@ const browser = await chromium.launch({ executablePath: process.env.CHROME || '/
 const errors = [];
 async function newPage(opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light', ...opts });
+  await ctx.addInitScript(() => { try { localStorage.setItem('bt:storage-notice', '1'); } catch { /* */ } });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(e.message));
   return p;

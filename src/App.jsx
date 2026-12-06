@@ -16,6 +16,8 @@ import MessagesPage from './components/MessagesPage';
 import HelpPage from './components/HelpPage';
 import ActivationPage from './components/ActivationPage';
 import LegalPage from './components/LegalPage';
+import ErrorBoundary from './components/ErrorBoundary';
+import { NotFound, StorageNotice } from './components/SitePages';
 import { EmptyState, Logo, Skeleton, ToastProvider, useToast } from './components/ui';
 
 const ROUTES = {
@@ -26,11 +28,21 @@ const ROUTES = {
 };
 const BY_HASH = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
 BY_HASH['anunturile-mele'] = 'mine';
-function parseHash() {
-  const [seg, param] = location.hash.replace(/^#\/?/, '').split('/');
-  return { page: BY_HASH[seg] || 'dashboard', param: param ? decodeURIComponent(param) : null };
+// cale necunoscută pe server (GitHub Pages servește 404.html = aplicația) sau rută # necunoscută → pagina 404
+const BASE = import.meta.env.BASE_URL;
+function badPath() {
+  const p = location.pathname;
+  return !(p === BASE || p === BASE + 'index.html' || p + '/' === BASE);
 }
-const TITLES = { dashboard: 'Panou', loads: 'Licitații', trucks: 'Camioane libere', mine: 'Cursele mele', 'add-load': 'Încărcare nouă', 'add-truck': 'Camion liber nou', import: 'Import Facebook', load: 'Licitație', company: 'Profil firmă', account: 'Cont', admin: 'Administrare', messages: 'Mesaje', help: 'Ajutor', activation: 'Activare cont', signup: 'Cont nou', terms: 'Termeni și condiții', privacy: 'Confidențialitate' };
+function parseHash() {
+  if (badPath()) return { page: 'notfound', param: null };
+  const [seg, param] = location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
+  if (seg && !BY_HASH[seg]) return { page: 'notfound', param: null };
+  let p = null;
+  try { p = param ? decodeURIComponent(param) : null; } catch { return { page: 'notfound', param: null }; }
+  return { page: BY_HASH[seg] || 'dashboard', param: p };
+}
+const TITLES = { dashboard: 'Panou', loads: 'Licitații', trucks: 'Camioane libere', mine: 'Cursele mele', 'add-load': 'Încărcare nouă', 'add-truck': 'Camion liber nou', import: 'Import Facebook', load: 'Licitație', company: 'Profil firmă', account: 'Cont', admin: 'Administrare', messages: 'Mesaje', help: 'Ajutor', activation: 'Activare cont', signup: 'Cont nou', terms: 'Termeni și condiții', privacy: 'Confidențialitate', notfound: 'Pagină inexistentă' };
 
 export default function App() {
   return <ToastProvider><Shell /></ToastProvider>;
@@ -181,7 +193,7 @@ function Shell() {
   const sidebar = (
     <aside className="sidebar" aria-label="Navigare principală" style={drawer ? { display: 'flex', position: 'fixed', left: 0, top: 0, width: 260, boxShadow: 'var(--shadow-pop)' } : undefined}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <button className="brand" onClick={() => go('dashboard')} aria-label="Bursa Transport – Panou"><Logo /><span className="brand-name">Bursa Transport<small>Freight exchange</small></span></button>
+        <button className="brand" onClick={() => go('dashboard')} title="Panou"><Logo /><span className="brand-name">Bursa Transport<small>Freight exchange</small></span></button>
         {drawer && <button className="icon-btn" style={{ background: 'transparent', color: '#fff', borderColor: 'transparent' }} onClick={() => setDrawer(false)} aria-label="Închide meniul"><X className="ico" /></button>}
       </div>
       <nav>
@@ -239,7 +251,8 @@ function Shell() {
             page === 'loads' || page === 'trucks' ? <div className="card"><Skeleton rows={8} /></div>
               : <><div className="kpis">{[0, 1, 2, 3].map((i) => <div key={i} className="sk sk-kpi" />)}</div><div className="card"><Skeleton rows={6} /></div></>
           ) : (
-            <>
+            <ErrorBoundary key={page + (route.param || '')}>
+              {page === 'notfound' && <NotFound go={go} />}
               {page === 'dashboard' && <Dashboard items={items} session={session} go={go} onOpen={openItem} companies={companies} />}
               {page === 'loads' && <ListingsPage kind="load" items={items.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
               {page === 'trucks' && <ListingsPage kind="truck" items={items.filter((l) => l.kind === 'truck')} onOpen={openItem} onAdd={() => go('add-truck')} companies={companies} session={session} go={go} onChanged={refresh} />}
@@ -260,7 +273,7 @@ function Shell() {
               {page === 'messages' && <MessagesPage key={session.companyId || 'x'} items={items} session={session} companies={companies} go={go} param={route.param} dmTick={dmTick} onRead={refreshUnread} />}
               {page === 'help' && <HelpPage go={go} />}
               {page === 'admin' && (session.isAdmin ? <AdminPage go={go} say={say} companies={companies} onChanged={refresh} /> : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Pagină disponibilă doar administratorilor" /></div>)}
-            </>
+            </ErrorBoundary>
           )}
         </main>
 
@@ -276,6 +289,7 @@ function Shell() {
         ))}
       </nav>
 
+      <StorageNotice go={go} />
       {open && <DetailModal l={open} onClose={() => setOpen(null)} company={companies[open.carrierId]} onCompany={(id) => go('company', id)} />}
     </div>
   );

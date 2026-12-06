@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Bookmark, BookmarkPlus, Filter, Gavel, Map as MapIcon, Plus, Search, Star, Trash2, Truck, Weight, CalendarDays, Route as RouteIcon, X, Zap, Lock } from 'lucide-react';
 import * as api from '../data/api';
 import { COUNTRIES, VEHICLE_TYPES, countryName, vehicleLabel } from '../data/constants';
-import { deleteSearch, getFavs, getSaved, saveSearch, toggleFav } from '../data/prefs';
+import { deleteSearch, getFavs, getSaved, saveSearch, setFavsLocal, toggleFav } from '../data/prefs';
 import { fmtDate, fmtShort, norm } from '../utils';
 import { isExpired } from '../validation';
 import { Badges } from './ListingCard';
@@ -95,6 +95,18 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
   const [favs, setFavs] = useState(() => getFavs(uid));
   const [saved, setSaved] = useState(() => getSaved(uid));
   useEffect(() => { setFavs(getFavs(uid)); setSaved(getSaved(uid)); }, [uid]);
+  // favorite pe server: la autentificare unim lista locală cu cea de pe server (urcăm ce lipsește)
+  useEffect(() => {
+    if (!uid || !session.loggedIn) return undefined;
+    let alive = true;
+    api.listFavorites().then((remote) => {
+      if (!alive || !remote) return;
+      const local = getFavs(uid);
+      [...local].filter((id) => !remote.includes(id)).forEach((id) => api.setFavorite(id, true).catch(() => {}));
+      setFavs(setFavsLocal(uid, new Set([...remote, ...local])));
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [uid, session.loggedIn]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
 
   // evidențiere scurtă a rândurilor schimbate în timp real (preț / nr. oferte)
@@ -160,7 +172,11 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
   }, [items, f, sort, isLoad, favs]);
 
   const activeCount = Object.entries(f).filter(([k, v]) => v !== '' && v !== false && !(k === 'hideExpired' && v === true) && k !== 'q').length;
-  const fav = (id) => setFavs(new Set(toggleFav(uid, id)));
+  const fav = (id) => {
+    const next = new Set(toggleFav(uid, id));
+    setFavs(next);
+    if (uid && session.loggedIn) api.setFavorite(id, next.has(id)).catch(() => {});
+  };
   const doSave = () => {
     const name = window.prompt('Nume pentru căutarea salvată:', [f.fromC || f.from, f.toC || f.to, f.vehicle && vehicleLabel(f.vehicle)].filter(Boolean).join(' – ') || 'Căutarea mea');
     if (!name) return;

@@ -19,6 +19,8 @@ await admin.query(`with c as (insert into companies(name, type, city, phone)
                      from generate_series(0, $1) g returning id, name)
                    update profiles p set company_id = c.id from c
                     where p.id = ('b' || lpad(substr(c.name, 9), 7, '0') || '-0000-4000-8000-000000000000')::uuid`, [N]);
+// firmele de test sunt activate comercial (altfel serverul refuză publicarea și licitarea – P0403)
+await admin.query(`update companies set commercial_status = 'approved' where name like 'Load Co %'`);
 
 async function as(i, sql, params) {
   const cl = await pool.connect();
