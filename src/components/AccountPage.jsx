@@ -30,7 +30,7 @@ export default function AccountPage({ session, go, say, onTheme, initialTab }) {
   if (!session.loggedIn) {
     return (
       <section className="card narrow account">
-        <div className="row" style={{ marginBottom: 8 }}><Logo size={32} /><h1 style={{ margin: 0 }}>Intră în cont</h1></div>
+        <Logo variant="wordmark" height={52} className="auth-logo" /><h1 style={{ margin: '0 0 8px' }}>Intră în cont</h1>
         <p className="muted">Contul e gratuit. Expeditorii publică încărcături, transportatorii licitează.</p>
         {tab === 'forgot' && <p className="small" style={{ margin: '0 0 8px' }}><b>Resetare parolă.</b> Introdu emailul contului; primești un link cu care îți alegi o parolă nouă.</p>}
         <div className="tabs" role="tablist">
