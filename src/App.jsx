@@ -19,6 +19,7 @@ import LegalPage from './components/LegalPage';
 import ErrorBoundary from './components/ErrorBoundary';
 import { NotFound, StorageNotice } from './components/SitePages';
 import { EmptyState, Logo, Skeleton, ToastProvider, useToast } from './components/ui';
+import NotificationBell from './components/NotificationBell';
 
 const ROUTES = {
   dashboard: 'panou', loads: 'incarcaturi', trucks: 'camioane', mine: 'activitatea-mea',
@@ -239,6 +240,7 @@ function Shell() {
                 : <><button className="btn small login-btn" onClick={() => go('account')}>Intră în cont</button><button className="btn small primary login-btn" onClick={() => go('signup')}>Cont gratuit</button></>
             )}
             {needsActivation && <button className="btn small activate-btn" onClick={() => go('activation')} data-testid="activate-chip">{session.commercial === 'pending' ? 'În verificare' : <>Activează<span className="hide-xs"> contul</span></>}</button>}
+            {session.loggedIn && <NotificationBell session={session} go={go} />}
             <button className="icon-btn theme-toggle" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Comută pe tema luminoasă' : 'Comută pe tema întunecată'} title="Temă luminoasă / întunecată">
               {theme === 'dark' ? <Sun className="ico" /> : <Moon className="ico" />}
             </button>

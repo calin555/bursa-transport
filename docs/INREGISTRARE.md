@@ -25,8 +25,9 @@ Emailul implicit Supabase trimite doar câteva mesaje pe oră.
 4. Lasă **„Confirm email” oprit** (Authentication → Sign In / Providers → Email). Așa contul se deschide imediat, iar emailul se confirmă din pagina de activare (link sau cod), înainte de orice acțiune comercială.
 
 ### 3. Emailuri de notificare (aprobare, respingere, IBAN schimbat)
-Acum se pun în coada `email_outbox` cu starea „neconfigurat”. Notificările din aplicație funcționează. Pentru trimitere reală e nevoie de un cont la un furnizor de email tranzacțional (de exemplu, Resend) și de o cheie API. Trimite-mi cheia (se pune ca secret în Supabase → Edge Functions → Secrets, nu în cod) și leg trimiterea. Apoi:
+Acum se pun în coada `email_outbox` cu starea „neconfigurat”. Notificările din aplicație (clopoțel) funcționează. Funcția edge `send-email-outbox` este pregătită, dar **rămâne oprită** până există o cheie. Ca să o pornești: secret `RESEND_API_KEY` (sau `BREVO_API_KEY`) + `EMAIL_FROM` + `EMAIL_FLUSH_SECRET` în Supabase → Edge Functions → Secrets; în Vault, `email_flush_url` și `email_flush_secret`; apoi
 `update private.app_settings set value = '"resend"' where key = 'email_provider';`
+Detaliile sunt în `docs/LAUNCH.md`. Utilizatorii pot dezactiva emailul din Contul meu.
 
 ### 4. Verificarea titularului IBAN (SurePay / Verification of Payee)
 Nu există un serviciu gratuit sau public. E nevoie de un contract cu un furnizor (SurePay, sau VoP prin banca ta ori prin un PSP) și de cheile API. Până atunci titularul rămâne „neverificat”, iar plățile către acel IBAN sunt blocate.
