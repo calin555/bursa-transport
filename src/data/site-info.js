@@ -4,13 +4,14 @@
 // Câmpurile necompletate se afișează „nespecificat” – nu inventa valori.
 
 export const OPERATOR = {
-  name: null,      // denumirea firmei, ex. „Exemplu Logistic SRL”
-  cui: null,       // cod unic de înregistrare, ex. „RO12345678” sau „12345678”
+  name: 'Oldwood Transilvania SRL',
+  cui: 'RO37435055',
   regCom: null,    // nr. Registrul Comerțului, ex. „J12/1234/2026”
   address: null,   // sediul social complet
 };
 
 export const CONTACT_EMAIL = 'contact@cargobursa.ro';
+export const CONTACT_PHONE = '0733 804 323';
 export const SITE_DOMAIN = 'cargobursa.ro';
 
 export const MISSING = 'nespecificat';
@@ -33,4 +34,11 @@ export const operatorRows = (op = OPERATOR) => [
 export const mailtoHref = (email = CONTACT_EMAIL, subject = '') => {
   if (!/^[^\s@<>"?&]+@[^\s@<>"?&]+\.[a-z]{2,}$/i.test(email)) return null;
   return 'mailto:' + email + (subject ? '?subject=' + encodeURIComponent(subject) : '');
+};
+
+// Link tel: în format internațional (+40…) dintr-un număr românesc; null dacă numărul nu e valid.
+export const telHref = (phone = CONTACT_PHONE) => {
+  const d = String(phone || '').replace(/[\s.()-]/g, '');
+  const m = d.match(/^(?:\+40|0040|0)(\d{9})$/);
+  return m ? 'tel:+40' + m[1] : null;
 };

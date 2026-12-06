@@ -1,6 +1,6 @@
 // Contact și datele operatorului site-ului (cine deține platforma). Datele vin din src/data/site-info.js.
-import { Mail, Building2 } from 'lucide-react';
-import { OPERATOR, CONTACT_EMAIL, operatorRows, operatorComplete, mailtoHref } from '../data/site-info';
+import { Mail, Phone, Building2 } from 'lucide-react';
+import { OPERATOR, CONTACT_EMAIL, CONTACT_PHONE, operatorRows, operatorComplete, mailtoHref, telHref } from '../data/site-info';
 
 export default function ContactPage({ go }) {
   const complete = operatorComplete(OPERATOR);
@@ -12,6 +12,12 @@ export default function ContactPage({ go }) {
         <p><a href={mailtoHref(CONTACT_EMAIL, 'Bursa Transport')} data-testid="contact-email">{CONTACT_EMAIL}</a></p>
         <p className="small muted">Pentru suport, verificarea firmei, raportarea unui anunț suspect și cereri privind datele personale (GDPR). Răspundem de regulă în 1–2 zile lucrătoare. Nu trimite parole sau coduri de autentificare pe email.</p>
       </section>
+      {telHref(CONTACT_PHONE) && (
+        <section>
+          <h2><Phone className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> Telefon</h2>
+          <p><a href={telHref(CONTACT_PHONE)} data-testid="contact-phone">{CONTACT_PHONE}</a></p>
+        </section>
+      )}
       <section>
         <h2><Building2 className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> Cine operează site-ul</h2>
         <p className="small muted">Operatorul platformei și operatorul datelor cu caracter personal (GDPR):</p>

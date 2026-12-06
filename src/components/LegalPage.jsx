@@ -1,11 +1,11 @@
 // Termeni și condiții + Politica de confidențialitate (versiunea curentă se salvează la acceptare, cu data și ora).
 import * as api from '../data/api';
-import { OPERATOR, CONTACT_EMAIL, shown } from '../data/site-info';
+import { OPERATOR, CONTACT_EMAIL, CONTACT_PHONE, shown } from '../data/site-info';
 
 const OP = `${shown(OPERATOR.name)} (CUI ${shown(OPERATOR.cui)}, Reg. Com. ${shown(OPERATOR.regCom)}, sediul: ${shown(OPERATOR.address)})`;
 
 const TERMS = [
-  ['Cine operează platforma', `Bursa Transport este operată de ${OP}. Contact: ${CONTACT_EMAIL}.`],
+  ['Cine operează platforma', `Bursa Transport este operată de ${OP}. Contact: ${CONTACT_EMAIL}, telefon ${CONTACT_PHONE}.`],
   ['Ce este Bursa Transport', 'O platformă online prin care expeditorii, transportatorii și casele de expediții publică încărcături și camioane libere și organizează licitații inverse. Platforma nu este parte în contractul de transport dintre utilizatori.'],
   ['Contul', 'Contul este gratuit. Un cont aparține unei singure firme. Datele declarate la înregistrare trebuie să fie reale; folosirea identității altei firme duce la suspendarea contului.'],
   ['Activarea comercială', 'Publicarea, licitarea, rezervarea și contactarea altor firme sunt disponibile după verificarea firmei (registru oficial, identitatea și dreptul de reprezentare, licența și asigurarea CMR, unde sunt obligatorii). Putem cere verificări suplimentare sau suspenda conturile cu risc ridicat.'],

@@ -48,7 +48,8 @@ Actualizat: 6 decembrie 2026. Marcaje:
   - Cost estimativ: 1.500–4.000 lei, o singură dată.
   - Trimite-mi textele finale și le public cu o versiune nouă; utilizatorilor li se va cere acordul din nou.
 - [GATA ACUM] Pagina **Contact** (`#/contact`, link în subsol): email + cine operează site-ul. Termenii și Politica de confidențialitate au secțiunea „Cine operează platforma” / „Operatorul datelor”. Toate citesc din `src/data/site-info.js`.
-- [CALIN] **Datele firmei:** completează în `src/data/site-info.js` denumirea, CUI, nr. Registrul Comerțului și sediul (sau trimite-mi-le). Până atunci se afișează „nespecificat” și un avertisment pe pagina Contact.
+- [GATA ACUM] Operator: Oldwood Transilvania SRL, CUI RO37435055, telefon 0733 804 323 (în `src/data/site-info.js`).
+- [CALIN] Lipsesc nr. Registrul Comerțului și sediul social (din certificatul ONRC). Până atunci apar „nespecificat” și un avertisment pe pagina Contact.
 - [CALIN] **Adresa `contact@cargobursa.ro`** (redirecționare gratuită către Gmail-ul tău, ~10 minute). Alege UNA dintre variante:
   - **Cloudflare Email Routing** – doar dacă DNS-ul domeniului e (sau îl muți) la Cloudflare: Cloudflare → `cargobursa.ro` → Email → Email Routing → Get started → Custom address `contact` → Destination = Gmail-ul tău → confirmi emailul primit → „Add records and enable” (adaugă singur MX + SPF).
   - **ImprovMX** (DNS rămâne la firma de la care ai cumpărat domeniul): cont pe improvmx.com cu domeniul `cargobursa.ro`, alias `contact` → Gmail-ul tău. În panoul DNS al domeniului adaugi:
