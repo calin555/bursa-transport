@@ -790,6 +790,22 @@ export async function listNotifications() {
   return run(sb.from('notifications').select('id, kind, title, body, link, read_at, created_at').order('created_at', { ascending: false }).limit(50));
 }
 export async function markNotificationsRead() { if (S.loggedIn) await run(sb.rpc('mark_notifications_read')); }
+export async function markNotificationRead(id) {
+  if (S.loggedIn && id != null) await run(sb.rpc('mark_notification_read', { p_id: id }));
+}
+export async function setEmailNotifications(enabled) {
+  if (!S.loggedIn) return false;
+  const v = await run(sb.rpc('set_email_notifications', { p_enabled: !!enabled }));
+  await refreshOnboarding();
+  return v;
+}
+export function subscribeNotifications(onChange) {
+  if (!S.loggedIn || !S.uid) return () => {};
+  const ch = sb.channel('notifications:' + S.uid)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${S.uid}` }, () => onChange && onChange())
+    .subscribe();
+  return () => { try { sb.removeChannel(ch); } catch { /* ignore */ } };
+}
 
 // GDPR
 export async function exportMyData() { return run(sb.rpc('my_data_export')); }

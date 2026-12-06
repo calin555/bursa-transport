@@ -100,7 +100,7 @@ export default function ActivationPage({ session, go, say }) {
       {notes.length > 0 && (
         <div className="card">
           <div className="card-head"><h2>Notificări</h2><button className="btn small ghost" onClick={() => api.markNotificationsRead().then(() => api.listNotifications().then(setNotes))}>Marchează citite</button></div>
-          <ul className="mini-list">{notes.slice(0, 8).map((n) => <li key={n.id} className={n.read_at ? 'muted' : ''}><b>{n.title}</b> <span className="small muted">· {fmtDateTime(n.created_at)}</span><div className="small">{n.body}</div></li>)}</ul>
+          <ul className="mini-list">{notes.slice(0, 8).map((n) => <li key={n.id} className={n.read_at ? 'muted' : ''}><b>{n.title}</b> <span className="small muted">· {fmtDateTime(n.created_at)}</span><div className="small">{n.body}</div>{n.link && <button className="link small" onClick={() => { const m = String(n.link).match(/^#\/incarcare\/([^/?#]+)/); if (m) go('load', m[1]); else window.location.hash = n.link; }}>Deschide</button>}</li>)}</ul>
         </div>
       )}
     </section>

@@ -65,7 +65,15 @@ Actualizat: 6 decembrie 2026. Marcaje:
   - Supabase → Authentication → Emails → SMTP Settings: host `smtp.resend.com`, port 465, user `resend`, parolă = cheia API, expeditor `noreply@<domeniu>`. **[PANOU]**
   - Apoi Authentication → Rate Limits → „emails per hour” = 100 sau mai mult. **[PANOU]**
   - Template Magic Link: adaugă `{{ .Token }}` pentru confirmarea prin cod. **[PANOU]**
-- [CALIN] **Emailuri de notificare** (aprobat, respins, IBAN schimbat): stau în `email_outbox` cu starea „neconfigurat”. Cu aceeași cheie Resend, pusă în Supabase → Edge Functions → Secrets ca `RESEND_API_KEY`, leg trimiterea.
+- [CALIN] **Emailuri de notificare** (depășire ofertă, închiderea licitației, câștig/pierdere, aprobat, respins, IBAN schimbat): stau în `email_outbox` cu starea „neconfigurat”. Notificările din aplicație (clopoțel) funcționează fără nicio cheie. Ca să pornească și emailul:
+  1. Cont la [Resend](https://resend.com) (gratuit până la 3.000/lună) sau [Brevo](https://www.brevo.com) (gratuit 300/zi). Verifică domeniul `cargobursa.ro` (sau, până atunci, folosește expeditorul de test al furnizorului).
+  2. Supabase → Edge Functions → Secrets:
+     - `RESEND_API_KEY` = cheia Resend **sau** `BREVO_API_KEY` = cheia Brevo;
+     - `EMAIL_FROM` = `Bursa Transport <noreply@cargobursa.ro>` (după verificarea domeniului);
+     - `EMAIL_FLUSH_SECRET` = un șir aleator (parolă lungă), folosit de jobul din bază ca să apeleze funcția.
+  3. În SQL Editor: `update private.app_settings set value = '"resend"' where key = 'email_provider';` (sau `'"brevo"'`).
+  4. În Vault (Database → Vault): secretul `email_flush_url` = `https://svvjzzumhnapeizgszdh.supabase.co/functions/v1/send-email-outbox` și `email_flush_secret` = aceeași valoare ca `EMAIL_FLUSH_SECRET`. Fără aceste două secrete, jobul `bursa-flush-email` nu face nimic (nu trimite emailuri false).
+  5. Deploy-ul funcției edge `send-email-outbox` (dacă nu e deja pe proiect). Utilizatorii pot opri emailul din Contul meu → „Notificări pe email”.
 - [CALIN] **SMS (opțional la lansare):**
   - Twilio: cont + număr expeditor, aproximativ 0,05–0,08 $/SMS în RO.
   - Supabase → Authentication → Sign In / Providers → Phone: Account SID, Auth Token, Message Service SID. **[PANOU]**

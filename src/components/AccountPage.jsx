@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BadgeCheck, Building2, ClipboardList, Download, FileDown, Fingerprint, HelpCircle, KeyRound, LogOut, Monitor, Moon, ShieldCheck, Sun, Trash2, Truck } from 'lucide-react';
+import { BadgeCheck, Bell, Building2, ClipboardList, Download, FileDown, Fingerprint, HelpCircle, KeyRound, LogOut, Monitor, Moon, ShieldCheck, Sun, Trash2, Truck } from 'lucide-react';
 import * as api from '../data/api';
 import { getThemePref } from '../data/prefs';
 import { Logo } from './ui';
@@ -106,6 +106,7 @@ export default function AccountPage({ session, go, say, onTheme, initialTab }) {
       <ActivationCard session={session} go={go} />
       {!session.recovery && <PasswordCard session={session} say={say} />}
       <PasskeyCard say={say} />
+      <EmailNotifCard session={session} say={say} />
       <PrivacyCard say={say} />
       <div className="card">
         <div className="card-head"><h2>Aspect</h2></div>
@@ -208,6 +209,29 @@ function PasskeyCard({ say }) {
     </div>
   );
 }
+
+function EmailNotifCard({ session, say }) {
+  const on = session.onboarding?.profile?.email_notifications !== false;
+  const [busy, setBusy] = useState(false);
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      await api.setEmailNotifications(!on);
+      say(!on ? 'Vei primi și emailuri de notificare, după ce configurăm furnizorul.' : 'Emailurile de notificare sunt oprite. Rămân anunțurile din aplicație.', 'ok');
+    } catch (e) { say(e.message, 'err'); } finally { setBusy(false); }
+  };
+  return (
+    <div className="card" data-testid="email-notif-card">
+      <div className="card-head"><h2><Bell className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> Notificări pe email</h2></div>
+      <p className="small" style={{ marginTop: 0 }}>Anunțuri când ești depășit la o licitație, când o licitație se încheie sau când oferta ta e aleasă. Mesajele apar oricum în clopoțelul din aplicație. Emailul se trimite doar după ce configurăm un furnizor (Resend sau Brevo); până atunci rămâne în așteptare.</p>
+      <label className="row" style={{ gap: 8, alignItems: 'center' }}>
+        <input type="checkbox" checked={on} disabled={busy} onChange={toggle} />
+        <span>Vreau să primesc aceste anunțuri și pe email</span>
+      </label>
+    </div>
+  );
+}
+
 function PrivacyCard({ say }) {
   const [busy, setBusy] = useState(false);
   const download = async () => {
