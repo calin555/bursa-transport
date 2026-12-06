@@ -1,7 +1,7 @@
 import { getCurrentUserId } from '../data/api';
 import { countryName, vehicleLabel } from '../data/constants';
 import { perKm } from '../data/market';
-import { fmtDate, fmtShort, hasVal, orUnspec } from '../utils';
+import { fmtDate, fmtShort, hasVal, orUnspec, openOnClick } from '../utils';
 import { isExpired } from '../validation';
 import { ArrowRight, Building2, CalendarDays, Package, Truck, Weight, Zap } from 'lucide-react';
 import { Countdown, Flag, StatusChip, TestBadge, money } from './ui';
@@ -51,7 +51,7 @@ export default function ListingCard({ l, onOpen, actions, company }) {
   const r = routeParts(l);
   const isLoad = l.kind === 'load';
   return (
-    <article className="listing" onClick={() => onOpen?.(l)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onOpen?.(l)}>
+    <article className="listing" {...openOnClick(() => onOpen?.(l))}>
       <div className="listing-main">
         <div className="route">
           <span className="city"><Flag code={r.fromC} />{r.from}<small>{r.fromC}</small></span>

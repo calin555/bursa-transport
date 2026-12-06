@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useDialog } from './Dialog';
 import { BadgeCheck, Bell, Building2, ClipboardList, Download, FileDown, Fingerprint, HelpCircle, KeyRound, LogOut, Monitor, Moon, ShieldCheck, Sun, Trash2, Truck } from 'lucide-react';
 import * as api from '../data/api';
 import { getThemePref } from '../data/prefs';
@@ -233,6 +234,7 @@ function EmailNotifCard({ session, say }) {
 }
 
 function PrivacyCard({ say }) {
+  const dialog = useDialog();
   const [busy, setBusy] = useState(false);
   const download = async () => {
     setBusy(true);
@@ -243,7 +245,7 @@ function PrivacyCard({ say }) {
     } catch (e) { say(e.message, 'err'); } finally { setBusy(false); }
   };
   const del = async () => {
-    if (!window.confirm('Trimiți cererea de ștergere a contului și a datelor personale? Datele pe care legea ne obligă să le păstrăm (ex. facturi) rămân arhivate.')) return;
+    if (!(await dialog.confirm({ title: 'Ștergi contul și datele personale?', message: 'Trimitem cererea de ștergere către echipa Bursa Transport. Datele pe care legea ne obligă să le păstrăm (ex. facturi) rămân arhivate. Răspundem în cel mult 30 de zile.', confirmLabel: 'Trimite cererea', tone: 'danger' }))) return;
     setBusy(true);
     try { await api.requestGdpr('delete', null); say('Cererea de ștergere a fost înregistrată. Te contactăm în cel mult 30 de zile.', 'ok'); } catch (e) { say(e.message, 'err'); } finally { setBusy(false); }
   };

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import * as api from '../data/api';
 import ListingCard from './ListingCard';
 import { BID_STATUS, money } from './ui';
+import { openOnClick } from '../utils';
 
 export default function MyListings({ items, session, onOpen, onEdit, onDelete, go, companies }) {
   const [myBids, setMyBids] = useState([]);
@@ -51,7 +52,7 @@ export default function MyListings({ items, session, onOpen, onEdit, onDelete, g
     const l = byId[b.loadId];
     if (!l) return null;
     return (
-      <div key={b.id} className="card bid-row" onClick={() => onOpen(l)} role="button" tabIndex={0}>
+      <div key={b.id} className="card bid-row" role="button" {...openOnClick(() => onOpen(l))}>
         <div><b>{l.fromCity} → {l.toCity}</b> <span className="muted">· {l.distanceKm ? `${l.distanceKm} km` : ''}</span></div>
         <div className="bid-row-r">
           <span>Oferta ta: <b>{money(b.price)}</b></span>

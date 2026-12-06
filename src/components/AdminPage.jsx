@@ -1,10 +1,12 @@
 import { FileText } from 'lucide-react';
+import { useDialog } from './Dialog';
 import { useEffect, useState } from 'react';
 import * as api from '../data/api';
 import { fmtDateTime, TestBadge } from './ui';
 
 // Administrare: coada de verificări manuale, blocare firme, scor de risc, conturi duplicate, jurnal de audit.
 export default function AdminPage({ go, say, companies, onChanged }) {
+  const dialog = useDialog();
   const [tab, setTab] = useState('activation');
   const [ob, setOb] = useState({ pending: [], claims: [], signals: [], gdpr: [] });
   const [queue, setQueue] = useState([]);
@@ -22,6 +24,7 @@ export default function AdminPage({ go, say, companies, onChanged }) {
     } catch (e) { setErr(e.message); }
   };
   useEffect(() => { load(); }, []);
+  const ask = (o) => dialog.prompt({ multiline: true, ...o });
   const act = async (fn, msg) => { try { await fn(); say(msg, 'ok'); await load(); onChanged && onChanged(); } catch (e) { say(e.message, 'err'); } };
   const openDoc = async (path) => { try { window.open(await api.documentUrl(path), '_blank', 'noopener'); } catch (e) { say(e.message, 'err'); } };
   const list = Object.values(companies).filter((c) => !c.demo).map((c) => ({ ...c, riskScore: risk[c.id] ?? c.riskScore })).sort((a, b) => (b.riskScore || 0) - (a.riskScore || 0));
@@ -61,9 +64,9 @@ export default function AdminPage({ go, say, companies, onChanged }) {
               <div className="vbadges" style={{ margin: '8px 0' }}>{Object.entries(c.steps || {}).map(([k, st]) => <span key={k} className={`vbadge ${st === 'verified' ? 'ok' : st === 'in_review' ? 'warn' : st === 'rejected' || st === 'expired' ? 'no' : 'na'}`}>{api.STEP_LABEL[k] || k}: {api.STEP_STATUS[st] || st}</span>)}</div>
               {c.note && <p className="hint">{c.note}</p>}
               <div className="head-btns">
-                <button className="btn small primary" data-testid="admin-approve" onClick={() => { const n = window.prompt('Notă aprobare (ce ai verificat):', 'Verificat manual de administrator'); if (n !== null) act(() => api.adminSetCommercial(c.id, 'approved', n), 'Firmă activată comercial'); }}>Aprobă</button>
-                <button className="btn small danger" onClick={() => { const n = window.prompt('Motivul respingerii:'); if (n) act(() => api.adminSetCommercial(c.id, 'rejected', n), 'Activare respinsă'); }}>Respinge</button>
-                {c.status !== 'suspended' && <button className="btn small" onClick={() => { const n = window.prompt('Motivul suspendării:'); if (n) act(() => api.adminSetCommercial(c.id, 'suspended', n), 'Firmă suspendată; ofertele active au fost retrase'); }}>Suspendă</button>}
+                <button className="btn small primary" data-testid="admin-approve" onClick={async () => { const n = await ask({ title: 'Aprobi activarea comercială?', label: 'Notă (ce ai verificat)', confirmLabel: 'Aprobă', tone: 'success', defaultValue: 'Verificat manual de administrator' }); if (n !== null) act(() => api.adminSetCommercial(c.id, 'approved', n), 'Firmă activată comercial'); }}>Aprobă</button>
+                <button className="btn small danger" onClick={async () => { const n = await ask({ title: 'Respingi cererea?', label: 'Motivul respingerii', confirmLabel: 'Respinge', tone: 'danger', required: true }); if (n) act(() => api.adminSetCommercial(c.id, 'rejected', n), 'Activare respinsă'); }}>Respinge</button>
+                {c.status !== 'suspended' && <button className="btn small" onClick={async () => { const n = await ask({ title: 'Suspenzi firma?', label: 'Motivul suspendării', confirmLabel: 'Suspendă', tone: 'danger', required: true }); if (n) act(() => api.adminSetCommercial(c.id, 'suspended', n), 'Firmă suspendată; ofertele active au fost retrase'); }}>Suspendă</button>}
               </div>
             </div>
           ))}
@@ -78,8 +81,8 @@ export default function AdminPage({ go, say, companies, onChanged }) {
               <div><b>{c.email}</b> pretinde că reprezintă <b>{c.company}</b> · <small className="muted">{fmtDateTime(c.created_at)}</small></div>
               <dl className="details">{Object.entries(c.submitted || {}).map(([k, val]) => <div key={k} className="drow"><dt>{k}</dt><dd>{String(val)}</dd></div>)}</dl>
               <div className="head-btns">
-                <button className="btn small primary" onClick={() => { const n = window.prompt('Notă (cum ai confirmat):'); if (n) act(() => api.adminResolveClaim(c.id, true, n), 'Revendicare aprobată: utilizatorul a fost adăugat la firmă'); }}>Aprobă</button>
-                <button className="btn small danger" onClick={() => { const n = window.prompt('Motivul respingerii:'); if (n) act(() => api.adminResolveClaim(c.id, false, n), 'Revendicare respinsă'); }}>Respinge</button>
+                <button className="btn small primary" onClick={async () => { const n = await ask({ title: 'Aprobi revendicarea?', label: 'Notă (cum ai confirmat)', confirmLabel: 'Aprobă', tone: 'success', required: true }); if (n) act(() => api.adminResolveClaim(c.id, true, n), 'Revendicare aprobată: utilizatorul a fost adăugat la firmă'); }}>Aprobă</button>
+                <button className="btn small danger" onClick={async () => { const n = await ask({ title: 'Respingi cererea?', label: 'Motivul respingerii', confirmLabel: 'Respinge', tone: 'danger', required: true }); if (n) act(() => api.adminResolveClaim(c.id, false, n), 'Revendicare respinsă'); }}>Respinge</button>
               </div>
             </div>
           ))}
@@ -99,7 +102,7 @@ export default function AdminPage({ go, say, companies, onChanged }) {
           {ob.gdpr.length === 0 && <p className="muted">Nicio cerere GDPR deschisă.</p>}
           {ob.gdpr.map((g) => (
             <div key={g.id} className="card"><b>{g.kind === 'delete' ? 'Ștergere cont' : g.kind}</b> · {g.email} · <small className="muted">{fmtDateTime(g.created_at)}</small>{g.note && <p className="small">{g.note}</p>}
-              <div className="head-btns"><button className="btn small" onClick={() => { const n = window.prompt('Ce ai făcut:'); if (n) act(() => api.adminResolveGdpr(g.id, 'done', n), 'Cerere închisă'); }}>Marchează rezolvată</button></div></div>
+              <div className="head-btns"><button className="btn small" onClick={async () => { const n = await ask({ title: 'Închizi cererea GDPR?', label: 'Ce ai făcut', confirmLabel: 'Marchează rezolvată', tone: 'primary', required: true }); if (n) act(() => api.adminResolveGdpr(g.id, 'done', n), 'Cerere închisă'); }}>Marchează rezolvată</button></div></div>
           ))}
         </div>
       )}
@@ -114,8 +117,8 @@ export default function AdminPage({ go, say, companies, onChanged }) {
               <div className="head-btns">{v.docs.map((d) => <button key={d.path} className="btn small" onClick={() => openDoc(d.path)}><FileText className="ico-sm" aria-hidden /> {d.name}</button>)}</div>
               {v.method === 'manual' ? (
                 <div className="head-btns">
-                  <button className="btn small primary" onClick={() => { const note = window.prompt('Notă (ce ai verificat):', 'Document verificat'); if (note !== null) act(() => api.adminReview(v.id, true, note, v.validUntil, v.limitEur), 'Aprobat'); }}>Aprobă</button>
-                  <button className="btn small danger" onClick={() => { const note = window.prompt('Motivul respingerii:'); if (note) act(() => api.adminReview(v.id, false, note), 'Respins'); }}>Respinge</button>
+                  <button className="btn small primary" onClick={async () => { const note = await ask({ title: 'Aprobi documentul?', label: 'Notă (ce ai verificat)', confirmLabel: 'Aprobă', tone: 'success', defaultValue: 'Document verificat' }); if (note !== null) act(() => api.adminReview(v.id, true, note, v.validUntil, v.limitEur), 'Aprobat'); }}>Aprobă</button>
+                  <button className="btn small danger" onClick={async () => { const note = await ask({ title: 'Respingi cererea?', label: 'Motivul respingerii', confirmLabel: 'Respinge', tone: 'danger', required: true }); if (note) act(() => api.adminReview(v.id, false, note), 'Respins'); }}>Respinge</button>
                 </div>
               ) : <p className="hint">Verificare automată cu denumire diferită: firma trebuie să ceară corectarea denumirii sau să trimită dovada.</p>}
             </div>
@@ -133,7 +136,7 @@ export default function AdminPage({ go, say, companies, onChanged }) {
                 <td><small>{[c.cuiVerified && 'ANAF', c.viesVerified && 'VIES', c.licenseVerified && 'licență', c.cmrVerified && 'CMR', c.ibanVerified && 'IBAN', c.representativeVerified && 'reprezentant'].filter(Boolean).join(', ') || 'niciuna'}</small></td>
                 <td>{c.blocked
                   ? <button className="btn small" onClick={() => act(() => api.adminBlock(c.id, false, null), 'Firmă deblocată')}>Deblochează</button>
-                  : <button className="btn small danger" onClick={() => { const r = window.prompt('Motivul blocării:'); if (r) act(() => api.adminBlock(c.id, true, r), 'Firmă blocată; ofertele active au fost retrase'); }}>Blochează</button>}</td>
+                  : <button className="btn small danger" onClick={async () => { const r = await ask({ title: 'Blochezi firma?', label: 'Motivul blocării', confirmLabel: 'Blochează', tone: 'danger', required: true }); if (r) act(() => api.adminBlock(c.id, true, r), 'Firmă blocată; ofertele active au fost retrase'); }}>Blochează</button>}</td>
               </tr>
             ))}
           </tbody>
