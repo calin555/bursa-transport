@@ -103,21 +103,25 @@ Actualizat: 6 decembrie 2026. Marcaje:
 - [LIMITARE] Pe `calin555.github.io/bursa-transport/`, Google citește `robots.txt` doar din rădăcina domeniului, deci al nostru contează abia cu domeniu propriu. Site-ul folosește rute cu `#`, deci se indexează doar pagina principală (suficient pentru o aplicație). Pentru pagini indexabile per traseu ar fi nevoie de randare pe server, o etapă separată.
 - [CALIN] După domeniu: Google Search Console → adaugi proprietatea (verificare DNS TXT) → trimiți `https://<domeniu>/sitemap.xml`. Gratuit.
 
-## 7. Domeniu propriu
-- [GATA ACUM] Aplicația și workflow-ul sunt pregătite. Calea de bază, adresa publică, `CNAME`, canonical, OG, sitemap și robots se generează automat din variabila `CUSTOM_DOMAIN`. Funcțiile edge acceptă orice origine. Adresele de redirect din aplicație se calculează din adresa curentă.
-- [CALIN] Pași după cumpărarea domeniului (de exemplu `bursatransport.ro`):
-  1. **DNS** la registrar:
-     - 4 înregistrări `A` pentru `@`: 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153;
-     - opțional `AAAA`: 2606:50c0:8000::153, 2606:50c0:8001::153, 2606:50c0:8002::153, 2606:50c0:8003::153;
-     - `CNAME` `www` → `calin555.github.io`.
-  2. GitHub → repo → Settings → Secrets and variables → Actions → Variables → `CUSTOM_DOMAIN` = `bursatransport.ro`.
-  3. GitHub → repo → Settings → Pages → Custom domain = `bursatransport.ro` → Save → după verificare, bifezi **Enforce HTTPS**.
-  4. Redeploy (Actions → Deploy to GitHub Pages → Run workflow).
+## 7. Domeniu propriu: `cargobursa.ro`
+- [GATA] Aplicația și workflow-ul sunt pregătite: calea de bază, adresa publică, canonical, OG, sitemap și robots se generează din variabila `CUSTOM_DOMAIN`. Funcțiile edge acceptă implicit `https://cargobursa.ro` și `https://www.cargobursa.ro` (după redeploy-ul lor).
+- [CALIN] Pași, **în ordinea asta** (dacă domeniul se activează în GitHub înainte de DNS, site-ul e inaccesibil până propagă DNS-ul):
+  1. **DNS** la firma de la care ai cumpărat domeniul (panoul de administrare DNS al `cargobursa.ro`):
+     - șterge înregistrările implicite `A`/`AAAA` pentru `@` și `www` (pagina de parcare a registrarului), dacă există;
+     - 4 înregistrări `A` pentru `@`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`;
+     - opțional 4 înregistrări `AAAA` pentru `@`: `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`;
+     - `CNAME` pentru `www` → `calin555.github.io` (fără `/bursa-transport`).
+     Propagarea durează de obicei 15 min – câteva ore (la .ro uneori până la 24 h).
+  2. GitHub → repo → **Settings → Pages → Custom domain** = `cargobursa.ro` → Save. Când verificarea DNS e verde, bifezi **Enforce HTTPS** (certificatul apare în până la ~1 h).
+  3. GitHub → repo → **Settings → Secrets and variables → Actions → Variables** → New repository variable: `CUSTOM_DOMAIN` = `cargobursa.ro`.
+  4. Redeploy: Actions → Deploy to GitHub Pages → Run workflow (sau orice push pe `main`). Abia acum site-ul se construiește pentru `/` în loc de `/bursa-transport/`.
   5. **[PANOU] Supabase → Authentication → URL Configuration:**
-     - Site URL = `https://bursatransport.ro/`;
-     - Redirect URLs: adaugi `https://bursatransport.ro/`, `https://bursatransport.ro/dev/`, `https://bursatransport.ro/**`. Le păstrezi pe cele vechi o perioadă, pentru linkurile din emailuri deja trimise.
-  6. Turnstile: adaugi domeniul în widget. Passkeys: RP ID = domeniul (vezi 3).
-  7. Vechea adresă `calin555.github.io/bursa-transport/` va redirecționa automat la domeniu (o face GitHub).
+     - Site URL = `https://cargobursa.ro/`;
+     - Redirect URLs: adaugi `https://cargobursa.ro/**` și `https://www.cargobursa.ro/**`. Le păstrezi pe cele cu `calin555.github.io` o perioadă, pentru linkurile din emailurile deja trimise.
+  6. Funcțiile edge: redeploy (`supabase functions deploy`) ca să preia originile noi, sau secretul `ALLOWED_ORIGINS="https://cargobursa.ro,https://www.cargobursa.ro,https://calin555.github.io"`.
+  7. Turnstile (dacă îl activezi): adaugi `cargobursa.ro` în widget. Passkeys: RP ID = `cargobursa.ro`.
+  8. Vechea adresă `calin555.github.io/bursa-transport/` redirecționează automat la `cargobursa.ro` (o face GitHub).
+  9. Google Search Console: proprietate `cargobursa.ro` (verificare DNS TXT) → trimiți `https://cargobursa.ro/sitemap.xml`.
 
 ## 8. Backup și date
 - [LIMITARE] Planul Free Supabase **nu are backup automat** și **pune pe pauză** proiectul după aproximativ 7 zile cu activitate prea mică. Verificarea la 30 de minute ajută, dar nu e o garanție.
