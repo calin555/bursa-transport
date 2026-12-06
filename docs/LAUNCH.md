@@ -17,7 +17,7 @@ Actualizat: 6 decembrie 2026. Marcaje:
 - [GATA ACUM] `load_contact` nu mai poate fi apelat anonim.
 - [GATA ACUM] Limitarea abuzurilor:
   - existau deja limite per utilizator pentru oferte (20/min), mesaje (20/min, 500/zi), conversații noi (30/oră), anunțuri (30/oră, 200/zi), înregistrare firmă (3/zi);
-  - nou: maximum 5 conturi pe zi de pe același dispozitiv;
+  - conturi multiple de pe același dispozitiv: NU se blochează (amprenta e grosieră – același model de telefon ar bloca clienți reali); se marchează „shared_device” și cresc scorul de risc pentru revizuire în Admin;
   - nou: plafon global de 200 de firme noi pe oră (frână la atacuri);
   - nou: jurnalul de erori e plafonat per IP și global.
 - [GATA ACUM] Datele de contact din textele libere se ascund automat ca „[contact ascuns]”. Este vorba de observațiile la anunțuri, textul sursă și întrebările publice de pe curse; regula acoperă telefoane, emailuri, linkuri WhatsApp, Telegram și Messenger. Contactul se pune în câmpul dedicat, vizibil doar firmelor activate. Mesajele private nu se filtrează, pentru că ambele firme sunt deja aprobate comercial (altfel serverul refuză mesajul).
