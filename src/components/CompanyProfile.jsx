@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Building2, CalendarDays, CheckCircle2, Clock, FileCheck2, History, MapPin, Star, Truck, Wallet } from 'lucide-react';
 import * as api from '../data/api';
 import ListingCard from './ListingCard';
-import { DemoBadge, EmptyState, RouteText, Skeleton, Stars, STATUS_LABEL, VerifyBadges, money, timeAgo } from './ui';
+import { DemoBadge, EmptyState, RouteText, Skeleton, Stars, STATUS_LABEL, TestBadge, VerifyBadges, money, timeAgo } from './ui';
 import VerificationPanel from './VerificationPanel';
 
 const Row = ({ k, v }) => (v === '' || v == null ? null : <div className="drow"><dt>{k}</dt><dd>{v}</dd></div>);
@@ -39,7 +39,7 @@ export default function CompanyProfile({ id, items, go, onOpen, session, say }) 
         <div className="avatar" aria-hidden>{c.name.replace(/^(SC|S\.C\.)\s+/i, '').split(' ').slice(0, 2).map((w) => w[0]).join('')}</div>
         <div className="grow">
           <div className="kind-tag">{isCarrier ? 'Transportator' : 'Expeditor'}{c.me ? ' · firma ta' : ''}</div>
-          <h1 className="row wrap">{c.name} {c.demo && <DemoBadge title="Firmă fictivă pentru demonstrație – fără verificări reale" />}</h1>
+          <h1 className="row wrap">{c.name} {c.demo && <DemoBadge title="Firmă fictivă pentru demonstrație – fără verificări reale" />} {c.isTest && <TestBadge />}</h1>
           <p className="muted small row wrap" style={{ gap: 12 }}>
             <span className="row" style={{ gap: 4 }}><MapPin className="ico-sm" aria-hidden />{c.city || '—'}</span>
             <span className="row" style={{ gap: 4 }}><CalendarDays className="ico-sm" aria-hidden />membru din {String(c.memberSince || '').split('-').reverse().join('.') || '—'}</span>

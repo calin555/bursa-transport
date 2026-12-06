@@ -1,7 +1,7 @@
 import { FileText } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import * as api from '../data/api';
-import { fmtDateTime } from './ui';
+import { fmtDateTime, TestBadge } from './ui';
 
 // Administrare: coada de verificări manuale, blocare firme, scor de risc, conturi duplicate, jurnal de audit.
 export default function AdminPage({ go, say, companies, onChanged }) {
@@ -55,7 +55,7 @@ export default function AdminPage({ go, say, companies, onChanged }) {
           {ob.pending.map((c) => (
             <div key={c.id} className="card" data-company={c.name}>
               <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 }}>
-                <span><b>{c.name}</b> <small className="muted">{c.cui} · {c.country} · {c.type}</small></span>
+                <span><b>{c.name}</b> {(c.isTest || c.is_test) && <TestBadge />} <small className="muted">{c.cui} · {c.country} · {c.type}</small></span>
                 <span className="small">Stare: <b>{{ none: 'necerută', pending: 'în așteptare', suspended: 'suspendată' }[c.status] || c.status}</b> · risc <b className={c.risk >= 70 ? 'risk-high' : ''}>{c.risk}</b>{c.open_signals ? ` · ${c.open_signals} semnale` : ''}</span>
               </div>
               <div className="vbadges" style={{ margin: '8px 0' }}>{Object.entries(c.steps || {}).map(([k, st]) => <span key={k} className={`vbadge ${st === 'verified' ? 'ok' : st === 'in_review' ? 'warn' : st === 'rejected' || st === 'expired' ? 'no' : 'na'}`}>{api.STEP_LABEL[k] || k}: {api.STEP_STATUS[st] || st}</span>)}</div>
@@ -128,7 +128,7 @@ export default function AdminPage({ go, say, companies, onChanged }) {
           <tbody>
             {list.map((c) => (
               <tr key={c.id}>
-                <td><button className="link" onClick={() => go('company', c.id)}>{c.name}</button> <small className="muted">{c.cui}</small></td>
+                <td><button className="link" onClick={() => go('company', c.id)}>{c.name}</button> {c.isTest && <TestBadge />} <small className="muted">{c.cui}</small></td>
                 <td><b className={c.riskScore >= 70 ? 'risk-high' : c.riskScore >= 40 ? 'risk-mid' : ''}>{c.riskScore ?? '—'}</b></td>
                 <td><small>{[c.cuiVerified && 'ANAF', c.viesVerified && 'VIES', c.licenseVerified && 'licență', c.cmrVerified && 'CMR', c.ibanVerified && 'IBAN', c.representativeVerified && 'reprezentant'].filter(Boolean).join(', ') || 'niciuna'}</small></td>
                 <td>{c.blocked

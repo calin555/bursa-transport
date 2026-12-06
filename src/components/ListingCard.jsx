@@ -4,7 +4,7 @@ import { perKm } from '../data/market';
 import { fmtDate, fmtShort, hasVal, orUnspec } from '../utils';
 import { isExpired } from '../validation';
 import { ArrowRight, Building2, CalendarDays, Package, Truck, Weight, Zap } from 'lucide-react';
-import { Countdown, Flag, StatusChip, money } from './ui';
+import { Countdown, Flag, StatusChip, TestBadge, money } from './ui';
 
 export function Badges({ l }) {
   const contactOnly = l.kind === 'load' && (l.bidMode === 'contact' || l.source === 'facebook');
@@ -64,9 +64,9 @@ export default function ListingCard({ l, onOpen, actions, company }) {
           <span><Truck className="ico-sm" aria-hidden />{vehicleLabel(l.vehicleType)}</span>
           <span><Weight className="ico-sm" aria-hidden />{hasVal(isLoad ? l.weight : l.capacity) ? `${isLoad ? l.weight : l.capacity} t` : 'nespecificat'}</span>
           {l.pallets ? <span><Package className="ico-sm" aria-hidden />{l.pallets} paleți</span> : null}
-          {company && <span><Building2 className="ico-sm" aria-hidden />{company.name}</span>}
+          {company && <span><Building2 className="ico-sm" aria-hidden />{company.name}{company.isTest ? <TestBadge /> : null}</span>}
         </div>
-        <div className="badges">{isLoad && <StatusChip l={l} />}<Badges l={l} />{l.myBid && <span className="badge mybid">Oferta ta: {money(l.myBid.status === 'contraoferta' ? l.myBid.counterPrice : l.myBid.price)}{l.myBid.status === 'contraoferta' ? ' (contraofertă)' : ''}</span>}</div>
+        <div className="badges">{isLoad && <StatusChip l={l} />}<Badges l={l} />{company?.isTest && <TestBadge />}{l.myBid && <span className="badge mybid">Oferta ta: {money(l.myBid.status === 'contraoferta' ? l.myBid.counterPrice : l.myBid.price)}{l.myBid.status === 'contraoferta' ? ' (contraofertă)' : ''}</span>}</div>
       </div>
       <div className="listing-side">
         {isLoad ? <LoadPrice l={l} /> : null}

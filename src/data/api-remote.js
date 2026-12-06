@@ -147,7 +147,7 @@ export async function registerCompany({ name, type, cui, city, phone, contactNam
 
 // ---------------- mapare rânduri ↔ obiecte din interfață ----------------
 const LOAD_COLS = 'id, shipper_company_id, created_by, from_city, from_country, to_city, to_country, load_date, unload_date, load_window, unload_window, weight_t, volume_m3, pallets, vehicle_type, distance_km, budget_eur, bid_mode, bid_deadline, book_now_eur, payment_terms_days, notes, status, carrier_company_id, final_price_eur, source, source_url, source_group, source_author, source_text, source_posted_at, bid_count, best_bid_eur, is_demo, created_at, updated_at, auction_visibility, auto_award, min_decrement_eur, extensions, closed_at';
-const COMPANY_COLS = 'id, name, official_name, type, city, country, vat_country, cui, cui_verified, vies_verified, transport_license, license_verified, cmr_insurance_eur, cmr_insurance_valid_until, cmr_verified, iban_verified, representative_verified, fleet_size, days_to_pay_avg, on_time_pct, credit_score, completed, member_since, is_demo, blocked, created_at, rating_avg, rating_count';
+const COMPANY_COLS = 'id, name, official_name, type, city, country, vat_country, cui, cui_verified, vies_verified, transport_license, license_verified, cmr_insurance_eur, cmr_insurance_valid_until, cmr_verified, iban_verified, representative_verified, fleet_size, days_to_pay_avg, on_time_pct, credit_score, completed, member_since, is_demo, is_test, blocked, created_at, rating_avg, rating_count';
 
 const rowToLoad = (r) => ({
   id: r.id, kind: 'load', shipperId: r.shipper_company_id, carrierId: r.carrier_company_id, ownerId: r.created_by,
@@ -174,7 +174,7 @@ const rowToCompany = (r) => ({
   licenseVerified: r.license_verified, cmrInsurance: r.cmr_insurance_eur ? { amount: Number(r.cmr_insurance_eur), validUntil: r.cmr_insurance_valid_until } : null,
   fleet: r.fleet_size, daysToPay: r.days_to_pay_avg, onTimePct: r.on_time_pct, creditScore: r.credit_score, completed: r.completed || 0,
   memberSince: r.member_since, ratingAvg: r.rating_avg == null ? null : Number(r.rating_avg), ratingCount: Number(r.rating_count || 0),
-  demo: r.is_demo, me: r.id === S.companyId, phone: '', contactName: '',
+  demo: r.is_demo, isTest: !!r.is_test, me: r.id === S.companyId, phone: '', contactName: '',
   officialName: r.official_name || '', vatCountry: r.vat_country || 'RO', viesVerified: !!r.vies_verified, cmrVerified: !!r.cmr_verified,
   ibanVerified: !!r.iban_verified, representativeVerified: !!r.representative_verified, blocked: !!r.blocked, riskScore: r.risk_score,
 });
