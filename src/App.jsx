@@ -183,7 +183,7 @@ function Shell() {
   const kindForm = page === 'add-load' ? 'load' : 'truck';
   const formGate = page === 'add-load' || page === 'add-truck' ? gate(editing ? null : kindForm === 'load' ? 'shipper' : 'carrier') : null;
   const needsActivation = session.loggedIn && session.companyId && !session.canAct && !session.blocked;
-  const activeLoads = items.filter((l) => l.kind === 'load' && api.biddingOpen(l)).length;
+  const activeLoads = items.filter((l) => l.kind === 'load' && api.listedAuction(l)).length;
   const navActive = (k) => page === k || (k === 'loads' && page === 'load') || (k === 'mine' && (page === 'add-load' || page === 'add-truck'));
 
   const SIDE = [

@@ -41,6 +41,7 @@ export function validate(kind, v) {
       if (!v.bidDeadline) e.bidDeadline = 'Alege termenul licitației';
       else if (Date.parse(v.bidDeadline) < Date.now() + 2 * 60e3) e.bidDeadline = 'Termenul trebuie să fie peste cel puțin 2 minute';
       else if (Date.parse(v.bidDeadline) > Date.now() + 60 * 86400e3) e.bidDeadline = 'Termen maxim: 60 de zile';
+      else if (v.loadDate && Date.parse(v.bidDeadline) > new Date(v.loadDate + 'T23:59:59').getTime()) e.bidDeadline = 'Licitația trebuie să se încheie cel târziu în ziua încărcării';
       const d = num(v.minDecrement);
       if (v.minDecrement !== '' && v.minDecrement != null && (!(d >= 1) || d > 1000)) e.minDecrement = 'Pas minim între 1 și 1000 EUR';
     }

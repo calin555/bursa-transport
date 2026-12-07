@@ -46,3 +46,23 @@ describe('reguli licitație (afișare)', () => {
     expect(maxAllowedBid({ bestBid: null })).toBe(null);
   });
 });
+
+import { listedAuction } from '../../src/data/rules.js';
+import { validate as validateLoad, EMPTY_LOAD as EMPTY } from '../../src/validation.js';
+describe('licitații numărate în meniu = licitații din listă', () => {
+  const now = Date.parse('2026-12-07T08:00:00Z');
+  const a = (o) => ({ kind: 'load', status: 'activ', bidMode: 'licitatie', bidDeadline: '2026-12-07T19:00:00Z', loadDate: '2099-01-01', ...o });
+  it('licitația cu data încărcării trecută nu se numără', () => {
+    expect(listedAuction(a(), now)).toBe(true);
+    expect(listedAuction(a({ loadDate: '2000-01-01' }), now)).toBe(false);
+    expect(listedAuction(a({ bidDeadline: '2026-12-07T07:00:00Z' }), now)).toBe(false);
+  });
+  it('termenul licitației nu poate depăși ziua încărcării', () => {
+    const iso = (d) => d.toISOString().slice(0, 16);
+    const in3 = new Date(Date.now() + 3 * 86400e3), in5 = new Date(Date.now() + 5 * 86400e3);
+    const day = (d) => d.toISOString().slice(0, 10);
+    const base = { ...EMPTY, fromCity: 'Cluj', toCity: 'Viena', toCountry: 'AT', weight: '10', vehicleType: 'prelata', contactName: 'A', phone: '+40 712 345 678', bidMode: 'licitatie' };
+    expect(validateLoad('load', { ...base, loadDate: day(in3), bidDeadline: iso(in5) }).bidDeadline).toMatch(/ziua încărcării/);
+    expect(validateLoad('load', { ...base, loadDate: day(in5), bidDeadline: iso(in3) }).bidDeadline).toBeUndefined();
+  });
+});
