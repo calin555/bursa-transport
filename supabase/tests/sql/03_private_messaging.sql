@@ -5,6 +5,10 @@ insert into auth.users(id, email) values
  ('b0000000-0000-0000-0000-000000000003','pm-c2@test.ro'), ('b0000000-0000-0000-0000-000000000004','pm-c3@test.ro'),
  ('b0000000-0000-0000-0000-000000000005','pm-exp2@test.ro'), ('b0000000-0000-0000-0000-000000000009','pm-admin@test.ro');
 update profiles set is_admin = true where id = 'b0000000-0000-0000-0000-000000000009';
+-- regulile de mesagerie se testează pe conversații pornite în timpul licitației; anonimatul expeditorului
+-- (fără conversații înainte de atribuire) are testul lui în 11_anonymous_shipper.sql
+alter table conversations disable trigger guard_conversation_anonymity;
+insert into private.app_settings(key, value) values ('anonymous_shipper', 'false'::jsonb) on conflict (key) do update set value = excluded.value;
 set role authenticated;
 select as_user('b0000000-0000-0000-0000-000000000001'); select register_company('PM Expeditor SRL','shipper','RO9101','Cluj','+40700910100','E') is not null as _r \gset
 select as_user('b0000000-0000-0000-0000-000000000002'); select register_company('PM Carrier Unu SRL','carrier','RO9102','Cluj','+40700910200','C1') is not null as _r \gset
@@ -15,7 +19,7 @@ reset role; update companies set commercial_status = 'approved' where not is_dem
 select as_user('b0000000-0000-0000-0000-000000000001');
 insert into loads(shipper_company_id, created_by, from_city, from_country, to_city, to_country, vehicle_type, distance_km, budget_eur, bid_mode, bid_deadline, auction_visibility, min_decrement_eur)
  values (private.my_company_id(), auth.uid(), 'Cluj','RO','Milano','IT','prelata',1300,2000,'licitatie', now() + interval '1 hour', 'public', 10);
-select id as l from loads where to_city = 'Milano' and created_by = auth.uid() \gset
+select id as l from loads_public where to_city = 'Milano' and created_by = auth.uid() \gset
 select private.my_company_id() as exp \gset
 select as_user('b0000000-0000-0000-0000-000000000002'); select private.my_company_id() as c1 \gset
 select as_user('b0000000-0000-0000-0000-000000000003'); select private.my_company_id() as c2 \gset
@@ -86,7 +90,7 @@ select admin_block_company(:'c1', true, 'test mesagerie');
 select t_ok((select count(*) from conversation_messages where conversation_id = :'conv1') = 2, 'adminul poate citi conversațiile (moderare)');
 select as_user('b0000000-0000-0000-0000-000000000002');
 do $$ begin perform send_direct_message(current_setting('pm.conv1')::uuid, 'salut'); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok firma blocată nu poate trimite'; end $$;
-do $$ begin perform start_conversation((select id from loads where to_city='Milano' and is_demo=false), (select shipper_company_id from loads where to_city='Milano' and is_demo=false)); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok firma blocată nu poate porni conversații'; end $$;
+do $$ begin perform start_conversation((select id from loads_public where to_city='Milano' and is_demo=false), (select id from companies_public where name='PM Expeditor SRL')); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok firma blocată nu poate porni conversații'; end $$;
 select as_user('b0000000-0000-0000-0000-000000000001');
 do $$ begin perform send_direct_message(current_setting('pm.conv1')::uuid, 'salut'); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok nu poți scrie unei firme blocate'; end $$;
 select as_user('b0000000-0000-0000-0000-000000000009'); select admin_block_company(:'c1', false, 'deblocat');
@@ -97,7 +101,7 @@ select (accept_bid((select id from bids where load_id = :'l' and carrier_company
 select as_user('b0000000-0000-0000-0000-000000000003');
 select t_ok(start_conversation(:'l', :'exp') = :'conv2', 'după atribuire, transportatorul câștigător scrie expeditorului (aceeași conversație)');
 select as_user('b0000000-0000-0000-0000-000000000004');
-do $$ begin perform start_conversation((select id from loads where to_city='Milano' and is_demo=false), (select shipper_company_id from loads where to_city='Milano' and is_demo=false)); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok încărcare atribuită: alți transportatori nu mai pot porni conversații'; end $$;
+do $$ begin perform start_conversation((select id from loads_public where to_city='Milano' and is_demo=false), (select id from companies_public where name='PM Expeditor SRL')); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok încărcare atribuită: alți transportatori nu mai pot porni conversații'; end $$;
 
 -- limită de ritm
 select as_user('b0000000-0000-0000-0000-000000000003');
@@ -120,3 +124,5 @@ set role anon; select as_user('');
 do $$ begin perform 1 from conversation_messages limit 1; raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok anonimii nu au acces la mesaje'; end $$;
 do $$ begin perform unread_message_count(); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok anonimii nu pot apela RPC-urile de mesagerie'; end $$;
 reset role;
+alter table conversations enable trigger guard_conversation_anonymity;
+delete from private.app_settings where key = 'anonymous_shipper';

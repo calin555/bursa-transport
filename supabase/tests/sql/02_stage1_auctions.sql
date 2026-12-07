@@ -18,9 +18,9 @@ insert into loads(shipper_company_id, created_by, from_city, from_country, to_ci
  values (private.my_company_id(), auth.uid(), 'Arad','RO','Viena','AT','prelata',560,1000,'licitatie', now() + interval '1 hour', 'public', 10),
         (private.my_company_id(), auth.uid(), 'Arad','RO','Praga','CZ','prelata',800,1200,'licitatie', now() + interval '1 hour', 'sealed', 10),
         (private.my_company_id(), auth.uid(), 'Arad','RO','Budapesta','HU','prelata',260,500,'licitatie', now() + interval '1 hour', 'public', 10);
-select id as pub from loads where to_city = 'Viena' and created_by = auth.uid() \gset
-select id as sealed from loads where to_city = 'Praga' and created_by = auth.uid() \gset
-select id as snipe from loads where to_city = 'Budapesta' and created_by = auth.uid() \gset
+select id as pub from loads_public where to_city = 'Viena' and created_by = auth.uid() \gset
+select id as sealed from loads_public where to_city = 'Praga' and created_by = auth.uid() \gset
+select id as snipe from loads_public where to_city = 'Budapesta' and created_by = auth.uid() \gset
 
 -- licitație publică inversă
 select as_user('a0000000-0000-0000-0000-000000000002'); select t_ok((place_bid(:'pub', 1000)).price_eur = 1000, 'C1 deschide licitația publică la 1000');

@@ -66,3 +66,18 @@ describe('licitații numărate în meniu = licitații din listă', () => {
     expect(validateLoad('load', { ...base, loadDate: day(in5), bidDeadline: iso(in3) }).bidDeadline).toBeUndefined();
   });
 });
+
+import { shipperAnonymousToCarriers } from '../../src/data/rules.js';
+describe('expeditor anonim până la atribuire', () => {
+  const l = (o) => ({ kind: 'load', source: 'platforma', bidMode: 'licitatie', carrierId: null, ...o });
+  it('licitațiile și „Rezervă acum” sunt anonime până la atribuire', () => {
+    expect(shipperAnonymousToCarriers(l())).toBe(true);
+    expect(shipperAnonymousToCarriers(l({ bidMode: 'fix' }))).toBe(true);
+    expect(shipperAnonymousToCarriers(l({ carrierId: 'c1' }))).toBe(false);
+  });
+  it('„doar contact” și Facebook nu sunt anonime', () => {
+    expect(shipperAnonymousToCarriers(l({ bidMode: 'contact' }))).toBe(false);
+    expect(shipperAnonymousToCarriers(l({ source: 'facebook' }))).toBe(false);
+    expect(shipperAnonymousToCarriers({ kind: 'truck' })).toBe(false);
+  });
+});

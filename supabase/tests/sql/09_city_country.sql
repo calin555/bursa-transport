@@ -28,9 +28,9 @@ end $$;
 insert into loads(shipper_company_id, created_by, from_city, from_country, to_city, to_country, vehicle_type, weight_t, distance_km, bid_mode)
 values (private.my_company_id(), auth.uid(), 'Timișoara','RO','Iași','RO','prelata',22,620,'contact'),
        (private.my_company_id(), auth.uid(), 'Oraș Inventat','GR','Viena','AT','prelata',10,900,'contact');
-select t_ok((select count(*) from loads where created_by = auth.uid()) = 2, 'orașe corecte și orașe necunoscute acceptate');
+select t_ok((select count(*) from loads_public where created_by = auth.uid()) = 2, 'orașe corecte și orașe necunoscute acceptate');
 do $$ begin
-  update loads set to_country = 'GR' where created_by = auth.uid() and to_city = 'Iași';
+  update loads set to_country = 'GR' where id in (select id from loads_public where created_by = auth.uid() and to_city = 'Iași');
   raise exception 'SHOULD FAIL';
 exception when check_violation then raise notice 'ok schimbarea țării în Grecia respinsă la editare';
 end $$;

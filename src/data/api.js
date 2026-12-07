@@ -5,6 +5,6 @@
  * Feed-ul Facebook (public/data/facebook-posts.json, actualizat de `npm run import:fb`) e citit separat (feed.js).
  */
 export * from './api-remote';
-export { biddingOpen, listedAuction, canBookNow, STATUS_FLOW, maxAllowedBid } from './rules';
+export { biddingOpen, listedAuction, shipperAnonymousToCarriers, canBookNow, STATUS_FLOW, maxAllowedBid } from './rules';
 export { serverNow } from './clock';
 export const isLive = true;

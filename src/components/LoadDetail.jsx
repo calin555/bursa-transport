@@ -116,7 +116,8 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
   };
   const shipper = companies[l.shipperId];
   const carrier = companies[l.carrierId];
-  const contactOnly = l.bidMode === 'contact' || l.source === 'facebook' || !l.shipperId;
+  const contactOnly = l.bidMode === 'contact' || l.source === 'facebook' || (!l.shipperId && !l.shipperAnonymous);
+  const anonToCarriers = api.shipperAnonymousToCarriers(l);
   const isOwner = session.role === 'shipper' && l.shipperId === session.companyId;
   const isAssigned = session.role === 'carrier' && l.carrierId === session.companyId;
   const open = api.biddingOpen(l);
@@ -252,18 +253,18 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
               {msgs.length === 0 && <p className="muted small">Nicio întrebare încă.</p>}
               <div className="msgs">
                 {msgs.map((m) => (
-                  <div key={m.id} className={`msg${m.companyId === l.shipperId ? ' from-shipper' : ''}`}>
-                    <b>{companies[m.companyId]?.name || 'Firmă'}</b> {m.companyId === l.shipperId && <span className="badge mine">expeditor</span>} <small className="muted">{timeAgo(m.createdAt)}</small>
+                  <div key={m.id} className={`msg${m.fromShipper ? ' from-shipper' : ''}`}>
+                    <b>{m.fromShipper && !m.companyId ? 'Expeditor' : companies[m.companyId]?.name || 'Firmă'}</b> {m.fromShipper && <span className="badge mine">expeditor</span>} <small className="muted">{timeAgo(m.createdAt)}</small>
                     <p>{m.text}</p>
                   </div>
                 ))}
               </div>
               {!session.companyId && session.live && <p className="hint">Întrebările sunt vizibile firmelor înregistrate. <button className="link" onClick={() => go('account')}>Intră în cont</button></p>}
               {(session.companyId || !session.live) && <form className="msg-form" onSubmit={(e) => { e.preventDefault(); const t = e.target.elements.msg.value; act(() => api.sendMessage(l.id, t), 'Mesaj trimis'); e.target.reset(); }}>
-                <input name="msg" aria-label="Mesaj" placeholder={`Scrie ca ${companies[session.companyId]?.name || 'firma ta'}…`} />
+                <input name="msg" aria-label="Mesaj" placeholder={isOwner && anonToCarriers ? 'Răspunde ca „Expeditor” (numele firmei rămâne ascuns până la atribuire)…' : `Scrie ca ${companies[session.companyId]?.name || 'firma ta'}…`} />
                 <button className="btn">Trimite</button>
               </form>}
-              <p className="hint">Nu publica telefonul înainte de atribuire; datele de contact se deschid automat după rezervare.</p>
+              <p className="hint">{isOwner && anonToCarriers ? 'Până la atribuire rămâi anonim: nu scrie numele firmei sau telefonul în răspunsuri.' : 'Nu publica telefonul înainte de atribuire; datele de contact se deschid automat după rezervare.'}</p>
             </div>
           )}
 
@@ -334,7 +335,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                       )}
                       {open ? <BidForm l={l} ins={ins} myBid={myBid} maxBid={maxBid} onSubmit={(price, note) => act(() => api.placeBid(l.id, { price, note }), myBid ? 'Oferta a fost actualizată' : 'Oferta a fost trimisă')} onWithdraw={myBid && ['activa', 'contraoferta'].includes(myBid.status) ? () => act(() => api.withdrawBid(myBid.id), 'Oferta a fost retrasă') : null} />
                         : isAuction && <p className="muted small">Licitația s-a încheiat; expeditorul alege o ofertă.{myBid ? ` Oferta ta: ${money(myBid.price)}.` : ''}</p>}
-                      {canDm && l.status === 'activ' && (
+                      {canDm && l.status === 'activ' && !anonToCarriers && (
                         <button className="btn wide dm-btn" style={{ marginTop: 10 }} onClick={() => dm(l.shipperId)}><MessagesSquare className="ico-sm" aria-hidden /> Mesaj privat către expeditor</button>
                       )}
                       {open && !sealed && <ProxyForm proxy={proxy} maxBid={maxBid} onSet={(v) => act(() => api.setProxyBid(l.id, v), 'Licitare automată activă')} onCancel={() => act(() => api.cancelProxyBid(l.id), 'Licitare automată oprită')} />}
@@ -407,7 +408,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                           {b.note && <p className="bid-note">„{b.note}”</p>}
                           <div className="bid-foot">
                             <span className={`bid-status ${b.status}`}>{BID_STATUS[b.status]}{b.status === 'contraoferta' ? `: ${money(b.counterPrice)}` : ''}{b.bookNow ? ' · Rezervă acum' : ''}</span>
-                            {isOwner && canDm && l.status === 'activ' && <button className="btn small dm-btn" onClick={() => dm(b.carrierId)} aria-label={`Mesaj privat către ${c?.name || 'transportator'}`}><MessagesSquare className="ico-sm" aria-hidden /> Mesaj</button>}
+                            {isOwner && canDm && l.status === 'activ' && !anonToCarriers && <button className="btn small dm-btn" onClick={() => dm(b.carrierId)} aria-label={`Mesaj privat către ${c?.name || 'transportator'}`}><MessagesSquare className="ico-sm" aria-hidden /> Mesaj</button>}
                             {isOwner && l.status === 'activ' && ['activa', 'contraoferta'].includes(b.status) && (
                               <span className="btns">
                                 <button className="btn small success" onClick={async () => (await dialog.confirm({ title: 'Accepți oferta?', message: 'Încărcarea va fi atribuită acestui transportator, iar celelalte oferte se închid. Datele de contact devin vizibile pentru ambele părți.', details: <><div><span>Transportator</span><b>{c?.name || 'nespecificat'}</b></div><div><span>Preț</span><b>{money(b.price)}</b></div>{km ? <div><span>€/km</span><b>{perKm(b.price, km).toFixed(2)}</b></div> : null}</>, confirmLabel: 'Acceptă și atribuie', tone: 'success' })) && act(() => api.acceptBid(b.id), 'Ofertă acceptată – încărcarea este Atribuită')}>Acceptă</button>
@@ -424,6 +425,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
               )}
 
               {shipper && <CompanyCard c={shipper} kind="Expeditor" go={go} />}
+              {!shipper && l.shipperAnonymous && <AnonymousShipperCard l={l} />}
               {carrier && l.status !== 'activ' && <CompanyCard c={carrier} kind="Transportator" go={go} />}
             </>
           )}
@@ -441,6 +443,30 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
         </div>
       )}
     </section>
+  );
+}
+
+// Expeditorul în timpul licitației: reputația da, identitatea și contactul nu (le dă serverul doar după atribuire).
+function AnonymousShipperCard({ l }) {
+  return (
+    <div className="card company-mini" data-testid="anonymous-shipper">
+      <div className="kind-tag">Expeditor</div>
+      <div className="row"><Lock className="ico-sm" aria-hidden /><b>Identitate ascunsă până la atribuire</b></div>
+      {l.shipperReputationShown ? (<>
+        <div>{l.shipperRatingBand !== '0' && l.shipperRatingAvg != null ? <span className="row" style={{ gap: 6 }}><Stars value={l.shipperRatingAvg} /> <span className="muted small">{l.shipperRatingBand} evaluări</span></span> : <span className="muted small">Fără evaluări încă</span>}</div>
+        <div className="mini-stats">
+          {l.shipperVerified && <span><BadgeCheck className="ico-sm" aria-hidden /> Firmă verificată (ANAF / VIES)</span>}
+          <span><CheckCircle2 className="ico-sm" aria-hidden /> {l.shipperCompletedBand === '0' ? 'Nicio cursă finalizată încă' : `${l.shipperCompletedBand} curse finalizate`}</span>
+          <span><Wallet className="ico-sm" aria-hidden /> Termen de plată: <b>{l.paymentTerms ? `${l.paymentTerms} zile` : 'nespecificat'}</b></span>
+        </div>
+      </>) : (
+        <div className="mini-stats">
+          <span className="muted small">Reputația nu se afișează: profilul acestui expeditor ar fi ușor de recunoscut.</span>
+          <span><Wallet className="ico-sm" aria-hidden /> Termen de plată: <b>{l.paymentTerms ? `${l.paymentTerms} zile` : 'nespecificat'}</b></span>
+        </div>
+      )}
+      <p className="hint" style={{ margin: 0 }}>Numele firmei și datele de contact se văd după ce expeditorul îți acceptă oferta. Ratingul și numărul de curse sunt rotunjite, ca să nu poată fi recunoscut expeditorul.</p>
+    </div>
   );
 }
 

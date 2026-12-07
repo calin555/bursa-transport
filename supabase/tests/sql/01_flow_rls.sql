@@ -12,7 +12,7 @@ select (register_company('Expeditor Test SRL','shipper','RO1001','Cluj','+407001
 reset role; update companies set commercial_status = 'approved' where not is_demo; set role authenticated;  -- activare comercială (etapa 2) pentru firmele de test
 insert into loads(shipper_company_id, created_by, from_city, from_country, to_city, to_country, vehicle_type, weight_t, distance_km, bid_mode, bid_deadline, book_now_eur, phone, contact_name)
  values (private.my_company_id(), auth.uid(), 'Cluj-Napoca','RO','Munchen','DE','prelata',20,1100,'licitatie_fix', now() + interval '1 day', 1400, '+40 711 111 111', 'Ion Test');
-select id as lid from loads where created_by = auth.uid() \gset
+select id as lid from loads_public where created_by = auth.uid() \gset
 select as_user('22222222-2222-2222-2222-222222222222');
 select (register_company('Trans A SRL','carrier','RO2002','Sibiu','+40700200200','Ana')).id is not null as reg \gset
 reset role; update companies set commercial_status = 'approved' where not is_demo; set role authenticated;  -- activare comercială (etapa 2) pentru firmele de test
@@ -35,7 +35,7 @@ select t_ok((accept_counter((select id from bids where load_id = :'lid' and stat
 select t_ok((select status = 'atribuit' and final_price_eur = 1220 and awarded_by = 'counter' from loads where id = :'lid'), 'încărcare atribuită la prețul contraofertei');
 select t_ok((select count(*) from bids where load_id = :'lid' and status = 'respinsa') = 1, 'celelalte oferte respinse automat');
 select as_user('33333333-3333-3333-3333-333333333333');
-do $$ begin perform book_now((select id from loads where created_by = '11111111-1111-1111-1111-111111111111')); raise exception 'SHOULD FAIL'; exception when raise_exception then if sqlerrm like 'SHOULD%' then raise; end if; raise notice 'ok dublă atribuire blocată (%)', sqlerrm; end $$;
+do $$ begin perform book_now((select id from loads_public where created_by = '11111111-1111-1111-1111-111111111111')); raise exception 'SHOULD FAIL'; exception when raise_exception then if sqlerrm like 'SHOULD%' then raise; end if; raise notice 'ok dublă atribuire blocată (%)', sqlerrm; end $$;
 select t_ok((select count(*) from bookings where load_id = :'lid') = 0, 'rezervarea nu e vizibilă terților');
 do $$ begin perform phone from loads limit 1; raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok coloana telefon e ascunsă'; end $$;
 select t_ok((select count(*) from load_contact(:'lid')) = 0, 'un terț nu vede contactul');
@@ -45,7 +45,7 @@ select set_load_status(:'lid', 'in_tranzit');
 select set_load_status(:'lid', 'livrat');
 insert into ratings(booking_id, company_id, by_company_id, stars, comment)
   select id, shipper_company_id, carrier_company_id, 5, 'plată rapidă' from bookings where load_id = :'lid';
-do $$ begin insert into ratings(booking_id, company_id, by_company_id, stars) select b.id, (select id from companies where name = 'Trans B SRL'), b.carrier_company_id, 1 from bookings b where b.load_id = (select id from loads where created_by = '11111111-1111-1111-1111-111111111111'); raise exception 'SHOULD FAIL'; exception when insufficient_privilege or check_violation then raise notice 'ok rating fals blocat'; end $$;
+do $$ begin insert into ratings(booking_id, company_id, by_company_id, stars) select b.id, (select id from companies where name = 'Trans B SRL'), b.carrier_company_id, 1 from bookings b where b.load_id = (select id from loads_public where created_by = '11111111-1111-1111-1111-111111111111'); raise exception 'SHOULD FAIL'; exception when insufficient_privilege or check_violation then raise notice 'ok rating fals blocat'; end $$;
 select t_ok((select rating_count = 1 and completed = 1 from companies_public where name = 'Expeditor Test SRL'), 'rating și curse finalizate agregate');
 select t_ok((select array_agg(status order by at) = '{atribuit,in_tranzit,livrat}' from load_status_events where load_id = :'lid'), 'istoric status complet');
 do $$ begin update companies set cui_verified = true where id = private.my_company_id(); raise exception 'SHOULD FAIL'; exception when insufficient_privilege then raise notice 'ok insigna „verificat” nu poate fi setată de utilizator'; end $$;

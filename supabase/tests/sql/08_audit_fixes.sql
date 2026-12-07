@@ -27,7 +27,7 @@ exception when check_violation then raise notice 'ok încărcare cu link javascr
 end $$;
 insert into loads(shipper_company_id, created_by, from_city, from_country, to_city, to_country, vehicle_type, weight_t, distance_km, bid_mode, source, source_url)
 values (private.my_company_id(), auth.uid(), 'Cluj-Napoca','RO','Munchen','DE','prelata',20,1100,'contact','facebook','https://www.facebook.com/groups/1/posts/2/');
-select t_ok((select count(*) from loads where created_by = auth.uid() and source_url like 'https://www.facebook.com/%') = 1, 'încărcare cu link Facebook valid acceptată');
+select t_ok((select count(*) from loads_public where created_by = auth.uid() and source_url like 'https://www.facebook.com/%') = 1, 'încărcare cu link Facebook valid acceptată');
 
 select as_user('a0d10000-0000-0000-0000-000000000002');
 do $$ begin

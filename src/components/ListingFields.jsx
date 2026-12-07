@@ -53,7 +53,7 @@ export default function ListingFields({ kind, values: v, errors = {}, onChange, 
     </>
   );
   const notes = (
-    <Field label="Observații" wide hint="Telefoanele, emailurile și linkurile de chat scrise aici se ascund automat. Contactul se pune în câmpul Telefon (vizibil doar firmelor activate).">
+    <Field label="Observații" wide hint={kind === 'load' && v.bidMode !== 'contact' ? 'Nu scrie numele firmei: până la atribuire rămâi anonim pentru transportatori. Telefoanele, emailurile și linkurile de chat se ascund automat.' : 'Telefoanele, emailurile și linkurile de chat scrise aici se ascund automat. Contactul se pune în câmpul Telefon (vizibil doar firmelor activate).'}>
       <textarea rows={3} value={v.notes ?? ''} onChange={set('notes')} placeholder="Detalii despre marfă, ADR, ramplă, program…" />
     </Field>
   );

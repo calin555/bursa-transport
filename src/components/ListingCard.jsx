@@ -13,6 +13,7 @@ export function Badges({ l }) {
     <>
       {l.kind === 'load' && isGroupage(l) && <span className="badge groupage" title="Ocupă doar o parte din camion">Grupaj{l.pallets ? ` · ${l.pallets} paleți` : l.ldm ? ` · ${l.ldm} m` : ''}</span>}
       {l.kind === 'truck' && truckFreePallets(l) != null && <span className="badge groupage" title="Camionul mai are loc pentru grupaj">Loc grupaj: {l.freePallets ? `${l.freePallets} paleți` : `${l.freeLdm} m`}</span>}
+      {l.kind === 'load' && l.shipperAnonymous && <span className="badge shipper-rep" title="Expeditor anonim până la atribuire: vezi reputația, nu identitatea">{!l.shipperReputationShown ? 'Expeditor anonim' : l.shipperRatingBand !== '0' && l.shipperRatingAvg != null ? `Expeditor ★ ${l.shipperRatingAvg}` : 'Expeditor fără evaluări'}{l.shipperReputationShown && l.shipperVerified ? ' · verificat' : ''}</span>}
       {l.demo && <span className="badge demo" title="Anunț demonstrativ, cu date fictive">Date demonstrative</span>}
       {l.source === 'facebook' && <span className="badge fb">Preluat din Facebook</span>}
       {contactOnly && <span className="badge contact" title="Fără licitație: contactezi direct expeditorul">Doar contact</span>}

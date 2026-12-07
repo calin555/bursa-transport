@@ -57,10 +57,11 @@ insert into loads(shipper_company_id, created_by, from_city, from_country, to_ci
   values (private.my_company_id(), auth.uid(), 'Cluj','RO','Wien','AT','prelata',800,900,'licitatie', now() + interval '1 hour', '+40 733 333 333', 'Ana');
 insert into loads(shipper_company_id, created_by, from_city, from_country, to_city, to_country, vehicle_type, distance_km, bid_mode, phone, contact_name)
   values (private.my_company_id(), auth.uid(), 'Cluj','RO','Graz','AT','prelata',800,'contact', '+40 744 444 444', 'Ana');
-select t_ok((select count(*) from loads where created_by = auth.uid()) = 2, 'după aprobarea adminului expeditorul publică');
+select t_ok((select count(*) from loads_public where created_by = auth.uid()) = 2, 'după aprobarea adminului expeditorul publică');
 select t_ok((select count(*) from notifications where user_id = auth.uid() and kind = 'commercial_approved') = 1, 'notificare în aplicație la aprobare');
-select id as lw from loads where to_city = 'Wien' and created_by = auth.uid() \gset
-select id as lg from loads where to_city = 'Graz' and created_by = auth.uid() \gset
+select id as lw from loads_public where to_city = 'Wien' and created_by = auth.uid() \gset
+select id as lg from loads_public where to_city = 'Graz' and created_by = auth.uid() \gset
+select set_config('q.shipper', private.my_company_id()::text, false) is not null as _s \gset
 
 select as_user('c0000000-0000-0000-0000-000000000001');
 select set_config('q.lw', :'lw', false) is not null as _s \gset
@@ -70,8 +71,8 @@ do $$ begin insert into trucks(carrier_company_id, created_by, loc_city, loc_cou
   exception when sqlstate 'P0403' then raise notice 'ok nu poate publica camioane'; end $$;
 do $$ begin insert into messages(load_id, company_id, author_id, body) values (current_setting('q.lw')::uuid, private.my_company_id(), auth.uid(), 'salut'); raise exception 'SHOULD FAIL';
   exception when sqlstate 'P0403' then raise notice 'ok nu poate pune întrebări (contact)'; end $$;
-do $$ begin perform start_conversation(current_setting('q.lw')::uuid, (select shipper_company_id from loads where id = current_setting('q.lw')::uuid), 'salut'); raise exception 'SHOULD FAIL';
-  exception when sqlstate 'P0403' then raise notice 'ok nu poate trimite mesaje private'; end $$;
+do $$ begin perform start_conversation(current_setting('q.lw')::uuid, current_setting('q.shipper')::uuid, 'salut'); raise exception 'SHOULD FAIL';
+  exception when sqlstate 'P0403' or insufficient_privilege then raise notice 'ok nu poate trimite mesaje private'; end $$;
 select t_ok((select count(*) from load_contact(:'lg')) = 0, 'contactul anunțurilor „doar contact” e ascuns înainte de aprobare');
 
 -- ---------- etapa 2: email + verificări → auto-aprobare ----------

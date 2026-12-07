@@ -19,9 +19,9 @@ insert into loads(shipper_company_id, created_by, from_city, from_country, to_ci
  values (private.my_company_id(), auth.uid(), 'Satu Mare','RO','Cracovia','PL','prelata',620,600,'licitatie', now() + interval '2 hours', 'public', 10, false),
         (private.my_company_id(), auth.uid(), 'Arad','RO','Viena','AT','prelata',560,900,'licitatie', now() + interval '2 hours', 'sealed', 10, false),
         (private.my_company_id(), auth.uid(), 'Oradea','RO','Praga','CZ','prelata',700,800,'licitatie', now() + interval '2 hours', 'public', 10, false);
-select id as pub from loads where to_city = 'Cracovia' and created_by = auth.uid() and is_demo = false \gset
-select id as sealed from loads where to_city = 'Viena' and created_by = auth.uid() and is_demo = false order by created_at desc limit 1 \gset
-select id as awardl from loads where to_city = 'Praga' and created_by = auth.uid() and is_demo = false \gset
+select id as pub from loads_public where to_city = 'Cracovia' and created_by = auth.uid() and is_demo = false \gset
+select id as sealed from loads_public where to_city = 'Viena' and created_by = auth.uid() and is_demo = false order by created_at desc limit 1 \gset
+select id as awardl from loads_public where to_city = 'Praga' and created_by = auth.uid() and is_demo = false \gset
 
 -- depășire: C1 520, C2 430 → C1 e anunțat, C2 nu; fără auto-notificare pe sine
 select as_user('f0000000-0000-0000-0000-000000000002');
@@ -94,7 +94,7 @@ select t_ok(set_email_notifications(true) = true, 'opt-out anulat');
 -- zero oferte
 insert into loads(shipper_company_id, created_by, from_city, from_country, to_city, to_country, vehicle_type, bid_mode, bid_deadline, auction_visibility, auto_award)
  values (private.my_company_id(), auth.uid(), 'Bacău','RO','Berlin','DE','prelata','licitatie', clock_timestamp() + interval '1 hour', 'public', false);
-select id as empty from loads where to_city = 'Berlin' and created_by = auth.uid() and is_demo = false \gset
+select id as empty from loads_public where to_city = 'Berlin' and created_by = auth.uid() and is_demo = false \gset
 reset role;
 update loads set bid_deadline = clock_timestamp() - interval '1 minute' where id = :'empty';
 select t_ok(private.notify_closed_auctions() >= 1, 'închiderea licitației fără oferte');
