@@ -65,7 +65,8 @@ Actualizat: 6 decembrie 2026. Marcaje:
 ## 3. Autentificare și email
 - [GATA] Cont fără parolă (link pe email), confirmare email prin link, reautentificare (step-up) pentru IBAN și telefon.
 - [GATA ACUM] Clientul Supabase are activată opțiunea experimentală pentru passkeys (`auth.experimental.passkey`). Fără ea, butoanele de passkey nu ar fi mers nici după activarea din panou.
-- [PANOU] **Passkeys** (gratuit, beta): Authentication → Passkeys → Enable.
+- [GATA ACUM] Passkeys activate pe 7 decembrie 2026 (RP ID `cargobursa.ro`, origini `https://cargobursa.ro`, `https://www.cargobursa.ro`), testate pe telefon.
+- Detalii (pentru referință) – **Passkeys** (gratuit, beta): Authentication → Passkeys → Enable.
   - Relying Party Display Name: „Bursa Transport”.
   - RP ID: `calin555.github.io` (sau domeniul tău, dacă îl cumperi **înainte**).
   - Origins: `https://calin555.github.io`.
