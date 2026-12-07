@@ -69,13 +69,15 @@ Actualizat: 6 decembrie 2026. Marcaje:
   - RP ID: `calin555.github.io` (sau domeniul tău, dacă îl cumperi **înainte**).
   - Origins: `https://calin555.github.io`.
   - Passkey-urile sunt legate de RP ID: dacă schimbi domeniul după activare, utilizatorii trebuie să-și refacă passkey-ul. **Recomandare:** activează passkeys abia după ce ai domeniul.
-- [CALIN] **SMTP propriu (obligatoriu pentru lansare):** emailul inclus în Supabase trimite doar câteva mesaje pe oră.
+- [GATA ACUM] SMTP propriu prin Resend (domeniul `cargobursa.ro` verificat, regiunea UE), configurat pe 7 decembrie 2026. [CALIN] Rămâne de mărit „emails per hour” în Rate Limits.
+- Detalii (pentru referință) – **SMTP propriu:** emailul inclus în Supabase trimite doar câteva mesaje pe oră.
   - Resend (gratuit până la 3.000 emailuri/lună, apoi 20 $/lună) sau Brevo (gratuit 300/zi).
   - Necesită domeniul tău, verificat prin DNS (SPF, DKIM).
   - Supabase → Authentication → Emails → SMTP Settings: host `smtp.resend.com`, port 465, user `resend`, parolă = cheia API, expeditor `noreply@<domeniu>`. **[PANOU]**
   - Apoi Authentication → Rate Limits → „emails per hour” = 100 sau mai mult. **[PANOU]**
   - Template Magic Link: adaugă `{{ .Token }}` pentru confirmarea prin cod. **[PANOU]**
-- [CALIN] **Emailuri de notificare** (depășire ofertă, închiderea licitației, câștig/pierdere, aprobat, respins, IBAN schimbat): stau în `email_outbox` cu starea „neconfigurat”. Notificările din aplicație (clopoțel) funcționează fără nicio cheie. Ca să pornească și emailul:
+- [GATA ACUM] Emailurile de notificare pleacă prin Resend din 7 decembrie 2026 (`pg_net` + Vault + `EMAIL_FLUSH_SECRET`; test trimis cu succes). Cele 16 emailuri vechi cu starea „neconfigurat” nu se mai trimit.
+- Detalii (pentru referință) – **Emailuri de notificare** (depășire ofertă, închiderea licitației, câștig/pierdere, aprobat, respins, IBAN schimbat): stau în `email_outbox` cu starea „neconfigurat”. Notificările din aplicație (clopoțel) funcționează fără nicio cheie. Ca să pornească și emailul:
   1. Cont la [Resend](https://resend.com) (gratuit până la 3.000/lună) sau [Brevo](https://www.brevo.com) (gratuit 300/zi). Verifică domeniul `cargobursa.ro` (sau, până atunci, folosește expeditorul de test al furnizorului).
   2. Supabase → Edge Functions → Secrets:
      - `RESEND_API_KEY` = cheia Resend **sau** `BREVO_API_KEY` = cheia Brevo;
