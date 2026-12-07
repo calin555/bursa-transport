@@ -50,7 +50,8 @@ Actualizat: 6 decembrie 2026. Marcaje:
 - [GATA ACUM] Pagina **Contact** (`#/contact`, link în subsol): email + cine operează site-ul. Termenii și Politica de confidențialitate au secțiunea „Cine operează platforma” / „Operatorul datelor”. Toate citesc din `src/data/site-info.js`.
 - [GATA ACUM] Operator: Oldwood Transilvania SRL, CUI RO37435055, telefon 0733 804 323 (în `src/data/site-info.js`).
 - [GATA ACUM] Datele operatorului sunt complete: Reg. Com. J2017001831120, sediul în Huedin, Av. Iancu nr. 108A, jud. Cluj (`src/data/site-info.js`).
-- [CALIN] **Adresa `contact@cargobursa.ro`** (redirecționare gratuită către Gmail-ul tău, ~10 minute). Alege UNA dintre variante:
+- [GATA ACUM] `contact@cargobursa.ro` se redirecționează prin ImprovMX către Gmail (MX + SPF comun cu Resend: `v=spf1 include:spf.improvmx.com include:amazonses.com ~all`), testat pe 7 decembrie 2026.
+- Detalii (pentru referință) – **Adresa `contact@cargobursa.ro`** (redirecționare gratuită către Gmail-ul tău, ~10 minute). Alege UNA dintre variante:
   - **Cloudflare Email Routing** – doar dacă DNS-ul domeniului e (sau îl muți) la Cloudflare: Cloudflare → `cargobursa.ro` → Email → Email Routing → Get started → Custom address `contact` → Destination = Gmail-ul tău → confirmi emailul primit → „Add records and enable” (adaugă singur MX + SPF).
   - **ImprovMX** (DNS rămâne la firma de la care ai cumpărat domeniul): cont pe improvmx.com cu domeniul `cargobursa.ro`, alias `contact` → Gmail-ul tău. În panoul DNS al domeniului adaugi:
     - `MX` `@` → `mx1.improvmx.com` (prioritate 10) și `MX` `@` → `mx2.improvmx.com` (prioritate 20);
