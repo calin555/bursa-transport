@@ -115,7 +115,8 @@ Actualizat: 6 decembrie 2026. Marcaje:
 
 ## 7. Domeniu propriu: `cargobursa.ro`
 - [GATA] Aplicația și workflow-ul sunt pregătite: calea de bază, adresa publică, canonical, OG, sitemap și robots se generează din variabila `CUSTOM_DOMAIN`. Funcțiile edge acceptă implicit `https://cargobursa.ro` și `https://www.cargobursa.ro` (după redeploy-ul lor).
-- [CALIN] Pași, **în ordinea asta** (dacă domeniul se activează în GitHub înainte de DNS, site-ul e inaccesibil până propagă DNS-ul):
+- [GATA ACUM] Pe 7 decembrie 2026 site-ul rulează pe `https://cargobursa.ro`: DNS configurat, domeniu setat în GitHub Pages cu HTTPS, variabila `CUSTOM_DOMAIN`, republicare făcută. Funcțiile edge acceptă deja domeniul. De confirmat: Supabase → Authentication → URL Configuration (pasul 5).
+- Pașii folosiți (pentru referință), **în ordinea asta** (dacă domeniul se activează în GitHub înainte de DNS, site-ul e inaccesibil până propagă DNS-ul):
   1. **DNS** la firma de la care ai cumpărat domeniul (panoul de administrare DNS al `cargobursa.ro`):
      - șterge înregistrările implicite `A`/`AAAA` pentru `@` și `www` (pagina de parcare a registrarului), dacă există;
      - 4 înregistrări `A` pentru `@`: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`;
