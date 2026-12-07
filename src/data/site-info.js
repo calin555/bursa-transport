@@ -1,13 +1,12 @@
 // Cine operează site-ul și cum poate fi contactat. SINGURA sursă pentru aceste date:
 // pagina Contact, Termenii, Politica de confidențialitate și subsolul le citesc de aici.
-// Completează câmpurile `null` când ai datele firmei (din certificatul de înregistrare ONRC).
 // Câmpurile necompletate se afișează „nespecificat” – nu inventa valori.
 
 export const OPERATOR = {
   name: 'Oldwood Transilvania SRL',
   cui: 'RO37435055',
-  regCom: null,    // nr. Registrul Comerțului, ex. „J12/1234/2026”
-  address: null,   // sediul social complet
+  regCom: 'J2017001831120',                       // nr. Registrul Comerțului (format ONRC nou)
+  address: 'Av. Iancu nr. 108A, Huedin, jud. Cluj', // sediul social
 };
 
 export const CONTACT_EMAIL = 'contact@cargobursa.ro';
