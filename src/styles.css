@@ -699,6 +699,8 @@ section > h2 { margin: 20px 0 8px; } section > h2:first-of-type { margin-top: 4p
 .ico-xl { width: 40px; height: 40px; color: var(--primary-text); }
 .storage-notice { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 60; max-width: 560px; margin-inline: auto; display: flex; gap: 12px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 28px rgba(0,0,0,.14); padding: 12px 14px; font-size: .8125rem; }
 .storage-notice p { margin: 0; flex: 1; }
+.analytics-notice { flex-wrap: wrap; }
+.analytics-notice p { flex-basis: 100%; }
 @media (max-width: 960px) { .storage-notice { bottom: calc(var(--bottom) + 12px + env(safe-area-inset-bottom)); } }
 .legal-draft { border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--line)); background: var(--amber-soft); color: var(--text); border-radius: 10px; padding: 10px 12px; font-size: .8125rem; margin: 8px 0 14px; }
 .audit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; } .audit-list li { border-bottom: 1px solid var(--line); padding-bottom: 8px; word-break: break-word; }

@@ -9,6 +9,7 @@ const BASE = process.env.BASE_PATH || '/';
 process.env.VITE_SITE_URL = (process.env.VITE_SITE_URL || `https://calin555.github.io${BASE}`).replace(/\/?$/, '/');
 const SITE = process.env.VITE_SITE_URL;
 const NOINDEX = /\/dev\/$/.test(BASE);  // previzualizarea de dezvoltare nu se indexează
+const ANALYTICS = SITE === 'https://cargobursa.ro/';
 
 function seoFiles() {
   return {
@@ -46,11 +47,11 @@ function csp(mode) {
           .map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
         const policy = [
           "default-src 'self'",
-          `script-src 'self' ${hashes.join(' ')} 'wasm-unsafe-eval' https://challenges.cloudflare.com https://js.sentry-cdn.com https://browser.sentry-cdn.com https://cdn.jsdelivr.net`,
+          `script-src 'self' ${hashes.join(' ')} 'wasm-unsafe-eval' https://challenges.cloudflare.com https://js.sentry-cdn.com https://browser.sentry-cdn.com https://cdn.jsdelivr.net${ANALYTICS ? ' https://www.googletagmanager.com' : ''}`,
           "style-src 'self' 'unsafe-inline'",
-          "img-src 'self' data: blob: https://tile.openstreetmap.org" + (sb ? ` ${sb}` : ''),
+          "img-src 'self' data: blob: https://tile.openstreetmap.org" + (sb ? ` ${sb}` : '') + (ANALYTICS ? ' https://*.google-analytics.com https://*.googletagmanager.com' : ''),
           "font-src 'self' data:",
-          `connect-src 'self'${sb ? ` ${sb} ${sbWs}` : ''} https://cdn.jsdelivr.net https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://*.ingest.us.sentry.io https://challenges.cloudflare.com`,
+          `connect-src 'self'${sb ? ` ${sb} ${sbWs}` : ''} https://cdn.jsdelivr.net https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://*.ingest.us.sentry.io https://challenges.cloudflare.com${ANALYTICS ? ' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com' : ''}`,
           "worker-src 'self' blob:",
           'frame-src https://challenges.cloudflare.com',
           "object-src 'none'",

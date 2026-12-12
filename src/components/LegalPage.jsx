@@ -1,5 +1,6 @@
 // Termeni și condiții + Politica de confidențialitate (versiunea curentă se salvează la acceptare, cu data și ora).
 import * as api from '../data/api';
+import { analyticsEnabled } from '../data/analytics';
 import { OPERATOR, CONTACT_EMAIL, CONTACT_PHONE, shown } from '../data/site-info';
 
 const OP = `${shown(OPERATOR.name)} (CUI ${shown(OPERATOR.cui)}, Reg. Com. ${shown(OPERATOR.regCom)}, sediul: ${shown(OPERATOR.address)})`;
@@ -22,7 +23,8 @@ const PRIVACY = [
   ['Documente și OCR', 'Citirea automată a documentelor (OCR) rulează în browserul tău; fotografia se trimite doar când o confirmi și este văzută numai de echipa de verificare. Nu păstrăm CNP-ul.'],
   ['Unde sunt datele', 'Baza de date și fișierele sunt găzduite în Uniunea Europeană (Supabase, Frankfurt). Site-ul este servit prin GitHub Pages.'],
   ['Cât timp', 'Cât timp contul este activ și apoi atât cât cere legea (ex. evidențe contabile); documentele de verificare se șterg la închiderea contului, cu excepția celor necesare pentru dispute sau obligații legale.'],
-  ['Stocare în browser și cookie-uri', 'Folosim doar stocare strict necesară în browser (localStorage): sesiunea de autentificare, tema, preferințele de afișare, favoritele și căutările salvate. Nu folosim cookie-uri de urmărire, analiză sau publicitate. Dacă activăm vreodată astfel de instrumente, îți vom cere acordul înainte.'],
+  ['Stocare în browser și cookie-uri', 'Stocarea necesară în browser păstrează sesiunea de autentificare, tema, preferințele de afișare, favoritele și căutările salvate.'],
+  ...(analyticsEnabled ? [['Statistici opționale de trafic', 'Cu acordul tău, folosim Google Analytics 4 pentru a măsura vizitele și sursele de trafic. Google primește date tehnice despre vizită, cum ar fi informații despre browser și sursa vizitei. Cookie-urile de analiză expiră după 180 de zile. Poți refuza sau retrage acordul oricând din „Preferințe cookie”, în subsolul site-ului.']] : []),
   ['Jurnal de erori', 'Când o pagină dă eroare, browserul trimite automat mesajul tehnic al erorii, pagina (fără parametri), tipul de browser și, dacă ești autentificat, identificatorul contului. Folosim aceste date doar pentru a repara problemele și le ștergem după 30 de zile.'],
   ['Drepturile tale', `Acces, rectificare, ștergere, restricționare, portabilitate și opoziție. Din „Cont → Datele mele” poți descărca datele tale și poți cere ștergerea contului; celelalte cereri le trimiți la ${CONTACT_EMAIL}. Ai dreptul să te adresezi ANSPDCP.`],
 ];

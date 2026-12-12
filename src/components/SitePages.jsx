@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Compass } from 'lucide-react';
+import { ANALYTICS_PREFERENCE, analyticsEnabled, applyAnalyticsConsent, getAnalyticsConsent } from '../data/analytics';
 
 const BASE = import.meta.env.BASE_URL;
 const home = (hash = '#/panou') => { location.href = location.origin + BASE + hash; };
@@ -18,10 +19,13 @@ export function NotFound() {
   );
 }
 
-// Informare despre stocare: site-ul folosește doar stocare strict necesară (sesiune, preferințe), fără cookie-uri
-// de urmărire sau publicitate, deci nu e nevoie de consimțământ – doar de informare (ePrivacy art. 5(3)).
 const KEY = 'bt:storage-notice';
-export function StorageNotice() {
+export function StorageNotice({ settingsOpen, closeSettings }) {
+  if (analyticsEnabled) return <AnalyticsNotice settingsOpen={settingsOpen} closeSettings={closeSettings} />;
+  return <EssentialStorageNotice />;
+}
+
+function EssentialStorageNotice() {
   const [seen, setSeen] = useState(() => { try { return localStorage.getItem(KEY) === '1'; } catch { return true; } });
   if (seen) return null;
   const ok = () => { try { localStorage.setItem(KEY, '1'); } catch { /* mod privat */ } setSeen(true); };
@@ -30,6 +34,35 @@ export function StorageNotice() {
       <p>Folosim doar stocare strict necesară în browser (autentificare, preferințe). <b>Nu folosim cookie-uri de urmărire sau publicitate.</b>{' '}
         <a href={BASE + '#/confidentialitate'}>Detalii</a></p>
       <button className="btn small primary" onClick={ok}>Am înțeles</button>
+    </div>
+  );
+}
+
+function AnalyticsNotice({ settingsOpen, closeSettings }) {
+  const [consent, setConsent] = useState(getAnalyticsConsent);
+  useEffect(() => { applyAnalyticsConsent(consent); }, [consent]);
+  useEffect(() => {
+    const onStorage = (event) => {
+      if (event.key === ANALYTICS_PREFERENCE || event.key === null) setConsent(getAnalyticsConsent());
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  if (consent !== null && !settingsOpen) return null;
+  const choose = (value) => {
+    try { localStorage.setItem(ANALYTICS_PREFERENCE, value); } catch { /* preferința rămâne pentru pagina curentă */ }
+    setConsent(value);
+    closeSettings();
+  };
+  return (
+    <div className="storage-notice analytics-notice" role="region" aria-label="Preferințe cookie" data-testid="storage-notice">
+      <p>Folosim stocare necesară pentru funcționarea site-ului. Cu acordul tău, folosim Google Analytics pentru a măsura vizitele.{' '}
+        <a href={BASE + '#/confidentialitate'}>Detalii</a></p>
+      <div className="btns">
+        <button className="btn small" onClick={() => choose('denied')}>Doar necesare</button>
+        <button className="btn small" onClick={() => choose('granted')}>Acceptă analiza</button>
+      </div>
     </div>
   );
 }

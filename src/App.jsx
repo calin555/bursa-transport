@@ -14,6 +14,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { DialogProvider, useDialog } from './components/Dialog';
 import { NotFound, StorageNotice } from './components/SitePages';
 import { CONTACT_EMAIL } from './data/site-info';
+import { analyticsEnabled } from './data/analytics';
 import { EmptyState, Logo, Skeleton, ToastProvider, useToast } from './components/ui';
 import NotificationBell from './components/NotificationBell';
 
@@ -68,6 +69,7 @@ function Shell() {
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(getSidebarCollapsed);
   const [theme, setTheme] = useState(() => resolveTheme(getThemePref()));
+  const [storageSettingsOpen, setStorageSettingsOpen] = useState(false);
   const page = route.page;
 
   useEffect(() => {
@@ -297,7 +299,7 @@ function Shell() {
 
         <footer className="footer">
           <span>Bursa Transport · licitație inversă pentru transport marfă · EUR, km</span>
-          <span>Anunțurile marcate „Date demonstrative” sunt exemple, nu firme reale · <button className="link small" onClick={() => go('help')}>Ajutor</button> · <button className="link small" onClick={() => go('terms')}>Termeni</button> · <button className="link small" onClick={() => go('privacy')}>Confidențialitate</button> · <button className="link small" onClick={() => go('contact')}>Contact</button></span>
+          <span>Anunțurile marcate „Date demonstrative” sunt exemple, nu firme reale · <button className="link small" onClick={() => go('help')}>Ajutor</button> · <button className="link small" onClick={() => go('terms')}>Termeni</button> · <button className="link small" onClick={() => go('privacy')}>Confidențialitate</button> · <button className="link small" onClick={() => go('contact')}>Contact</button>{analyticsEnabled && <> · <button className="link small" onClick={() => setStorageSettingsOpen(true)}>Preferințe cookie</button></>}</span>
         </footer>
       </div>
 
@@ -307,7 +309,7 @@ function Shell() {
         ))}
       </nav>
 
-      <StorageNotice go={go} />
+      <StorageNotice settingsOpen={storageSettingsOpen} closeSettings={() => setStorageSettingsOpen(false)} />
       {open && <DetailModal l={open} onClose={() => setOpen(null)} company={companies[open.carrierId]} onCompany={(id) => go('company', id)} />}
     </div>
   );
