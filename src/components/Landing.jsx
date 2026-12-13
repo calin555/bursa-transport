@@ -22,8 +22,10 @@ export default function Landing({ items, go, onOpen }) {
     <section className="landing fade-in" data-testid="landing">
       <div className="lp-hero card">
         <Logo variant="wordmark" height={56} className="lp-logo" />
+        <p className="lp-offer" data-testid="lp-offer">Ofertă de lansare · 12 luni gratuit pentru primii înscriși</p>
         <h1>Bursa de transport marfă cu licitație inversă</h1>
         <p className="lp-sub">Expeditorii publică gratuit cursele, transportatorii licitează în timp real, iar tu alegi oferta cea mai bună. România și Uniunea Europeană.</p>
+        <p className="lp-offer-sub" data-testid="lp-offer-sub"><b>12 luni gratuit pentru primii înscriși:</b> expeditori și transportatori publică mărfuri și camioane libere și licitează fără abonament timp de 12 luni. Fără card bancar.</p>
         <div className="lp-ctas">
           <button className="btn primary lg" onClick={() => go('signup')} data-testid="lp-signup">Creează cont gratuit</button>
           <button className="btn lg" onClick={() => go('loads')} data-testid="lp-browse">Vezi cursele disponibile <ArrowRight className="ico-sm" aria-hidden /></button>
@@ -35,7 +37,7 @@ export default function Landing({ items, go, onOpen }) {
         <div className="card lp-aud">
           <div className="card-head"><Package className="ico" aria-hidden /><h2>Pentru expeditori</h2></div>
           <ul className="lp-list">
-            <li>Publici cursa gratuit, în două minute.</li>
+            <li>Publici cursa gratuit, în două minute – 12 luni gratuit pentru primii înscriși.</li>
             <li>Transportatorii licitează invers: prețul doar scade.</li>
             <li>Alegi oferta potrivită: preț, termen și reputația firmei.</li>
           </ul>
@@ -46,7 +48,7 @@ export default function Landing({ items, go, onOpen }) {
           <ul className="lp-list">
             <li>Vezi curse reale, cu rută, greutate și dată de încărcare.</li>
             <li>Licitezi direct, fără intermediari.</li>
-            <li>Fără comisioane la lansare.</li>
+            <li>12 luni gratuit pentru primii înscriși, fără comision.</li>
           </ul>
           <button className="btn wide" onClick={() => go('loads')}>Vezi cursele disponibile</button>
         </div>
@@ -90,7 +92,7 @@ export default function Landing({ items, go, onOpen }) {
         <div><Mail className="ico-sm" aria-hidden /><span>Contact: <a href={mailtoHref(CONTACT_EMAIL, 'CargoBursa') || undefined}>{CONTACT_EMAIL}</a></span></div>
         <div><ShieldCheck className="ico-sm" aria-hidden /><span>Firmele sunt verificate (ANAF/VIES și reprezentantul) înainte să poată licita sau publica.</span></div>
         <div><Globe2 className="ico-sm" aria-hidden /><span>Transport rutier în România și în Uniunea Europeană · prețuri în EUR</span></div>
-        <div><BadgeCheck className="ico-sm" aria-hidden /><span>Cont gratuit. Poți vedea cursele fără cont.</span></div>
+        <div><BadgeCheck className="ico-sm" aria-hidden /><span>12 luni gratuit pentru primii înscriși, fără card bancar. Poți vedea cursele fără cont.</span></div>
       </div>
     </section>
   );
