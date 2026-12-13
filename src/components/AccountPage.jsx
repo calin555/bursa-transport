@@ -99,7 +99,7 @@ export default function AccountPage({ session, go, say, onTheme, initialTab }) {
         <div className="head-btns">
           <button className="btn" onClick={() => go('mine')}><ClipboardList className="ico-sm" aria-hidden /> Cursele mele</button>
           <button className="btn" onClick={() => go('trucks')}><Truck className="ico-sm" aria-hidden /> Camioane libere</button>
-          <button className="btn" onClick={() => go('import')}><Download className="ico-sm" aria-hidden /> Import Facebook</button>
+          {session.isAdmin && <button className="btn" onClick={() => go('import')}><Download className="ico-sm" aria-hidden /> Import Facebook</button>}
           <button className="btn" onClick={() => go('help')}><HelpCircle className="ico-sm" aria-hidden /> Ajutor</button>
           {session.isAdmin && <button className="btn" onClick={() => go('admin')}><ShieldCheck className="ico-sm" aria-hidden /> Administrare</button>}
         </div>
@@ -245,7 +245,7 @@ function PrivacyCard({ say }) {
     } catch (e) { say(e.message, 'err'); } finally { setBusy(false); }
   };
   const del = async () => {
-    if (!(await dialog.confirm({ title: 'Ștergi contul și datele personale?', message: 'Trimitem cererea de ștergere către echipa Bursa Transport. Datele pe care legea ne obligă să le păstrăm (ex. facturi) rămân arhivate. Răspundem în cel mult 30 de zile.', confirmLabel: 'Trimite cererea', tone: 'danger' }))) return;
+    if (!(await dialog.confirm({ title: 'Ștergi contul și datele personale?', message: 'Trimitem cererea de ștergere către echipa CargoBursa. Datele pe care legea ne obligă să le păstrăm (ex. facturi) rămân arhivate. Răspundem în cel mult 30 de zile.', confirmLabel: 'Trimite cererea', tone: 'danger' }))) return;
     setBusy(true);
     try { await api.requestGdpr('delete', null); say('Cererea de ștergere a fost înregistrată. Te contactăm în cel mult 30 de zile.', 'ok'); } catch (e) { say(e.message, 'err'); } finally { setBusy(false); }
   };

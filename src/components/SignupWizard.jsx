@@ -75,7 +75,7 @@ export default function SignupWizard({ say, go, onLogin, loggedInEmail }) {
       };
       const r = await api.quickSignup({ type, country: p.country, cui: p.num, name: name.trim(), last: parts[0], first: parts.slice(1).join(' '), phone, email, terms, legal });
       if (r?.status === 'claim_review') { setClaim(r.company_name || 'această firmă'); return; }
-      say('Cont creat. Bine ai venit!', 'ok');
+      say('Cont creat. Poți explora bursa acum; verificarea o faci când vrei să licitezi sau să publici.', 'ok');
       go('dashboard');
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };

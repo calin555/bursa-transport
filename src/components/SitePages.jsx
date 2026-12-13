@@ -57,7 +57,7 @@ function AnalyticsNotice({ settingsOpen, closeSettings }) {
   };
   return (
     <div className="storage-notice analytics-notice" role="region" aria-label="Preferințe cookie" data-testid="storage-notice">
-      <p>Folosim stocare necesară pentru funcționarea site-ului. Cu acordul tău, folosim Google Analytics pentru a măsura vizitele.{' '}
+      <p>Cu acordul tău, folosim Google Analytics ca să măsurăm vizitele. Altfel, doar stocare necesară.{' '}
         <a href={BASE + '#/confidentialitate'}>Detalii</a></p>
       <div className="btns">
         <button className="btn small" onClick={() => choose('denied')}>Doar necesare</button>

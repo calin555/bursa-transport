@@ -96,6 +96,20 @@ export default function Dashboard({ items, session, go, onOpen }) {
         </div>
       </div>
 
+      {session.loggedIn && session.companyId && !session.canAct && !session.blocked && (
+        <div className="card welcome info-alert" data-testid="explore-first">
+          <User className="ico" aria-hidden />
+          <div className="grow">
+            <b>{session.commercial === 'pending' ? 'Contul e în verificare.' : 'Contul e creat. Poți explora bursa.'}</b>
+            <p>Vezi cursele și camioanele libere de acum. Ca să licitezi, să publici sau să contactezi firme, finalizezi verificarea firmei și a reprezentantului (câteva minute, o singură dată).</p>
+          </div>
+          <div className="head-btns">
+            <button className="btn" onClick={() => go('loads')}>Vezi cursele</button>
+            <button className="btn primary" onClick={() => go('activation')}>{session.commercial === 'pending' ? 'Vezi stadiul' : 'Verifică firma'}</button>
+          </div>
+        </div>
+      )}
+
       {(!session.loggedIn || session.needsCompany) && (
         <div className="card welcome info-alert" style={{ background: 'var(--primary-soft)' }}>
           <User className="ico" aria-hidden />

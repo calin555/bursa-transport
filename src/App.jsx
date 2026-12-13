@@ -3,6 +3,7 @@ import { ClipboardList, Download, Gavel, HelpCircle, LayoutDashboard, Menu, Mess
 import * as api from './data/api';
 import { applyTheme, getSidebarCollapsed, getThemePref, resolveTheme, setSidebarCollapsed, setThemePref } from './data/prefs';
 import Dashboard from './components/Dashboard';
+import Landing from './components/Landing';
 import ListingsPage from './components/ListingsPage';
 import ListingForm from './components/ListingForm';
 import MyListings from './components/MyListings';
@@ -14,7 +15,9 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { DialogProvider, useDialog } from './components/Dialog';
 import { NotFound, StorageNotice } from './components/SitePages';
 import { CONTACT_EMAIL } from './data/site-info';
-import { analyticsEnabled } from './data/analytics';
+import { analyticsEnabled, trackPageView } from './data/analytics';
+import { routePath } from './data/route-path';
+import { countVisit } from './data/visits';
 import { EmptyState, Logo, Skeleton, ToastProvider, useToast } from './components/ui';
 import NotificationBell from './components/NotificationBell';
 
@@ -135,7 +138,14 @@ function Shell() {
     window.addEventListener('bursa:activation-required', h);
     return () => window.removeEventListener('bursa:activation-required', h);
   });
-  useEffect(() => { document.title = `${TITLES[page] || 'Bursa Transport'} · Bursa Transport`; }, [page]);
+  const landing = page === 'dashboard' && !session.loggedIn;
+  useEffect(() => {
+    document.title = landing ? 'CargoBursa – bursă de transport cu licitație inversă' : `${TITLES[page] || 'CargoBursa'} · CargoBursa`;
+    // măsurare: GA4 (doar cu acord) + contorul anonim fără cookies; rutele cu # devin căi curate (/incarcaturi)
+    const path = page === 'notfound' ? '/pagina-inexistenta' : routePath(location.hash);
+    trackPageView(path, document.title);
+    countVisit(path);
+  }, [page, route.param, landing]);
 
   const go = (p, param) => {
     setEditing(null); setDrawer(false); setOpen(null);
@@ -190,7 +200,7 @@ function Shell() {
 
   const SIDE = [
     ['Operațiuni', [
-      ['dashboard', 'Panou', LayoutDashboard],
+      ['dashboard', session.loggedIn ? 'Panou' : 'Acasă', LayoutDashboard],
       ['loads', 'Licitații', Gavel, activeLoads],
       ['trucks', 'Camioane libere', Truck],
       ['mine', session.role === 'shipper' ? 'Încărcările mele' : 'Cursele mele', ClipboardList],
@@ -198,18 +208,18 @@ function Shell() {
     ]],
     ['Instrumente', [
       ...(session.role === 'shipper' ? [['add-load', 'Publică încărcare', Plus]] : session.role === 'carrier' ? [['add-truck', 'Adaugă camion', Plus]] : []),
-      ['import', 'Import Facebook', Download],
-      ...(session.isAdmin ? [['admin', 'Administrare', ShieldCheck]] : []),
+      // instrumente interne: doar pentru administratori
+      ...(session.isAdmin ? [['import', 'Import Facebook', Download], ['admin', 'Administrare', ShieldCheck]] : []),
       ['help', 'Ajutor', HelpCircle],
     ]],
   ];
-  const BOTTOM = [['dashboard', 'Panou', LayoutDashboard], ['loads', 'Licitații', Gavel], ['mine', 'Curse', ClipboardList], ['messages', 'Mesaje', MessagesSquare], ['account', 'Cont', UserCircle]];
+  const BOTTOM = [['dashboard', session.loggedIn ? 'Panou' : 'Acasă', LayoutDashboard], ['loads', 'Licitații', Gavel], ['mine', 'Curse', ClipboardList], ['messages', 'Mesaje', MessagesSquare], ['account', 'Cont', UserCircle]];
   const initials = (session.company?.name || session.email || '?').replace(/^(SC|S\.C\.)\s+/i, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
   const sidebar = (
     <aside className="sidebar" aria-label="Navigare principală" style={drawer ? { display: 'flex', position: 'fixed', left: 0, top: 0, width: 260, boxShadow: 'var(--shadow-pop)' } : undefined}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <button className="brand" onClick={() => go('dashboard')} title="Panou" aria-label="Bursa Transport – Panou"><Logo variant="wordmark" height={50} onDark className="brand-full" /><Logo variant="mark" height={28} onDark className="brand-mark" /></button>
+        <button className="brand" onClick={() => go('dashboard')} title="Panou" aria-label="CargoBursa – Panou"><Logo variant="wordmark" height={50} onDark className="brand-full" /><Logo variant="mark" height={28} onDark className="brand-mark" /></button>
         {drawer && <button className="icon-btn" style={{ background: 'transparent', color: '#fff', borderColor: 'transparent' }} onClick={() => setDrawer(false)} aria-label="Închide meniul"><X className="ico" /></button>}
       </div>
       <nav>
@@ -239,8 +249,8 @@ function Shell() {
       <div className="main">
         <header className="topbar">
           <button className="icon-btn mobile-brand" onClick={() => setDrawer(true)} aria-label="Deschide meniul"><Menu className="ico" /></button>
-          <button className="mobile-brand brand" style={{ padding: 0, color: 'var(--text)' }} onClick={() => go('dashboard')} aria-label="Bursa Transport"><Logo variant="mark" height={28} /></button>
-          <div className="crumb">{TITLES[page]}</div>
+          <button className="mobile-brand brand" style={{ padding: 0, color: 'var(--text)' }} onClick={() => go('dashboard')} aria-label="CargoBursa"><Logo variant="mark" height={28} /></button>
+          <div className="crumb">{landing ? 'Acasă' : TITLES[page]}</div>
           <div className="top-actions">
             {session.canSwitch ? (
               <div className="role-switch" role="group" aria-label="Rol">
@@ -271,7 +281,8 @@ function Shell() {
             <ErrorBoundary key={page + (route.param || '')}>
               <Suspense fallback={<Skeleton />}>
               {page === 'notfound' && <NotFound go={go} />}
-              {page === 'dashboard' && <Dashboard items={items} session={session} go={go} onOpen={openItem} companies={companies} />}
+              {landing && <Landing items={items} go={go} onOpen={openItem} />}
+              {page === 'dashboard' && !landing && <Dashboard items={items} session={session} go={go} onOpen={openItem} companies={companies} />}
               {page === 'loads' && <ListingsPage kind="load" items={items.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
               {page === 'trucks' && <ListingsPage kind="truck" items={items.filter((l) => l.kind === 'truck')} onOpen={openItem} onAdd={() => go('add-truck')} companies={companies} session={session} go={go} onChanged={refresh} />}
               {page === 'mine' && gate(null) && <Gate g={gate(null)} />}
@@ -281,7 +292,7 @@ function Shell() {
                 <ListingForm key={(editing?.id || 'new') + kindForm} kind={editing ? editing.kind : kindForm} initial={editing}
                   onSave={editing ? saveEdit : saveNew(kindForm)} onCancel={() => go(editing ? 'mine' : kindForm === 'load' ? 'loads' : 'trucks')} />
               )}
-              {page === 'import' && <FacebookImport items={items} onSaveMany={saveMany} go={go} />}
+              {page === 'import' && (session.isAdmin ? <FacebookImport items={items} onSaveMany={saveMany} go={go} /> : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Pagină disponibilă doar administratorilor" /></div>)}
               {page === 'load' && <LoadDetail key={route.param} id={route.param} session={session} go={go} onChanged={refresh} say={say} />}
               {page === 'account' && <AccountPage session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
               {page === 'signup' && <AccountPage key="signup" initialTab="signup" session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
@@ -298,7 +309,7 @@ function Shell() {
         </main>
 
         <footer className="footer">
-          <span>Bursa Transport · licitație inversă pentru transport marfă · EUR, km</span>
+          <span>CargoBursa · licitație inversă pentru transport marfă · EUR, km</span>
           <span>Anunțurile marcate „Date demonstrative” sunt exemple, nu firme reale · <button className="link small" onClick={() => go('help')}>Ajutor</button> · <button className="link small" onClick={() => go('terms')}>Termeni</button> · <button className="link small" onClick={() => go('privacy')}>Confidențialitate</button> · <button className="link small" onClick={() => go('contact')}>Contact</button>{analyticsEnabled && <> · <button className="link small" onClick={() => setStorageSettingsOpen(true)}>Preferințe cookie</button></>}</span>
         </footer>
       </div>
