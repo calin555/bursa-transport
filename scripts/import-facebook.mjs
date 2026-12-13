@@ -40,6 +40,7 @@ import { parseFacebookPost } from '../src/parser/facebookParser.js';
 import { classifyPost } from '../src/parser/relevance.js';
 import { publicFeedEntry } from '../src/parser/privacy.js';
 import { feedQuality } from '../src/parser/quality.js';
+import { dedupeFeed, postedMs } from '../src/parser/dedupe.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_RAW = process.env.BURSA_FB_RAW || '/workspace/bursa-transport-fb/raw';
@@ -86,6 +87,16 @@ export function normalizePostedAt(s) {
   const abs = Math.abs(offsetMin);
   const off = `${sign}${String(Math.floor(abs / 60)).padStart(2, '0')}:${String(abs % 60).padStart(2, '0')}`;
   return isoLocal + off;
+}
+
+// „Saturday, December 12, 2026 at 6:29 PM” (ora României) → ISO fără fus, ca normalizePostedAt să o interpreteze corect
+const MONTHS = { january: '01', february: '02', march: '03', april: '04', may: '05', june: '06', july: '07', august: '08', september: '09', october: '10', november: '11', december: '12' };
+export function englishDateToIso(s) {
+  const m = String(s || '').match(/^[A-Za-z]+,\s+([A-Za-z]+)\s+(\d{1,2}),\s+(\d{4})(?:,?\s+at\s+(\d{1,2}):(\d{2})\s*(AM|PM))?/i);
+  if (!m || !MONTHS[m[1].toLowerCase()]) return s;
+  let h = Number(m[4] || 0);
+  if (m[6]) { const pm = m[6].toUpperCase() === 'PM'; if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; }
+  return m[3] + '-' + MONTHS[m[1].toLowerCase()] + '-' + String(m[2]).padStart(2, '0') + 'T' + String(h).padStart(2, '0') + ':' + (m[5] || '00') + ':00';
 }
 
 const normUrl = (u) => {
@@ -169,7 +180,7 @@ export function runImport(argv = process.argv.slice(2)) {
       const id = 'fb-' + (url ? crypto.createHash('sha1').update(url).digest('hex') : textHash(text)).slice(0, 12);
       if (seen.id.has(id) || (url && seen.url.has(url))) { stats.duplicates++; continue; }
 
-      const postedAt = normalizePostedAt(p.postedAt);
+      const postedAt = normalizePostedAt(englishDateToIso(p.postedAt));
       const postedMs = Date.parse(postedAt);
       if (maxAgeDays > 0 && !Number.isNaN(postedMs) && Date.now() - postedMs > maxAgeDays * 864e5) {
         stats.tooOld++;
@@ -207,14 +218,19 @@ export function runImport(argv = process.argv.slice(2)) {
   const kept = existing.filter((e) => {
     if (!feedQuality(e).ok) { lowQuality++; return false; }
     if (maxAgeDays <= 0) return true;
-    const t = Date.parse(e.postedAt);
+    const t = postedMs(e.postedAt);
     const old = !Number.isNaN(t) && Date.now() - t > maxAgeDays * 864e5;
     if (old) { pruned++; return false; }
     return true;
   });
 
+  // duplicate între grupuri (aceeași persoană, aceeași cursă) – înainte de eliminarea autorului/telefonului
+  const dedup = dedupeFeed([...added, ...kept].map((e) => ({ ...e, postedAt: normalizePostedAt(englishDateToIso(e.postedAt)) })));
+  stats.crossGroupDuplicates = dedup.removed.length;
+  for (const d of dedup.removed) console.log('  duplicat scos: ' + d.removed.id + ' (' + (d.removed.groupName || '') + ') = ' + d.kept.id + ' (' + (d.kept.groupName || '') + ')');
+
   // fără date personale (telefon, nume, autor) – fișierul e public; vezi src/parser/privacy.js
-  const result = [...added, ...kept].map(publicFeedEntry).sort((a, b) => {
+  const result = dedup.kept.map(publicFeedEntry).sort((a, b) => {
     const da = Date.parse(a.postedAt) || 0;
     const db = Date.parse(b.postedAt) || 0;
     return db - da || String(a.id).localeCompare(String(b.id));
@@ -224,6 +240,7 @@ export function runImport(argv = process.argv.slice(2)) {
   const prevJson = fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : '';
   const changed = nextJson !== prevJson;
 
+  console.log(`Duplicate între grupuri scoase: ${stats.crossGroupDuplicates || 0}`);
   console.log(`Fișiere: ${stats.files} | primite: ${stats.incoming} | adăugate: ${stats.added} | duplicate: ${stats.duplicates} | eliminate (ne-relevante/fără text): ${stats.dropped} | prea vechi la import: ${stats.tooOld} | demo scoase: ${strippedDemo} | expirate scoase din feed: ${pruned} | incomplete scoase din feed: ${lowQuality}`);
   if (Object.keys(droppedBy).length) {
     console.log('  eliminate după motiv: ' + Object.entries(droppedBy).map(([k, n]) => `${k} ${n}`).join(', '));
