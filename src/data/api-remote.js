@@ -855,4 +855,11 @@ export function logClientError(message, stack, extra = {}) {
   }).then(() => {}, () => {});
 }
 export async function adminCompanyRisk() { return (await run(sb.rpc('admin_company_risk'))) || {}; }
+// trafic fără cookies (contor anonim agregat pe zi); scrierea e permisă oricui, citirea doar adminilor
+export async function recordSiteVisit({ path, utmSource, utmCampaign, referrerHost }) {
+  if (!configured) return;
+  const { error } = await sb.rpc('record_site_visit', { p_path: path, p_utm_source: utmSource || null, p_utm_campaign: utmCampaign || null, p_referrer_host: referrerHost || null });
+  if (error) throw error;
+}
+export async function adminSiteTraffic(days = 30) { requireAdmin(); return (await run(sb.rpc('admin_site_traffic', { p_days: days }))) || []; }
 export async function adminClientErrors(limit = 100) { return run(sb.rpc('admin_client_errors', { p_limit: limit })); }

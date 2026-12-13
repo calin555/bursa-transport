@@ -12,8 +12,10 @@ export function getAnalyticsConsent() {
   }
 }
 
-function acquisitionUrl() {
-  const url = new URL('/', window.location.origin);
+// adresa raportată în GA4: originea + calea „curată” a rutei (ex. /incarcaturi), cu parametrii UTM ai primei încărcări
+function acquisitionUrl(path = '/', withUtm = true) {
+  const url = new URL(path, window.location.origin);
+  if (!withUtm) return url.href;
   const params = new URLSearchParams(window.location.search);
   for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
     const value = params.get(key);
@@ -31,10 +33,36 @@ function referrerOrigin() {
 }
 
 let loaded = false;
-let pageViewSent = false;
+let granted = false;
+let current = { path: '/', title: '' };  // ultima rută afișată (setată de trackPageView)
+let lastSent = null;
+let firstSent = false;
+let tracked = false;               // nu trimitem nimic până nu știm ruta reală (App apelează trackPageView la montare)
+
+function sendPageView() {
+  if (!tracked || !granted || !window.gtag || lastSent === current.path) return;
+  lastSent = current.path;
+  const params = {
+    page_location: acquisitionUrl(current.path, !firstSent),  // UTM doar pe prima afișare (atribuirea sesiunii)
+    page_path: current.path,
+    page_title: current.title || document.title,
+  };
+  if (!firstSent) params.page_referrer = referrerOrigin();
+  firstSent = true;
+  window.gtag('event', 'page_view', params);
+}
+
+// Apelat la fiecare schimbare de rută (#/…): trimite page_view doar dacă vizitatorul a acceptat analiza.
+export function trackPageView(path, title) {
+  current = { path: path || '/', title: title || '' };
+  tracked = true;
+  if (analyticsEnabled) sendPageView();
+}
+
 export function applyAnalyticsConsent(consent) {
   if (!analyticsEnabled) return;
   window[DISABLE_KEY] = consent !== 'granted';
+  granted = consent === 'granted';
   if (consent !== 'granted') {
     if (consent === 'denied') {
       for (const cookie of ['_ga', '_ga_HWP6N22RPM']) {
@@ -59,7 +87,7 @@ export function applyAnalyticsConsent(consent) {
       cookie_expires: 15552000,
       cookie_update: false,
       send_page_view: false,
-      page_location: acquisitionUrl(),
+      page_location: acquisitionUrl(current.path),
       page_referrer: referrerOrigin(),
     });
     const script = document.createElement('script');
@@ -67,11 +95,5 @@ export function applyAnalyticsConsent(consent) {
     script.src = `https://www.googletagmanager.com/gtag/js?id=${MEASUREMENT_ID}`;
     document.head.append(script);
   }
-  if (!pageViewSent) {
-    pageViewSent = true;
-    window.gtag('event', 'page_view', {
-      page_location: acquisitionUrl(),
-      page_referrer: referrerOrigin(),
-    });
-  }
+  sendPageView();
 }
