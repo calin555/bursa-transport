@@ -134,7 +134,7 @@ export default function CompanyProfile({ id, items, go, onOpen, session, say }) 
       {theirs.length > 0 && (
         <div>
           <div className="section-head"><h2>{isCarrier ? 'Camioane libere' : 'Încărcări active'}</h2></div>
-          <div className="list">{theirs.map((l) => <ListingCard key={l.id} l={l} onOpen={onOpen} />)}</div>
+          <div className="list">{theirs.map((l) => <ListingCard key={l.id} l={l} onOpen={onOpen} session={session} />)}</div>
         </div>
       )}
     </section>

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { ArrowRight, BadgeCheck, Building2, Gavel, Globe2, Mail, Package, Share2, ShieldCheck, Truck } from 'lucide-react';
 import { realLoads } from '../data/landing';
+import { isAuctionLoad } from '../data/auction-ui';
 import { DemoBadge } from './ui';
 import { vehicleLabels, placeLabel } from '../data/constants';
 import { CONTACT_EMAIL, OPERATOR, mailtoHref, shown } from '../data/site-info';
@@ -77,7 +78,7 @@ export default function Landing({ items, go, onOpen }) {
                   <span className="muted small">
                     {[l.weight ? `${l.weight} t` : '', l.vehicleType ? vehicleLabels(l) : '', l.loadDate ? `încărcare ${fmtDate(l.loadDate)}` : ''].filter(Boolean).join(' · ') || 'detalii în anunț'}
                     {l.source === 'facebook' && <> · <Share2 className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> din grupuri Facebook</>}
-                    {l.demo && <> · <DemoBadge /></>}
+                    {isAuctionLoad(l) && <> · <span className="badge auction"><Gavel className="ico-sm" aria-hidden /> Licitație</span></>} {l.demo && <> · <DemoBadge /></>}
                   </span>
                 </div>
                 <div className="meta-r"><span className="muted small">{l.demo ? 'exemplu' : timeAgo(l.createdAt)}</span></div>

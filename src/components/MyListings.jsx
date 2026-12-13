@@ -55,7 +55,7 @@ export default function MyListings({ items, session, onOpen, onEdit, onDelete, g
         <div key={title}>
           <h3>{title} ({list.length})</h3>
           <div className="list">{list.map((l) => (
-            <ListingCard key={l.id} l={l} onOpen={onOpen} actions={<>
+            <ListingCard key={l.id} l={l} onOpen={onOpen} session={session} actions={<>
               <button className="btn small primary" onClick={() => onOpen(l)}>{l.status === 'activ' && l.bidCount ? `Vezi ${l.bidCount} oferte` : 'Deschide'}</button>
               {l.status === 'activ' && !l.bidCount && <button className="btn small" onClick={() => onEdit(l)}><Pencil className="ico-sm" aria-hidden /> Editează</button>}
               {(l.status === 'activ' && !l.bidCount) && <button className="btn small danger" onClick={() => onDelete(l)}><Trash2 className="ico-sm" aria-hidden /> Șterge</button>}
@@ -66,7 +66,7 @@ export default function MyListings({ items, session, onOpen, onEdit, onDelete, g
       <h2>Camioanele mele ({trucks.length})</h2>
       {trucks.length === 0 ? <div className="card empty small">Nu ai camioane publicate.</div> : (
         <div className="list">{trucks.map((l) => (
-          <ListingCard key={l.id} l={l} onOpen={onOpen} actions={<>
+          <ListingCard key={l.id} l={l} onOpen={onOpen} session={session} actions={<>
             <button className="btn small" onClick={() => onEdit(l)}><Pencil className="ico-sm" aria-hidden /> Editează</button>
             <button className="btn small danger" onClick={() => onDelete(l)}><Trash2 className="ico-sm" aria-hidden /> Șterge</button>
           </>} />

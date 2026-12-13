@@ -7,7 +7,8 @@ import { deleteSearch, getFavs, getSaved, saveSearch, setFavsLocal, toggleFav } 
 import { fmtDate, fmtShort, norm, openOnClick } from '../utils';
 import { useDialog } from './Dialog';
 import { isExpired } from '../validation';
-import { Badges } from './ListingCard';
+import { Badges, AuctionButton } from './ListingCard';
+import { isAuctionLoad } from '../data/auction-ui';
 import { Countdown, DemoBadge, EmptyState, Place, RouteText, Skeleton, money, useToast } from './ui';
 import { isGroupage, truckFreePallets } from '../data/groupage';
 
@@ -354,7 +355,7 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
                       <td className="r num">{perKmCell(l)}</td>
                       <td className="r num">{isContact(l) ? '—' : (l.bidCount || 0)}</td>
                       <td>{api.biddingOpen(l) ? <Countdown iso={l.bidDeadline} compact /> : <span className="muted small">{isContact(l) ? 'doar contact' : l.status === 'activ' ? (String(l.bidMode).includes('fix') ? 'preț fix' : 'încheiată') : '—'}</span>}</td>
-                      <td className="r"><QuickBid l={l} session={session} go={go} onDone={onChanged} /></td>
+                      <td className="r"><span className="auction-actions">{isAuctionLoad(l) && <AuctionButton l={l} session={session} onOpen={onOpen} />}{!isAuctionLoad(l) && <QuickBid l={l} session={session} go={go} onDone={onChanged} />}</span></td>
                     </tr>
                   ) : (
                     <tr key={l.id} {...openOnClick(() => onOpen(l))}>
@@ -394,7 +395,8 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
                         <span className="muted small">{p.label}{p.v && l.distanceKm ? ` · ${(p.v / l.distanceKm).toFixed(2)} €/km` : ''}{!isContact(l) ? ` · ${l.bidCount || 0} oferte` : ''}</span>
                         <span className="grow" />
                         {api.biddingOpen(l) && <Countdown iso={l.bidDeadline} compact />}
-                        <QuickBid l={l} session={session} go={go} onDone={onChanged} />
+                        {isAuctionLoad(l) && <AuctionButton l={l} session={session} onOpen={onOpen} />}
+                        {!isAuctionLoad(l) && <QuickBid l={l} session={session} go={go} onDone={onChanged} />}
                       </div>
                     )}
                   </article>

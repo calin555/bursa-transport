@@ -797,3 +797,11 @@ section > h2 { margin: 20px 0 8px; } section > h2:first-of-type { margin-top: 4p
 .lp-offer-sub { margin: 0; max-width: 640px; color: var(--text-2); font-size: .95rem; line-height: 1.5; }
 .su-offer { margin: 6px auto 0; }
 .su-offer-sub { margin: 4px 0 0; }
+/* licitații vizibile în liste: badge „Licitație” + buton „Licitează” / „Vezi licitația” */
+.badge.auction { background: var(--amber-soft); color: var(--amber); border-color: var(--amber); font-weight: 700; }
+.badge.auction.ended { background: var(--surface-3); color: var(--text-2); border-color: var(--line-2); font-weight: 600; }
+.btn.auction-btn { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; min-height: 36px; }
+.btn.auction-btn.auction-view { border-color: var(--amber); color: var(--amber); background: var(--amber-soft); font-weight: 650; }
+.auction-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+.lcard .bottom { flex-wrap: wrap; }
+@media (max-width: 400px) { .btn.auction-btn { padding-left: 8px; padding-right: 8px; } }

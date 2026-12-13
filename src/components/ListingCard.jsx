@@ -3,7 +3,8 @@ import { countryName, vehicleLabels, placeLabel } from '../data/constants';
 import { perKm } from '../data/market';
 import { fmtDate, fmtShort, hasVal, orUnspec, openOnClick } from '../utils';
 import { isExpired } from '../validation';
-import { ArrowRight, Building2, CalendarDays, Package, Truck, Weight, Zap } from 'lucide-react';
+import { ArrowRight, Building2, CalendarDays, Gavel, Package, Truck, Weight, Zap } from 'lucide-react';
+import { isAuctionLoad, auctionEnded, auctionActionLabel } from '../data/auction-ui';
 import { Countdown, Flag, StatusChip, TestBadge, money } from './ui';
 import { isGroupage, truckFreePallets } from '../data/groupage';
 
@@ -16,6 +17,9 @@ export function Badges({ l }) {
       {l.kind === 'load' && l.shipperAnonymous && <span className="badge shipper-rep" title="Expeditor anonim până la atribuire: vezi reputația, nu identitatea">{!l.shipperReputationShown ? 'Expeditor anonim' : l.shipperRatingBand !== '0' && l.shipperRatingAvg != null ? `Expeditor ★ ${l.shipperRatingAvg}` : 'Expeditor fără evaluări'}{l.shipperReputationShown && l.shipperVerified ? ' · verificat' : ''}</span>}
       {l.demo && <span className="badge demo" title="Anunț demonstrativ, cu date fictive">Date demonstrative</span>}
       {l.source === 'facebook' && <span className="badge fb">Preluat din Facebook</span>}
+      {isAuctionLoad(l) && (auctionEnded(l)
+        ? <span className="badge auction ended" title="Licitația nu mai primește oferte"><Gavel className="ico-sm" aria-hidden /> Licitație încheiată</span>
+        : <span className="badge auction" title="Licitație inversă: transportatorii trimit oferte, prețul scade"><Gavel className="ico-sm" aria-hidden /> Licitație</span>)}
       {contactOnly && <span className="badge contact" title="Fără licitație: contactezi direct expeditorul">Doar contact</span>}
       {l.kind === 'load' && String(l.bidMode).includes('fix') && l.status === 'activ' && <span className="badge book"><Zap className="ico-sm" aria-hidden /> Rezervă acum</span>}
       {!l.demo && l.source !== 'facebook' && !l.readOnly && l.ownerId && l.ownerId === getCurrentUserId() && <span className="badge mine">Al meu</span>}
@@ -51,7 +55,21 @@ function LoadPrice({ l }) {
   );
 }
 
-export default function ListingCard({ l, onOpen, actions, company }) {
+/** Buton vizibil pe anunțurile cu licitație: deschide pagina licitației (acolo se licitează sau se intră în cont). */
+export function AuctionButton({ l, session, onOpen, small = true }) {
+  if (!isAuctionLoad(l)) return null;
+  const label = auctionActionLabel(l, session);
+  const view = label !== 'Licitează';
+  return (
+    <button type="button" className={'btn auction-btn' + (small ? ' small' : '') + (view ? ' auction-view' : ' primary')} data-testid="auction-btn"
+      aria-label={label + ': ' + (l.fromCity || '') + ' – ' + (l.toCity || '')}
+      onClick={(e) => { e.stopPropagation(); onOpen?.(l); }} onKeyDown={(e) => e.stopPropagation()}>
+      <Gavel className="ico-sm" aria-hidden /> {label}
+    </button>
+  );
+}
+
+export default function ListingCard({ l, onOpen, actions, company, session }) {
   const r = routeParts(l);
   const isLoad = l.kind === 'load';
   return (
@@ -74,7 +92,8 @@ export default function ListingCard({ l, onOpen, actions, company }) {
       </div>
       <div className="listing-side">
         {isLoad ? <LoadPrice l={l} /> : null}
-        {actions ? <div className="row-actions" onClick={(e) => e.stopPropagation()}>{actions}</div> : <button className="btn small">Detalii</button>}
+        {isAuctionLoad(l) && !actions && <AuctionButton l={l} session={session} onOpen={onOpen} />}
+        {actions ? <div className="row-actions" onClick={(e) => e.stopPropagation()}>{actions}</div> : !isAuctionLoad(l) && <button className="btn small">Detalii</button>}
       </div>
     </article>
   );
