@@ -100,6 +100,17 @@ end $$;
 drop trigger if exists extra_order_events_immutable on public.extra_order_events;
 create trigger extra_order_events_immutable before update or delete on public.extra_order_events for each row execute function private.extra_events_guard();
 
+-- mesajele rămân imuabile; singura modificare permisă (în afara read_at) e anonimizarea unui autor/șofer a cărui cont a fost șters
+create or replace function private.extra_messages_guard() returns trigger language plpgsql set search_path = public, private, auth as $$
+begin
+  if new.id is distinct from old.id or new.parcel_id is distinct from old.parcel_id or new.body is distinct from old.body or new.created_at is distinct from old.created_at
+     or (new.driver_user is distinct from old.driver_user and not (new.driver_user is null and not exists (select 1 from auth.users u where u.id = old.driver_user)))
+     or (new.author_user is distinct from old.author_user and not (new.author_user is null and not exists (select 1 from auth.users u where u.id = old.author_user))) then
+    raise exception 'Mesajele sunt imuabile (se poate marca doar citirea)' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
 -- datele personale ale expeditorului dispar la ștergerea contului; actorul din evenimente se anonimizează
 create or replace function private.extra_user_wipe() returns trigger language plpgsql security definer set search_path = public, private as $$
 begin

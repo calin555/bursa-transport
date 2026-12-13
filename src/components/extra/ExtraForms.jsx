@@ -39,9 +39,10 @@ export function ProfileForm({ profile, session, say, reason, onDone }) {
         <Field label="Rolul tău" required wide>
           <select value={role} onChange={(e) => setRole(e.target.value)}>{ROLES.map(([k, l]) => <option key={k} value={k} disabled={(k === 'firma_expeditor' || k === 'firma_transport') && !session.companyId}>{l}{(k === 'firma_expeditor' || k === 'firma_transport') && !session.companyId ? ' (necesită firmă înregistrată)' : ''}</option>)}</select>
         </Field>
-        <Field label="Nume afișat" required hint="Prenume și inițiala numelui (ex. Andrei P.). Nu afișăm telefonul sau numele complet." wide>
+        <Field label="Nume afișat" required hint="Prenume și inițiala numelui (ex. Andrei P.), fără cifre, e-mail sau linkuri. Nu afișăm telefonul sau numele complet." wide>
           <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
         </Field>
+        {profile?.verification === 'verificat' && name.trim() !== profile.displayName && <div className="alert">Dacă schimbi numele afișat, profilul trebuie verificat din nou.</div>}
       </div>
       {role === 'sofer_angajat' && <p className="hint">Șoferii angajați au nevoie de autorizarea scrisă a firmei care exploatează vehiculul. Trimite-o la verificare; un administrator o confirmă.</p>}
       <div className="form-actions"><button className="btn primary" disabled={busy}>Salvează profilul</button></div>
