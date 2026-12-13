@@ -5,7 +5,7 @@ export const CITIES = [
   // România
   ['București', 'RO', 'bucuresti', 'bucharest'],
   ['Cluj-Napoca', 'RO', 'cluj napoca', 'cluj'],
-  ['Timișoara', 'RO', 'timisoara'],
+  ['Timișoara', 'RO', 'timisoara', 'timisoare'],
   ['Iași', 'RO', 'iasi'],
   ['Constanța', 'RO', 'constanta'],
   ['Brașov', 'RO', 'brasov'],
@@ -23,7 +23,7 @@ export const CITIES = [
   ['Buzău', 'RO', 'buzau'],
   ['Botoșani', 'RO', 'botosani'],
   ['Satu Mare', 'RO', 'satu mare'],
-  ['Râmnicu Vâlcea', 'RO', 'ramnicu valcea', 'rm valcea', 'rimnicu valcea'],
+  ['Râmnicu Vâlcea', 'RO', 'ramnicu valcea', 'rm valcea', 'rimnicu valcea', 'valcea'],
   ['Suceava', 'RO', 'suceava'],
   ['Piatra Neamț', 'RO', 'piatra neamt'],
   ['Drobeta-Turnu Severin', 'RO', 'drobeta turnu severin', 'drobeta', 'tr severin', 'turnu severin'],
@@ -69,13 +69,37 @@ export const CITIES = [
   ['Șomcuta Mare', 'RO', 'somcuta mare', 'somcuta'],
   ['Cliciova', 'RO', 'cliciova'],
   ['Orăștie', 'RO', 'orastie'],
+  // localități întâlnite în anunțuri reale (Facebook, dec. 2026)
+  ['Măgurele', 'RO', 'magurele'],
+  ['Aiud', 'RO', 'aiud'],
+  ['Mărișel', 'RO', 'marisel'],
+  ['Pipirig', 'RO', 'pipirig'],
+  ['Margina', 'RO', 'margina'],
+  ['Coșava', 'RO', 'cosava'],
+  ['Săcălaz', 'RO', 'sacalaz'],
+  ['Tecuci', 'RO', 'tecuci'],
+  ['Feldru', 'RO', 'feldru'],
+  ['Urziceni', 'RO', 'urziceni'],
+  ['Arieseni', 'RO', 'arieseni'],
+  ['Soerendonk', 'NL', 'soerendonk'],
+  ['Weert', 'NL', 'weert'],
+  ['Alsfeld', 'DE', 'alsfeld'],
+  ['Eltmann', 'DE', 'eltmann'],
+  ['Duisburg', 'DE', 'duisburg'],
+  ['Rovigo', 'IT', 'rovigo'],
+  ['Lummen', 'BE', 'lummen'],
+  ['Nantes', 'FR', 'nantes'],
+  ['Lorient', 'FR', 'lorient'],
+  ['Calais', 'FR', 'calais', 'cales'],
+  ['Krenglbach', 'AT', 'krenglbach'],
+  ['Vigo', 'ES', 'vigo'],
   // Spania (orașe adiționale)
   ['Motril', 'ES', 'motril'],
   ['Granada', 'ES', 'granada'],
   // Ungaria
   ['Budapesta', 'HU', 'budapesta', 'budapest'],
   ['Szeged', 'HU', 'szeged'],
-  ['Debrecen', 'HU', 'debrecen'],
+  ['Debrecen', 'HU', 'debrecen', 'debresen', 'debreczen'],
   ['Győr', 'HU', 'gyor'],
   ['Nyíregyháza', 'HU', 'nyiregyhaza'],
   // Germania
@@ -169,7 +193,7 @@ export const CITIES = [
 // Țări (fără oraș): cod -> nume afișat + alias-uri (fără diacritice, litere mici)
 export const COUNTRY_ALIASES = {
   RO: ['romania'],
-  HU: ['ungaria', 'hungary'],
+  HU: ['ungaria', 'hungary', 'hungaria'],
   DE: ['germania', 'germany', 'deutschland'],
   AT: ['austria'],
   IT: ['italia', 'italy'],
@@ -200,4 +224,14 @@ export const COUNTRY_DISPLAY = {
   PL: 'Polonia', CZ: 'Cehia', SK: 'Slovacia', BG: 'Bulgaria', GR: 'Grecia', NL: 'Olanda', BE: 'Belgia',
   TR: 'Turcia', RS: 'Serbia', HR: 'Croația', SI: 'Slovenia', MD: 'Moldova', UA: 'Ucraina', DK: 'Danemarca',
   SE: 'Suedia', GB: 'Marea Britanie', CH: 'Elveția', PT: 'Portugalia',
+};
+
+// Reședințe de județ pentru codurile de județ din anunțuri („Încărcare Feldru BN, Predare SM”): cod -> oraș din CITIES
+export const COUNTY_SEATS = {
+  AB: 'Alba Iulia', AR: 'Arad', AG: 'Pitești', BC: 'Bacău', BH: 'Oradea', BN: 'Bistrița', BT: 'Botoșani', BV: 'Brașov',
+  BR: 'Brăila', BZ: 'Buzău', CS: 'Reșița', CL: 'Călărași', CJ: 'Cluj-Napoca', CT: 'Constanța', CV: 'Sfântu Gheorghe',
+  DB: 'Târgoviște', DJ: 'Craiova', GL: 'Galați', GR: 'Giurgiu', GJ: 'Târgu Jiu', HR: 'Miercurea Ciuc', HD: 'Deva',
+  IL: 'Slobozia', IS: 'Iași', MM: 'Baia Mare', MH: 'Drobeta-Turnu Severin', MS: 'Târgu Mureș', NT: 'Piatra Neamț',
+  OT: 'Slatina', PH: 'Ploiești', SM: 'Satu Mare', SJ: 'Zalău', SB: 'Sibiu', SV: 'Suceava', TR: 'Alexandria',
+  TM: 'Timișoara', TL: 'Tulcea', VS: 'Vaslui', VL: 'Râmnicu Vâlcea', VN: 'Focșani', B: 'București',
 };

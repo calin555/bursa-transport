@@ -19,6 +19,7 @@ const textOf = (e) => e.text || e.sourceText || e.notes || '';
 export function textFingerprint(text) {
   return foldText(text)
     .replace(/\((?:shared from group|auto-translated by facebook|text truncated)[^)]*\)/g, ' ')
+    .replace(/\[shared\]/g, ' ')
     .replace(/\[contact ascuns\]/g, ' ')
     .replace(/(?:\+|00)?\d[\d\s.\-()]{7,16}\d/g, ' ')   // telefoanele (text brut) vs „[contact ascuns]” (fișier public)
     .replace(/[^a-z0-9]+/g, ' ')
@@ -30,9 +31,22 @@ export function normPhone(p) {
   if (d.length < 9) return '';
   return d.slice(-9);
 }
+// Telefoanele normalizate (ultimele 9 cifre) dintr-un text brut, pentru amprente (vezi scripts/fb-hash.mjs)
+export function rawPhonesOf(text, phone) {
+  const out = new Set();
+  const add = (p) => { const n = normPhone(p); if (n) out.add(n); };
+  add(phone);
+  for (const m of String(text || '').matchAll(/(?:\+|00)?\d[\d\s.\-()]{7,16}\d/g)) {
+    if (/^\d{1,2}[.\-/]\d{1,2}[.\-/]\d{2,4}$/.test(m[0].trim())) continue;
+    add(m[0]);
+  }
+  return [...out];
+}
 function phonesOf(e) {
   const out = new Set();
   const add = (p) => { const n = normPhone(p); if (n) out.add(n); };
+  // amprente salvate în fișierul public (fără telefon în clar): „phoneHash” = până la 3 valori separate prin virgulă
+  for (const h of String(e.phoneHash || '').split(',')) if (h) out.add('h:' + h);
   add(e.phone);
   // din textul brut (înainte de mascare); în fișierul public telefoanele sunt deja „[contact ascuns]”
   for (const m of String(textOf(e) || '').matchAll(/(?:\+|00)?\d[\d\s.\-()]{7,16}\d/g)) {
@@ -64,6 +78,12 @@ const routeOf = (e) => (e.type === 'truck' || e.kind === 'truck'
   ? [e.locCity || e.locCountry, e.destCity || e.destCountry]
   : [e.fromCity || e.fromCountry, e.toCity || e.toCountry]).map((x) => foldText(x).trim()).join('>');
 const typeOf = (e) => e.type || e.kind || '';
+const originParts = (e) => [foldText(e.locCity || e.fromCity || '').trim(), foldText(e.locCountry || e.fromCountry || '').trim()];
+// aceeași origine: aceeași țară și, dacă ambele au localitate, aceeași localitate (un camion fără localitate precisă e „în țara X”)
+const sameOrigin = (a, b) => {
+  const [ca, ka] = originParts(a), [cb, kb] = originParts(b);
+  return !!(ka || ca) && ka === kb && (!ca || !cb || ca === cb);
+};
 
 const EN_WORDS = /\b(the|and|for|from|looking|free|loading|unloading|tomorrow|with|have|need|available)\b/g;
 const RO_WORDS = /\b(si|sau|pentru|din|spre|caut|libera|liber|incarcare|descarcare|maine|transport|marfa|rog|avem|plec|pana)\b/g;
@@ -77,9 +97,15 @@ export function looksEnglish(e) {
   return en > ro && en >= 2;
 }
 export function looksRomanian(e) {
-  if (/[șşțţ]/i.test(String(textOf(e) || '')) ) return true;
   const t = foldText(textOf(e));
-  return (t.match(RO_WORDS) || []).length > (t.match(EN_WORDS) || []).length;
+  const ro = (t.match(RO_WORDS) || []).length, en = (t.match(EN_WORDS) || []).length;
+  // diacriticele singure nu dovedesc nimic: un text englezesc poate conține nume de orașe românești (Caransebeși)
+  if (/[șşțţăîâ]/i.test(String(textOf(e) || '')) && !looksEnglish(e)) return true;
+  return ro > en;
+}
+// text în altă limbă decât româna originală: tradus automat de Facebook sau scris/tradus în engleză
+export function isForeignLanguage(e) {
+  return isAutoTranslated(e) || looksEnglish(e);
 }
 
 function completeness(e) {
@@ -99,7 +125,7 @@ function completeness(e) {
 
 // > 0 dacă a e preferat față de b
 export function comparePreference(a, b) {
-  const lang = (e) => (isAutoTranslated(e) ? -2 : looksRomanian(e) ? 1 : looksEnglish(e) ? -1 : 0);
+  const lang = (e) => (isAutoTranslated(e) ? -2 : looksEnglish(e) ? -1 : looksRomanian(e) ? 1 : 0);
   if (lang(a) !== lang(b)) return lang(a) - lang(b);
   const ca = completeness(a), cb = completeness(b);
   if (Math.abs(ca - cb) > 0.05) return ca - cb;
@@ -112,13 +138,16 @@ export function isDuplicate(a, b) {
   if (fa && fa.length >= 20 && fa === fb) return true;
   // una e versiunea prescurtată a celeilalte (ex. text trunchiat de Facebook)
   if (fa.length >= 60 && fb.length >= 60 && (fa.startsWith(fb) || fb.startsWith(fa))) return true;
-  if (routeOf(a) !== routeOf(b)) return false;
+  const truck = typeOf(a) === 'truck';
+  // camion liber: aceeași persoană în același loc = aceeași disponibilitate (destinațiile din text variază), în max. 3 zile
+  if (truck ? !sameOrigin(a, b) : routeOf(a) !== routeOf(b)) return false;
   const ta = postedMs(a.postedAt), tb = postedMs(b.postedAt);
-  if (!Number.isNaN(ta) && !Number.isNaN(tb) && Math.abs(ta - tb) > WINDOW_MS) return false;
+  if (!Number.isNaN(ta) && !Number.isNaN(tb) && Math.abs(ta - tb) > (truck ? 3 * DAY : WINDOW_MS)) return false;
   const pa = phonesOf(a), pb = phonesOf(b);
   for (const p of pa) if (pb.has(p)) return true;
   const aa = normAuthor(a._author ?? a.author), ab = normAuthor(b._author ?? b.author);
   if (aa && aa === ab) return true;
+  if (a.authorHash && a.authorHash === b.authorHash) return true;
   return false;
 }
 

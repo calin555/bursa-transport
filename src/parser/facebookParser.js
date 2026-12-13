@@ -12,7 +12,7 @@
  *   }
  *   splitPosts(rawText) -> string[]
  */
-import { CITIES, COUNTRY_ALIASES, COUNTRY_DISPLAY } from './cities.js';
+import { CITIES, COUNTRY_ALIASES, COUNTRY_DISPLAY, COUNTY_SEATS } from './cities.js';
 
 const VEHICLE_IDS = ['prelata', 'frigorific', 'duba', 'cisterna', 'platforma', 'basculanta', 'container', 'autoutilitara'];
 const COUNTRY_CODES = new Set(Object.keys(COUNTRY_DISPLAY));
@@ -98,11 +98,16 @@ function findPlaces(folded, original) {
     }
   }
   found.sort((a, b) => a.start - b.start);
-  return found;
+  // „tecuci, jud. galati”: județul scris după o localitate precizează localitatea, nu e un loc separat
+  return found.filter((p, i) => {
+    if (p.kind !== 'city' || i === 0) return true;
+    const prev = found[i - 1];
+    return !(prev.kind === 'city' && p.start - prev.end <= 12 && /\bjud(?:etul|\.)?\s*$/.test(folded.slice(Math.max(0, p.start - 9), p.start)));
+  });
 }
 
-const DEST_MARK = /(?:\bspre|\bcatre|\bpana\s+(?:la|in)|\buntil|\btowards|\bheading(?:\s+to)?|\bto(?!\s+address)\b|destinatie\w*|destination\w*|descarcare\w*|unloading|livrare\w*|delivery|[-–—>→])\W*$/;
-const ORIGIN_MARK = /(?:\bdin\s+zona(?:\s+de)?|\bde\s+langa|\blanga|\bnear|\bfrom(?!\s+address)|\bdin|\bde\s+la|plecare\w*|\bplec\s+din|departing|leaving|incarcare\w*|incarc\w*|loading|pickup|pornire|\bma\s+aflu\s+in|\bsunt\s+in|aflat\w*\s+in|pozitie|locatie|\bajung\s+(?:in|la)|\bajunge\s+in|\bliber\w*\s+(?:in|la|din))\W*(?:\w+\W+)?$/;
+const DEST_MARK = /(?:\bspre(?:\s+vama)?|\bcatre|\bde\s+preferat|\bpana\s+(?:la|in|langa)|\buntil|\btowards|\bheading(?:\s+to)?|\bto(?!\s+address)\b|destinatie\w*|destination\w*|descarcare\w*|unloading|livrare\w*|delivery|[-–—>→])\W*$/;
+const ORIGIN_MARK = /(?:\bdin\s+zona(?:\s+de)?|\bin\s+zona|\bacum\s+in|\btrecere\s+prin|\bde\s+langa|\blanga|\bnear|\bfrom(?!\s+address)|\bdin|\bde\s+la|plecare\w*|\bplec\s+din|departing|leaving|incarcare\w*|incarc\w*|loading|pickup|pornire|\bma\s+aflu\s+in|\bsunt\s+in|aflat\w*\s+in|pozitie|locatie|\bajung\s+(?:in|la)|\bajunge\s+in|\bliber\w*\s+(?:in|la|din))\W*(?:\w+\W+)?$/;
 
 function resolveRoute(places, folded, original, warnings) {
   const route = { from: null, to: null };
@@ -126,7 +131,11 @@ function resolveRoute(places, folded, original, warnings) {
     to = [...cities].reverse().find((p) => p.city !== from.city) || cities[cities.length - 1];
   } else {
     from = cities.find((p) => p.mark === 'o') || cities.find((p) => p.mark !== 'd') || null;
-    to = cities.find((p) => p.mark === 'd' && p !== from) || cities.find((p) => p !== from && p.start > (from ? from.start : -1)) || null;
+    to = cities.find((p) => p.mark === 'd' && p !== from)
+      || cities.find((p) => p !== from && p.mark !== 'o' && p.start > (from ? from.start : -1))
+      // plecarea marcată explicit („camionul este în zona Duisburg”) și localitățile de dinainte sunt destinațiile
+      || (from && from.mark === 'o' ? cities.find((p) => p !== from && p.mark !== 'o' && p.start < from.start) : null)
+      || null;
   }
   if (!from && to) { from = null; }
   route.from = from ? { city: from.city, country: from.country } : null;
@@ -138,6 +147,15 @@ function resolveRoute(places, folded, original, warnings) {
   if (from && !to && from.mark !== 'o') {
     const c = countries.find((p) => p.start < from.start && p.mark !== 'd' && p.country !== from.country);
     if (c) { route.to = { city: from.city, country: from.country }; route.from = { city: '', country: c.country }; }
+  }
+  // „libere în Germania pt România – Sibiu-Buzău-București”: țara marcată ca plecare, scrisă înaintea primei localități nemarcate,
+  // e locul de plecare; localitățile din altă țară urmează (altfel prima localitate ar fi luată drept plecare)
+  if (from && from.mark !== 'o' && route.from && route.from.city === from.city) {
+    const oc = countries.find((p) => p.mark === 'o' && p.start < from.start && p.country !== from.country);
+    if (oc) {
+      if (!route.to || !route.to.city || route.to.city === from.city) route.to = { city: from.city, country: from.country };
+      route.from = { city: '', country: oc.country };
+    }
   }
   // doar țări („Elveția/România”, „Belgium free platform to Romania”, „din Germania spre Italia”)
   if (!cities.length && countries.length) {
@@ -169,6 +187,20 @@ function resolveRoute(places, folded, original, warnings) {
     const sp = original.match(/(?:\bspre|\bcatre|->|\bto)\s+([A-Z]{2})\b/);
     if (sp && COUNTRY_CODES.has(sp[1])) route.to = { city: '', country: sp[1] };
   }
+  // coduri de județ: „Încărcare BN”, „PREDARE SM” (doar cu MAJUSCULE, imediat după cuvântul-cheie)
+  const countyOf = (kwRe, fill) => {
+    const re = new RegExp('\\b(?:' + kwRe + ')\\s+([a-z]{1,2})\\b', 'g');
+    let m;
+    while ((m = re.exec(folded))) {
+      const at = m.index + m[0].length - m[1].length;
+      const code = original.slice(at, at + m[1].length);
+      if (code !== code.toUpperCase() || !COUNTY_SEATS[code]) continue;
+      const seat = CITIES.find((c) => c[0] === COUNTY_SEATS[code]);
+      if (seat && fill(seat)) return;
+    }
+  };
+  countyOf('incarcare|ridicare|preluare', (seat) => { if (route.from && route.from.city) return false; route.from = { city: seat[0], country: seat[1] }; return true; });
+  countyOf('predare|descarcare|livrare', (seat) => { if (route.to && route.to.city) return false; route.to = { city: seat[0], country: seat[1] }; return true; });
   if (cities.length > 2) warnings.push(`Am găsit ${cities.length} localități în text – verifică ruta.`);
   return route;
 }
