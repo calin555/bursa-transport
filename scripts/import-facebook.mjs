@@ -26,6 +26,10 @@
  *   --commit --push        forțează commit+push (folosite de `npm run import:fb`)
  *   --dry-run              doar rezumat, nu scrie / nu face commit
  *   --keep-demo            păstrează intrările fictive (demo) din feed
+ *   --rebuild              ignoră feed-ul existent și îl reface din fișierele brute (cu parserul și filtrul curent)
+ *
+ * Filtru de calitate (src/parser/quality.js): intră doar anunțuri cu rută clară (plecare + destinație pentru
+ * încărcături, locație pentru camioane). Ex. „Încărcare ? → Arad” e eliminat.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,6 +39,7 @@ import { fileURLToPath } from 'node:url';
 import { parseFacebookPost } from '../src/parser/facebookParser.js';
 import { classifyPost } from '../src/parser/relevance.js';
 import { publicFeedEntry } from '../src/parser/privacy.js';
+import { feedQuality } from '../src/parser/quality.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_RAW = process.env.BURSA_FB_RAW || '/workspace/bursa-transport-fb/raw';
@@ -132,7 +137,7 @@ export function runImport(argv = process.argv.slice(2)) {
     return 1;
   }
 
-  const existingAll = fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, 'utf8')) : [];
+  const existingAll = !flag('--rebuild') && fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, 'utf8')) : [];
   if (!Array.isArray(existingAll)) throw new Error('Feed-ul existent nu e un array.');
   const strippedDemo = keepDemo ? 0 : existingAll.filter((e) => e && e.demo).length;
   const existing = keepDemo ? existingAll : existingAll.filter((e) => e && !e.demo);
@@ -189,6 +194,8 @@ export function runImport(argv = process.argv.slice(2)) {
         confidence: r.confidence,
         missing: r.missing,
       };
+      const q = feedQuality(entry);
+      if (!q.ok) { bumpDrop(q.reason); continue; }
       remember(entry);
       added.push(entry);
       stats.added++;
@@ -196,7 +203,9 @@ export function runImport(argv = process.argv.slice(2)) {
   }
 
   let pruned = 0;
+  let lowQuality = 0;
   const kept = existing.filter((e) => {
+    if (!feedQuality(e).ok) { lowQuality++; return false; }
     if (maxAgeDays <= 0) return true;
     const t = Date.parse(e.postedAt);
     const old = !Number.isNaN(t) && Date.now() - t > maxAgeDays * 864e5;
@@ -215,7 +224,7 @@ export function runImport(argv = process.argv.slice(2)) {
   const prevJson = fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : '';
   const changed = nextJson !== prevJson;
 
-  console.log(`Fișiere: ${stats.files} | primite: ${stats.incoming} | adăugate: ${stats.added} | duplicate: ${stats.duplicates} | eliminate (ne-relevante/fără text): ${stats.dropped} | prea vechi la import: ${stats.tooOld} | demo scoase: ${strippedDemo} | expirate scoase din feed: ${pruned}`);
+  console.log(`Fișiere: ${stats.files} | primite: ${stats.incoming} | adăugate: ${stats.added} | duplicate: ${stats.duplicates} | eliminate (ne-relevante/fără text): ${stats.dropped} | prea vechi la import: ${stats.tooOld} | demo scoase: ${strippedDemo} | expirate scoase din feed: ${pruned} | incomplete scoase din feed: ${lowQuality}`);
   if (Object.keys(droppedBy).length) {
     console.log('  eliminate după motiv: ' + Object.entries(droppedBy).map(([k, n]) => `${k} ${n}`).join(', '));
   }

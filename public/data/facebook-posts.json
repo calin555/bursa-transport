@@ -1,34 +1,5 @@
 [
   {
-    "id": "fb-9de99c2faa73",
-    "groupName": "BURSA DE TRANSPORT",
-    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
-    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29250341224667356/",
-    "postedAt": "2026-12-13T06:42:00+02:00",
-    "text": "Vă salut, am de dus această mașină de la Pipirig, Jud. Neamț până la Arad, nu mă grăbesc și nu caut transport expres, pot să ofer pentru transport suma de 600 lei fix că altfel mai bine o dezmembrez, mașina vine însoțită de carte și talon, mulțumesc",
-    "type": "load",
-    "fromCity": "",
-    "fromCountry": "",
-    "toCity": "Arad",
-    "toCountry": "RO",
-    "loadDate": "",
-    "unloadDate": "",
-    "weight": "",
-    "volume": "",
-    "pallets": "",
-    "vehicleType": "",
-    "price": null,
-    "notes": "Vă salut, am de dus această mașină de la Pipirig, Jud. Neamț până la Arad, nu mă grăbesc și nu caut transport expres, pot să ofer pentru transport suma de 600 lei fix că altfel mai bine o dezmembrez, mașina vine însoțită de carte și talon, mulțumesc",
-    "confidence": 0.17,
-    "missing": [
-      "fromCity",
-      "loadDate",
-      "weight",
-      "vehicleType",
-      "phone"
-    ]
-  },
-  {
     "id": "fb-87a7baac1026",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/",
@@ -36,10 +7,10 @@
     "postedAt": "2026-12-13T05:54:00+02:00",
     "text": "(shared from group \"Bursa de Transport\")\nCaut transport Olanda – România (județul Gorj) pentru o barcă gonflabilă dezumflată (împăturită sul), podina ei din aluminiu, vâsle și un motor mic de barcă.\nRidicare din: Den Helder, Noord-Holland (Olanda)\nLivrare în: Târgu Jiu sau Prigoria, județul Gorj\nGreutate totală: aprox. 65–70 kg (sulul bărcii ~30 kg, plăcile de aluminiu ~20 kg, motorul 18 kg)\nVolum ocupat: aprox. 0,5 m³ (sulul bărcii are 1,15 x 0,55 x 0,45 m, plăcile de aluminiu sunt plate, iar motorul mic încape ușor lângă ele).\nContact: [contact ascuns] (apel / WhatsApp)\nAștept oferte de preț și data la care puteți ridica. Mulțumesc!",
     "type": "load",
-    "fromCity": "Târgu Jiu",
-    "fromCountry": "RO",
-    "toCity": "",
-    "toCountry": "NL",
+    "fromCity": "",
+    "fromCountry": "NL",
+    "toCity": "Târgu Jiu",
+    "toCountry": "RO",
     "loadDate": "",
     "unloadDate": "",
     "weight": 0.07,
@@ -50,7 +21,7 @@
     "notes": "(shared from group \"Bursa de Transport\") Caut transport Olanda – România (județul Gorj) pentru o barcă gonflabilă dezumflată (împăturită sul), podina ei din aluminiu, vâsle și un motor mic de barcă. Ridicare din: Den Helder, Noord-Holland (Olanda) Livrare în: Târgu Jiu sau Prigoria, județul Gorj Greutate totală: aprox. 65–70 kg (sulul bărcii ~30 kg, plăcile de aluminiu ~20 kg, motorul 18 kg) Volum ocupat: aprox. 0,5 m³ (sulul bărcii are 1,15 x 0,55 x 0,45 m, plăcile de aluminiu sunt plate, iar motorul mic încape ușor lângă ele). Contact: [contact ascuns] (apel / WhatsApp) Aștept oferte de preț și ",
     "confidence": 0.5,
     "missing": [
-      "toCity",
+      "fromCity",
       "loadDate",
       "vehicleType"
     ]
@@ -88,10 +59,10 @@
     "postedAt": "2026-12-12T23:39:00+02:00",
     "text": "Salutare ! Caut transport platformă din Polonia - Brașov",
     "type": "load",
-    "fromCity": "Brașov",
-    "fromCountry": "RO",
-    "toCity": "",
-    "toCountry": "PL",
+    "fromCity": "",
+    "fromCountry": "PL",
+    "toCity": "Brașov",
+    "toCountry": "RO",
     "loadDate": "",
     "unloadDate": "",
     "weight": "",
@@ -102,7 +73,7 @@
     "notes": "Salutare ! Caut transport platformă din Polonia - Brașov",
     "confidence": 0.33,
     "missing": [
-      "toCity",
+      "fromCity",
       "loadDate",
       "weight",
       "phone"

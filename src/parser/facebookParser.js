@@ -122,7 +122,8 @@ function resolveRoute(places, folded, original, warnings) {
   let from, to;
   if (chained) {
     from = cities[0];
-    to = cities[cities.length - 1];
+    // traseu dus-întors („Deva - Timișoara - Deva”): destinația e ultima localitate diferită de plecare
+    to = [...cities].reverse().find((p) => p.city !== from.city) || cities[cities.length - 1];
   } else {
     from = cities.find((p) => p.mark === 'o') || cities.find((p) => p.mark !== 'd') || null;
     to = cities.find((p) => p.mark === 'd' && p !== from) || cities.find((p) => p !== from && p.start > (from ? from.start : -1)) || null;
@@ -132,12 +133,30 @@ function resolveRoute(places, folded, original, warnings) {
   route.to = to ? { city: to.city, country: to.country } : null;
 
   // țări fără oraș (ex. "spre Germania")
+  // „Polonia - Brașov”, „Olanda – România (Gorj) … Livrare în: Târgu Jiu”: o țară scrisă înaintea singurului oraș, fără marcaj
+  // de destinație, iar orașul fără marcaj de plecare → țara e plecarea, orașul e destinația
+  if (from && !to && from.mark !== 'o') {
+    const c = countries.find((p) => p.start < from.start && p.mark !== 'd' && p.country !== from.country);
+    if (c) { route.to = { city: from.city, country: from.country }; route.from = { city: '', country: c.country }; }
+  }
+  // doar țări („Elveția/România”, „Belgium free platform to Romania”, „din Germania spre Italia”)
+  if (!cities.length && countries.length) {
+    const distinct = countries.filter((p, i) => countries.findIndex((q) => q.country === p.country) === i);
+    const o = distinct.find((p) => p.mark === 'o') || distinct.find((p) => p.mark !== 'd');
+    const d = distinct.find((p) => p.mark === 'd' && p !== o) || distinct.find((p) => p !== o && (!o || p.start > o.start));
+    if (o && d) { route.from = { city: '', country: o.country }; route.to = { city: '', country: d.country }; }
+    else if (d) route.to = { city: '', country: d.country };
+    else if (o && o.mark === 'o') route.from = { city: '', country: o.country };
+    else if (o) route.to = { city: '', country: o.country };
+  }
   if (!route.to) {
-    const c = countries.find((p) => p.mark === 'd') || countries.find((p) => !route.from || p.country !== route.from.country || p.start > (from?.start ?? 0));
+    // o țară marcată ca plecare („din Germania”) nu poate fi destinația
+    const c = countries.find((p) => p.mark === 'd')
+      || countries.find((p) => p.mark !== 'o' && (!route.from || p.country !== route.from.country || p.start > (from?.start ?? 0)));
     if (c) route.to = { city: '', country: c.country };
   }
   if (!route.from && countries.length) {
-    const c = countries.find((p) => p.mark === 'o');
+    const c = countries.find((p) => p.mark === 'o' && p.country !== route.to?.country);
     if (c) route.from = { city: '', country: c.country };
   }
   // coduri de țară "RO-DE", "RO > DE", "spre DE"

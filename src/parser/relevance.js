@@ -53,7 +53,9 @@ export function classifyPost(text) {
     || TEST(t, /\b(person|persoana|pasager)\s*[£€$]\s*\d/)
     || TEST(t, /\bplecari\b.+\b(persone|persoane|pasageri|calatori)\b/)
     || TEST(t, /\b(baggage|luggage)\s+transport\b.+\b(person|persons|pasager)/)
-    || TEST(t, /\bperson\s+and\s+baggage\s+transport\b/)) {
+    || TEST(t, /\bperson\s+and\s+baggage\s+transport\b/)
+    || TEST(t, /\b(\d+|doua|trei|patru)\s+locuri\b.{0,30}\b(persoane?|pasageri|calatori)\b/)
+    || TEST(t, /\blocuri\s+libere\b.{0,30}\b(persoane?|pasageri|calatori)\b/)) {
     return drop('transport de persoane (și bagaje/colete de pasageri)', 'transport persoane');
   }
 
