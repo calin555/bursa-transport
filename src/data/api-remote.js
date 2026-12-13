@@ -13,6 +13,7 @@ import { syncClock } from './clock';
 import { safeSourceUrl } from '../utils';
 
 import { captchaToken } from './captcha';
+import { capabilities, companyTypeLabel } from './permissions';
 const URL_ = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 // previzualizarea dev își ține sesiunea separat de site-ul principal (aceeași origine pe GitHub Pages)
@@ -51,7 +52,7 @@ async function run(q) {
 }
 
 // ---------------- sesiune / autentificare ----------------
-const EMPTY = { uid: null, email: null, role: null, companyId: null, company: null, loggedIn: false, needsCompany: false, live: true, canSwitch: false, isAdmin: false, commercial: null, canAct: false, onboarding: null };
+const EMPTY = { canBid: false, canPublishLoad: false, canPublishTruck: false, typeLabel: '', uid: null, email: null, role: null, companyId: null, company: null, loggedIn: false, needsCompany: false, live: true, canSwitch: false, isAdmin: false, commercial: null, canAct: false, onboarding: null };
 let S = { ...EMPTY };
 const listeners = new Set();
 const emit = () => listeners.forEach((f) => f(getSession()));
@@ -75,7 +76,9 @@ async function loadProfile(user) {
   const dual = type === 'both' || type === 'forwarder';   // casa de expediții: publică și licitează (comută rolul)
   const role = dual ? pref : type === 'carrier' ? 'carrier' : type === 'shipper' ? 'shipper' : null;
   const commercial = ob?.company?.commercial_status || (company ? 'none' : null);
+  const caps = capabilities({ companyId: company?.id || null, type, isAdmin: !!prof?.is_admin, blocked: !!company?.blocked });
   S = { uid: user.id, email: user.email, role, companyId: company?.id || null, company, loggedIn: true, needsCompany: !company, live: true, canSwitch: dual,
+    canBid: caps.canBid, canPublishLoad: caps.canPublishLoad, canPublishTruck: caps.canPublishTruck, typeLabel: companyTypeLabel(type, !!prof?.is_admin), companyTypeLabel: companyTypeLabel(type),
     isAdmin: !!prof?.is_admin, blocked: !!company?.blocked, commercial, canAct: commercial === 'approved' && !company?.blocked, onboarding: ob,
     claim: ob?.claim || null, hasPassword: ob?.profile?.has_password !== false };
 }
@@ -307,13 +310,11 @@ function requireActive() {
 export async function createListing(data) {
   requireActive();
   if (data.kind === 'load') {
-    if (S.role !== 'shipper') fail('Doar expeditorii publică încărcături. Firma ta este înregistrată ca transportator.');
     const row = { ...loadToRow(data), ...sourceCols(data), shipper_company_id: S.companyId, created_by: S.uid };
     if (row.source === 'facebook') { row.bid_mode = 'contact'; row.bid_deadline = null; row.book_now_eur = null; }
     const { id } = await run(sb.from('loads').insert(row).select('id').single());
     return rowToLoad(await run(sb.from('loads_public').select(LOAD_VIEW_COLS).eq('id', id).single()));
   }
-  if (S.role !== 'carrier') fail('Doar transportatorii publică camioane libere. Firma ta este înregistrată ca expeditor.');
   const row = { ...truckToRow(data), ...sourceCols(data), carrier_company_id: S.companyId, created_by: S.uid };
   return { ...rowToTruck(await run(sb.from('trucks').insert(row).select(TRUCK_COLS).single())), phone: row.phone || '', contactName: row.contact_name || '' };
 }
@@ -358,27 +359,28 @@ export async function listMyBids() {
   const rows = await run(sb.from('bids').select('*').eq('carrier_company_id', S.companyId).order('created_at', { ascending: false }));
   return rows.map(rowToBid);
 }
-function requireRole(role) {
+// licitare / rezervare: transportatori, case de expediții și administratori (serverul verifică și că nu e propria încărcare)
+function requireBidder() {
   requireCompany();
-  if (S.role !== role) fail(role === 'carrier' ? 'Doar transportatorii pot licita sau rezerva.' : 'Doar expeditorul încărcării poate face asta.');
+  if (!S.canBid) fail('Doar transportatorii, casele de expediții și administratorii pot licita sau rezerva. Poți publica însă atât încărcări, cât și camioane libere.');
 }
 export async function placeBid(loadId, { price, note }) { requireActive();
-  requireRole('carrier');
+  requireBidder();
   const p = Math.round(Number(price));
   if (!(p >= 10) || p > 1000000) fail('Introdu un preț valid în EUR.');
   await run(sb.rpc('place_bid', { p_load_id: loadId, p_price: p, p_note: nn(String(note || '').slice(0, 500)) }));
 }
 export async function withdrawBid(bidId) { requireCompany(); await run(sb.rpc('withdraw_bid', { p_bid_id: bidId })); }
 export async function counterBid(bidId, price) {
-  requireRole('shipper');
+  requireCompany();
   const p = Math.round(Number(price));
   if (!(p >= 10)) fail('Introdu un preț valid.');
   await run(sb.rpc('counter_bid', { p_bid_id: bidId, p_price: p }));
 }
 export async function declineBid(bidId) { requireCompany(); await run(sb.rpc('decline_bid', { p_bid_id: bidId })); }
-export async function acceptBid(bidId) { requireRole('shipper'); await run(sb.rpc('accept_bid', { p_bid_id: bidId })); invalidate(); }
-export async function acceptCounter(bidId) { requireRole('carrier'); await run(sb.rpc('accept_counter', { p_bid_id: bidId })); invalidate(); }
-export async function bookNow(loadId) { requireActive(); requireRole('carrier'); await run(sb.rpc('book_now', { p_load_id: loadId })); invalidate(); }
+export async function acceptBid(bidId) { requireCompany(); await run(sb.rpc('accept_bid', { p_bid_id: bidId })); invalidate(); }
+export async function acceptCounter(bidId) { requireCompany(); await run(sb.rpc('accept_counter', { p_bid_id: bidId })); invalidate(); }
+export async function bookNow(loadId) { requireActive(); requireBidder(); await run(sb.rpc('book_now', { p_load_id: loadId })); invalidate(); }
 
 export async function setLoadStatus(loadId, status) { requireCompany(); await run(sb.rpc('set_load_status', { p_load_id: loadId, p_status: status })); }
 
@@ -516,12 +518,12 @@ export async function laneInsights(q) {
 
 // ---------------- licitare automată (proxy) + istoric imuabil ----------------
 export async function setProxyBid(loadId, minPrice) { requireActive();
-  requireRole('carrier');
+  requireBidder();
   const p = Math.round(Number(minPrice));
   if (!(p >= 10) || p > 1000000) fail('Introdu un preț minim valid în EUR.');
   await run(sb.rpc('set_proxy_bid', { p_load_id: loadId, p_min_price: p }));
 }
-export async function cancelProxyBid(loadId) { requireRole('carrier'); await run(sb.rpc('cancel_proxy_bid', { p_load_id: loadId })); }
+export async function cancelProxyBid(loadId) { requireBidder(); await run(sb.rpc('cancel_proxy_bid', { p_load_id: loadId })); }
 export async function myProxyBid(loadId) {
   if (!S.companyId || !/^[0-9a-f-]{36}$/i.test(loadId)) return null;
   const r = await run(sb.from('proxy_bids').select('min_price_eur, active').eq('load_id', loadId).eq('carrier_company_id', S.companyId).maybeSingle());
@@ -622,9 +624,9 @@ export async function adminAudit(limit = 100) {
 // =====================================================================================================
 const LEGAL_KEYS = ['official_name', 'address', 'reg_com', 'caen', 'legal_form', 'organization', 'registration', 'city', 'county', 'vat_payer', 'inactive', 'struck_off', 'source', 'checked_at'];
 export const COMPANY_TYPES = [
-  ['carrier', 'Transportator', 'Licitez și rezerv curse, public camioane libere.'],
-  ['shipper', 'Expeditor', 'Public încărcături și aleg transportatorul din oferte.'],
-  ['forwarder', 'Casă de expediții', 'Intermediez: public încărcături și licitez pentru clienții mei.'],
+  ['carrier', 'Transportator', 'Licitez și rezerv curse; public camioane libere și încărcări.'],
+  ['shipper', 'Expeditor', 'Public încărcări și camioane libere; aleg transportatorul din oferte.'],
+  ['forwarder', 'Casă de expediții', 'Intermediez: public încărcări și camioane libere și licitez pentru clienții mei.'],
 ];
 export const EU_COUNTRIES = [['RO', 'România'], ['MD', 'Republica Moldova'], ['BG', 'Bulgaria'], ['HU', 'Ungaria'], ['DE', 'Germania'], ['AT', 'Austria'], ['IT', 'Italia'], ['FR', 'Franța'], ['ES', 'Spania'], ['NL', 'Țările de Jos'], ['BE', 'Belgia'], ['PL', 'Polonia'], ['CZ', 'Cehia'], ['SK', 'Slovacia'], ['SI', 'Slovenia'], ['HR', 'Croația'], ['GR', 'Grecia'], ['PT', 'Portugalia'], ['LT', 'Lituania'], ['LV', 'Letonia'], ['EE', 'Estonia'], ['DK', 'Danemarca'], ['SE', 'Suedia'], ['FI', 'Finlanda'], ['IE', 'Irlanda'], ['LU', 'Luxemburg'], ['CY', 'Cipru'], ['MT', 'Malta']];
 export const TERMS_VERSION = '2026-12-05';

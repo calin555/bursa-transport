@@ -43,8 +43,8 @@ function QuickBid({ l, session, go, onDone }) {
     return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', esc); };
   }, [open]);
   if (!api.biddingOpen(l) || isContact(l)) return null;
-  if (session.role !== 'carrier') {
-    if (session.role === 'shipper') return null;
+  if (!session.canBid) {
+    if (session.role) return null;   // firmă care nu poate licita (ex. expeditor)
     return <button className="btn small" onClick={(e) => { e.stopPropagation(); go('account'); }} title="Intră în cont ca să licitezi">Licitează</button>;
   }
   if (l.shipperId && l.shipperId === session.companyId) return null;
@@ -224,7 +224,7 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
         </div>
         <div className="head-btns">
           <button className={`btn${showMap ? ' primary' : ''}`} aria-pressed={showMap} onClick={() => setShowMap((s) => !s)}><MapIcon className="ico-sm" aria-hidden /> Hartă</button>
-          <button className="btn primary" onClick={onAdd}><Plus className="ico-sm" aria-hidden /> {isLoad ? 'Adaugă încărcare' : 'Adaugă camion'}</button>
+          <button className="btn primary" onClick={onAdd}><Plus className="ico-sm" aria-hidden /> {isLoad ? 'Publică marfă' : 'Publică camion'}</button>
         </div>
       </div>
 

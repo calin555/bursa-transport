@@ -31,7 +31,7 @@ export default function AccountPage({ session, go, say, onTheme, initialTab }) {
     return (
       <section className="card narrow account">
         <Logo variant="wordmark" height={52} className="auth-logo" /><h1 style={{ margin: '0 0 8px' }}>Intră în cont</h1>
-        <p className="muted">Contul e gratuit. Expeditorii publică încărcături, transportatorii licitează.</p>
+        <p className="muted">Contul e gratuit. Orice firmă publică încărcări și camioane libere; transportatorii și casele de expediții licitează.</p>
         {tab === 'forgot' && <p className="small" style={{ margin: '0 0 8px' }}><b>Resetare parolă.</b> Introdu emailul contului; primești un link cu care îți alegi o parolă nouă.</p>}
         <div className="tabs" role="tablist">
           {[['login', 'Am cont'], ['signup', 'Cont nou'], ['magic', 'Link pe email']].map(([k, t]) => (

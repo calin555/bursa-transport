@@ -60,7 +60,7 @@ function PrivateChats({ items, session, companies, go, param, dmTick, onRead }) 
         {convs == null ? <div style={{ padding: 12 }}><Skeleton rows={4} /></div>
           : convs.length === 0 ? (
             <EmptyState icon={MessagesSquare} title="Nicio conversație privată">
-              {session.role === 'shipper' ? 'Deschide una dintre încărcările tale și apasă „Mesaj” la oferta unui transportator.' : 'Deschide o încărcare activă și apasă „Mesaj privat către expeditor”.'}
+              {session.canBid ? 'Deschide o încărcare activă și apasă „Mesaj privat către expeditor”, sau deschide una dintre încărcările tale și apasă „Mesaj” la oferta unui transportator.' : 'Deschide una dintre încărcările tale și apasă „Mesaj” la oferta unui transportator.'}
             </EmptyState>
           ) : (
             <div className="conv" role="list">
@@ -191,8 +191,8 @@ function LoadQA({ items, session, companies, go }) {
   const [bidLoads, setBidLoads] = useState(new Set());
   useEffect(() => {
     api.listRecentMessages(500).then(setMsgs).catch(() => setMsgs([]));
-    if (session.role === 'carrier') api.listMyBids().then((b) => setBidLoads(new Set(b.map((x) => x.loadId)))).catch(() => {});
-  }, [session.role, items]);
+    if (session.canBid) api.listMyBids().then((b) => setBidLoads(new Set(b.map((x) => x.loadId)))).catch(() => {});
+  }, [session.canBid, items]);
 
   const convs = useMemo(() => {
     if (!msgs) return null;

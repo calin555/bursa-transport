@@ -158,10 +158,6 @@ function Shell() {
     window.scrollTo(0, 0);
   };
   const openItem = (l) => (isVisitorDemo(l) ? setDemoOpen(l) : l.kind === 'load' ? go('load', l.id) : setOpen(l));
-  const switchRole = (role) => {
-    setSession(api.setRole(role));
-    say(`Acum lucrezi ca ${role === 'carrier' ? 'Transportator' : 'Expeditor'}`);
-  };
 
   const saveNew = (kind) => async (data) => {
     try {
@@ -184,12 +180,11 @@ function Shell() {
     catch (e) { say(e.message, 'err'); throw e; }
   };
   // publicarea / activitatea cer cont + firmă (și rolul potrivit)
-  const gate = (need) => {
+  const gate = (need) => {   // need: null = doar cont activ; true = publicare (orice tip de firmă); fără restricție pe tipul firmei
     if (!session.loggedIn) return { msg: 'Intră în cont ca să continui. Contul este gratuit.', btn: 'Intră în cont' };
     if (session.blocked) return { msg: 'Firma ta este blocată temporar de administrator. Contactează suportul: ' + CONTACT_EMAIL + '.', btn: null };
     if (session.needsCompany) return { msg: 'Înregistrează-ți firma ca să continui (durează un minut).', btn: 'Înregistrează firma' };
     if (need !== null && !session.canAct) return { msg: api.ACTIVATION_MSG, btn: 'Activează contul', to: 'activation' };
-    if (need && session.role !== need) return { msg: need === 'shipper' ? 'Doar expeditorii publică încărcături. Firma ta este înregistrată ca transportator.' : 'Doar transportatorii publică camioane libere. Firma ta este înregistrată ca expeditor.', btn: null };
     return null;
   };
   const Gate = ({ g }) => (
@@ -197,7 +192,7 @@ function Shell() {
   );
 
   const kindForm = page === 'add-load' ? 'load' : 'truck';
-  const formGate = page === 'add-load' || page === 'add-truck' ? gate(editing ? null : kindForm === 'load' ? 'shipper' : 'carrier') : null;
+  const formGate = page === 'add-load' || page === 'add-truck' ? gate(editing ? null : true) : null;
   const needsActivation = session.loggedIn && session.companyId && !session.canAct && !session.blocked;
   // cursele demonstrative apar doar pentru vizitatorii neautentificați; după autentificare rămân doar cele reale (platformă + Facebook)
   const shownItems = useMemo(() => withVisitorDemo(items, session, demoLoads), [items, session, demoLoads]);
@@ -209,11 +204,11 @@ function Shell() {
       ['dashboard', session.loggedIn ? 'Panou' : 'Acasă', LayoutDashboard],
       ['loads', 'Licitații', Gavel, activeLoads],
       ['trucks', 'Camioane libere', Truck],
-      ['mine', session.role === 'shipper' ? 'Încărcările mele' : 'Cursele mele', ClipboardList],
+      ['mine', 'Cursele mele', ClipboardList],
       ['messages', 'Mesaje', MessagesSquare, unread],
     ]],
     ['Instrumente', [
-      ...(session.role === 'shipper' ? [['add-load', 'Publică încărcare', Plus]] : session.role === 'carrier' ? [['add-truck', 'Adaugă camion', Plus]] : []),
+      ...(session.loggedIn ? [['add-load', 'Publică marfă', Plus], ['add-truck', 'Publică camion', Plus]] : []),
       // instrumente interne: doar pentru administratori
       ...(session.isAdmin ? [['import', 'Import Facebook', Download], ['admin', 'Administrare', ShieldCheck]] : []),
       ['help', 'Ajutor', HelpCircle],
@@ -258,13 +253,8 @@ function Shell() {
           <button className="mobile-brand brand" style={{ padding: 0, color: 'var(--text)' }} onClick={() => go('dashboard')} aria-label="CargoBursa"><Logo variant="mark" height={28} /></button>
           <div className="crumb">{landing ? 'Acasă' : TITLES[page]}</div>
           <div className="top-actions">
-            {session.canSwitch ? (
-              <div className="role-switch" role="group" aria-label="Rol">
-                <button className={session.role === 'shipper' ? 'on' : ''} aria-pressed={session.role === 'shipper'} onClick={() => switchRole('shipper')}>Expeditor</button>
-                <button className={session.role === 'carrier' ? 'on' : ''} aria-pressed={session.role === 'carrier'} onClick={() => switchRole('carrier')}>Transportator</button>
-              </div>
-            ) : session.loggedIn && session.role ? (
-              <span className="role-chip" title="Rolul firmei tale">{session.role === 'carrier' ? 'Transportator' : 'Expeditor'}</span>
+            {session.loggedIn && session.company ? (
+              <span className="role-chip" title={session.isAdmin ? `Cont administrator · firma ta este înregistrată ca ${session.companyTypeLabel || 'firmă'}` : 'Tipul firmei tale'} data-testid="role-chip">{session.typeLabel}</span>
             ) : (
               session.loggedIn
                 ? <button className="btn small primary login-btn" onClick={() => go('account')}>Înregistrează firma</button>

@@ -62,7 +62,7 @@ export default function ListingForm({ kind, initial, onSave, onCancel }) {
   return (
     <form className="card form-card" onSubmit={submit} noValidate>
       <h2>{title}</h2>
-      {kind === 'load' && <p className="muted">Publici ca expeditor: transportatorii verificați trimit oferte până la termen sau rezervă instant la prețul fix.</p>}
+      {kind === 'load' && <p className="muted">Publici marfa ta (orice firmă poate publica încărcări): transportatorii verificați trimit oferte până la termen sau rezervă instant la prețul fix.</p>}
       {Object.keys(errors).length > 0 && <div className="alert error-alert">Verifică câmpurile marcate cu roșu.</div>}
       <ListingFields kind={kind} values={values} errors={errors} onChange={(v) => setValues({ ...v, _autoKm: v.distanceKm !== values.distanceKm ? false : values._autoKm })} auction={kind === 'load'} auctionExtra={insightBox} />
       <div className="form-actions">
