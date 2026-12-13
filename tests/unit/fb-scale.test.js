@@ -30,7 +30,6 @@ describe('clasificator: formulări românești de marfă (încărcare)', () => {
     ['Am de luat acest generator din Germania în România. Greutate 3-4 tone. Aștept preț transport.', 'DE', 'RO'],
     ['Salutare! As avea de adus un utilaj din Viena la Cluj. Rog oferte de preț.', 'Viena/AT', 'Cluj-Napoca/RO'],
     ['Buna ziua Avem de încărcat azi o sobă din Krenglbach spre Sibiu, 1 palet 278 kg', 'Krenglbach/AT', 'Sibiu/RO'],
-    ['Caut cursă astăzi de la Botoșani la Dusseldorf', 'Botoșani/RO', 'Düsseldorf/DE'],
     ['Caut urgent platforma Slovenia- Romania orice locatie', 'SI', 'RO'],
     ['Am nevoie de 20 camioane bena din Slovacia la Iași, încărcare de mâine', 'SK', 'Iași/RO'],
     ['Salutare, necesit transport pentru un frigider din Cluj spre Oradea', 'Cluj-Napoca/RO', 'Oradea/RO'],
@@ -68,6 +67,45 @@ describe('clasificator: formulări românești de camion liber', () => {
     const c = classifyPost(text);
     expect(c.relevant, c.label).toBe(true);
     expect(c.kind).toBe('truck');
+  });
+});
+
+describe('clasificator: „caut cursă / marfă / încărcare / retur” = transportator care caută marfă (camion liber)', () => {
+  it('„Caut cursă astăzi de la Botoșani la Dusseldorf” este camion liber, cu ruta Botoșani → Düsseldorf', () => {
+    const a = ad('Caut cursă astăzi de la Botoșani la Dusseldorf');
+    expect(a.ok, a.why).toBe(true);
+    expect(a.kind).toBe('truck');
+    expect(fromOf(a)).toBe('Botoșani/RO');
+    expect(toOf(a)).toBe('Düsseldorf/DE');
+  });
+  const trucks = [
+    'Caut o cursă pentru mâine Cluj - Viena',
+    'Caut urgent cursă din Arad spre Germania, prelată',
+    'Caut curse Timișoara - Italia',
+    'Caut marfă din Germania spre România',
+    'Caut încărcare pentru luni din Arad spre Germania',
+    'Caut retur din Italia spre România, Sibiu',
+    'Caut încărcătură Oradea - Budapesta',
+    'Caut colaborare, am camion liber în Cluj spre București',
+    '[Distribuire, postare originală CMR TOUR] PLECĂM ASTĂZI, 13 DECEMBRIE!\nDIN OLANDA ȘI GERMANIA CĂTRE ROMÂNIA!\nTRANSPORT COLETE\nAi colete de trimis acasă?\nTU TRIMIȚI, NOI LIVRĂM!',
+  ];
+  it.each(trucks)('camion liber: %s', (text) => {
+    const c = classifyPost(text);
+    expect(c.relevant, c.label).toBe(true);
+    expect(c.kind).toBe('truck');
+  });
+  const loads = [
+    'Caut transport din Walluf, Germania, către județul Harghita',
+    'Caut urgent platforma Slovenia- Romania orice locatie',
+    'Caut transport retur, Weert NL catre Timisoara, marfa nepaletizata 1-1.2t',
+    'CAUTĂM TRANSPORTATORI PENTRU COLABORARE LUNARĂ (4–5 CURSE / LUNĂ): ROMÂNIA -> SLOVACIA',
+    'Am de încărcat un Mercedes din Danemarca spre Cluj',
+    'Bună ziua! Dacă ajută pe cineva, aș avea de dus un Ford transit de la Satu Mare la Bacău. Nu vreau cursa expres.',
+  ];
+  it.each(loads)('încărcare (expeditor): %s', (text) => {
+    const c = classifyPost(text);
+    expect(c.relevant, c.label).toBe(true);
+    expect(c.kind).toBe('load');
   });
 });
 

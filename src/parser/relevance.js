@@ -91,7 +91,6 @@ export function classifyPost(text) {
     [4, /\bcine\s+are\s+(?:o\s+)?(?:masina|camion|duba|platforma|tir|remorca)\w*\s+(?:libera|disponibil\w*)\b/],
     [3, /\bavem\s+de\s+(?:incarcat|transportat)\b/],
     [3, /(?<!cineva\s)\bde\s+adus\s+(?:un|o|\d)/],
-    [3, /\bcaut\s+(?:urgent\s+)?(?:o\s+)?cursa\b/],
     [3, /\bcaut\s+urgent\s+(?:platforma|camion|tir|duba|transport)\b/],
     [3, /\bam\s+nevoie\s+de\s+(?:\d+\s+)?(?:camioane?|transport|platforma|tir|duba)\b/],
     [3, /\bcautam\s+transportatori\b/],
@@ -108,6 +107,12 @@ export function classifyPost(text) {
     [4, /\b(?:free|empty|available)\s+(?:truck|lorry|trailer|platform|van|capacity)\b/],
     [3, /\b(?:ofer\s+transport|ofer\s+camion|ofer\s+capacitate|am\s+camion\s+liber)\b/],
     [3, /\b(?:plata\s+pe\s+sens|caut\s+incarcatura|caut\s+marfa|caut\s+retur|looking\s+for\s+(?:freight|load|cargo))\b/],
+    // „caut cursă / caut o cursă / caut marfă / caut încărcare / caut retur” = transportator care caută marfă (camion liber),
+    // spre deosebire de „caut transport / caut camion / caut platformă” = expeditor care caută transport (încărcare)
+    [4, /\bcaut(?:am)?\s+(?:(?:urgent|si|o|un|niste|ceva|de)\s+){0,3}(?:cursa|curse|marfa|marfuri|incarcatur\w*|incarcari|incarcare|retur)\b/],
+    [3, /\bcaut(?:am)?\s+(?:o\s+)?colaborare\b(?![^.]{0,40}\btransportatori\b)/],
+    // firmă de transport care anunță plecarea („Plecăm astăzi din Olanda … Transport colete … Tu trimiți, noi livrăm!”)
+    [3, /\bplec(?:am)?\s+(?:[\w,]+\W+){0,4}(?:din|spre|catre)\b[\s\S]{0,250}\b(?:transport\s+colete|noi\s+livram|spatiu\s+pentru\s+colete)\b/],
     [2, /\b(?:camion\s+gol|retur\s+(?:liber|gol)|gol\s+pe\s+retur)\b/],
     [3, /\b(?:remorca|trailer|sprinter|platforma|duba|camion|cap\s+tractor|masina)\w*(?:[\s\-–—]+[\w.,]+){0,5}[\s\-–—]+(?:liber|libera|libere|disponibil|disponibila|disponibile)\b/],
     [3, /\b(?:liber|libera|libere|disponibil|disponibila|disponibile)\b.{0,25}\b(?:remorca|trailer|sprinter|platforma|duba|camion)\w*/],
