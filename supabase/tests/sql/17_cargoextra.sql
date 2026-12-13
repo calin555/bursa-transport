@@ -184,8 +184,10 @@ select t_err(format($q$select extra_accept_offer(%L)$q$, :'o1'), 'cine a făcut 
 select t_err(format($q$select extra_counter_offer(%L, 50)$q$, :'o1'), 'nici nu contraoferă propria propunere', '42501');
 
 -- ===== acceptare: verificare profil șofer (D2 neverificat) =====
+select as_user(:'ad'); select admin_extra_settings('{"cargoextra_require_verified_driver": false}');
 select as_user(:'d2');
 select (extra_make_offer(:'p7', :'r2', 20, 'Merg prin Oradea.')).id as o7 \gset
+select as_user(:'ad'); select admin_extra_settings('{"cargoextra_require_verified_driver": true}');
 select as_user(:'s2');
 select t_errm(format($q$select extra_accept_offer(%L)$q$, :'o7'), 'șofer neverificat → acceptare refuzată', 'nu este verificat');
 select as_user(:'ad');
@@ -211,9 +213,9 @@ select (extra_cancel_order(:'or7', 'M-am răzgândit, găsesc alt transport.')).
 select t_ok(:'st' = 'anulat' and (select status from extra_parcels where id = :'p7') = 'publicat', 'anulare înainte de preluare → colet republicat');
 select t_ok((select cancelled_by = 'client' from extra_orders where id = :'or7'), 'anulat de client');
 -- re-rezervare după anulare (unicitatea e doar pe comenzile active)
+select as_user(:'ad'); select admin_extra_settings('{"cargoextra_require_verified_driver": false}');
 select as_user(:'d2');
 select (extra_make_offer(:'p7', :'r2', 22, null)).id as o7b \gset
-select as_user(:'ad'); select admin_extra_settings('{"cargoextra_require_verified_driver": false}');
 select as_user(:'s2');
 select (extra_accept_offer(:'o7b')).id as or7b \gset
 select t_ok((select count(*) from extra_orders where parcel_id = :'p7') = 2, 'colet anulat poate fi rezervat din nou');
@@ -277,8 +279,10 @@ select t_errm(format($q$select extra_accept_offer(%L)$q$, :'o6'), 'colet în afa
 select as_user(:'d1');
 select (extra_make_offer(:'p3', :'r3', 40, null)).id as o3 \gset
 select (extra_make_offer(:'p4', :'r3', 50, null)).id as o4 \gset
+select as_user(:'ad'); select admin_extra_settings('{"cargoextra_require_verified_driver": false}');
 select as_user(:'d2');
 select (extra_make_offer(:'p3', :'r2', 35, null)).id as o3b \gset
+select as_user(:'ad'); select admin_extra_settings('{"cargoextra_require_verified_driver": true}');
 select as_user(:'s2');
 select (extra_accept_offer(:'o3')).id as or3 \gset
 select (extra_accept_offer(:'o4')).id as or4 \gset
@@ -380,7 +384,7 @@ set role anon; select as_user('');
 select t_ok((extra_user_rating(:'d1')->>'count')::int = 1 and (extra_user_rating(:'d1')->>'avg')::numeric = 5 and (extra_user_rating(:'d1')->>'delivered')::int = 1, 'extra_user_rating (anon): medie, număr, livrări');
 set role authenticated;
 select as_user(:'x1');
-select t_ok((select count(*) from extra_ratings) = 0, 'recenziile sunt vizibile doar părților');
+select t_err('select count(*) from public.extra_ratings', 'recenziile nu se citesc direct din tabel', '42501');
 select as_user(:'s1');
 select t_err(format($q$select extra_dispute_rating(%L, 'Nu e a mea.')$q$, :'rt1'), 'autorul nu își contestă recenzia', '42501');
 select as_user(:'d1');
