@@ -31,7 +31,7 @@ export default function AccountPage({ session, go, say, onTheme, initialTab }) {
     return (
       <section className="card narrow account">
         <Logo variant="wordmark" height={52} className="auth-logo" /><h1 style={{ margin: '0 0 8px' }}>Intră în cont</h1>
-        <p className="muted">Contul e gratuit. Expeditorii publică încărcături, transportatorii licitează.</p>
+        <p className="muted"><b>12 luni gratuit pentru primii înscriși</b>, fără card bancar. Orice firmă publică încărcări și camioane libere; transportatorii și casele de expediții licitează.</p>
         {tab === 'forgot' && <p className="small" style={{ margin: '0 0 8px' }}><b>Resetare parolă.</b> Introdu emailul contului; primești un link cu care îți alegi o parolă nouă.</p>}
         <div className="tabs" role="tablist">
           {[['login', 'Am cont'], ['signup', 'Cont nou'], ['magic', 'Link pe email']].map(([k, t]) => (
@@ -99,7 +99,7 @@ export default function AccountPage({ session, go, say, onTheme, initialTab }) {
         <div className="head-btns">
           <button className="btn" onClick={() => go('mine')}><ClipboardList className="ico-sm" aria-hidden /> Cursele mele</button>
           <button className="btn" onClick={() => go('trucks')}><Truck className="ico-sm" aria-hidden /> Camioane libere</button>
-          <button className="btn" onClick={() => go('import')}><Download className="ico-sm" aria-hidden /> Import Facebook</button>
+          {session.isAdmin && <button className="btn" onClick={() => go('import')}><Download className="ico-sm" aria-hidden /> Import Facebook</button>}
           <button className="btn" onClick={() => go('help')}><HelpCircle className="ico-sm" aria-hidden /> Ajutor</button>
           {session.isAdmin && <button className="btn" onClick={() => go('admin')}><ShieldCheck className="ico-sm" aria-hidden /> Administrare</button>}
         </div>
@@ -245,7 +245,7 @@ function PrivacyCard({ say }) {
     } catch (e) { say(e.message, 'err'); } finally { setBusy(false); }
   };
   const del = async () => {
-    if (!(await dialog.confirm({ title: 'Ștergi contul și datele personale?', message: 'Trimitem cererea de ștergere către echipa Bursa Transport. Datele pe care legea ne obligă să le păstrăm (ex. facturi) rămân arhivate. Răspundem în cel mult 30 de zile.', confirmLabel: 'Trimite cererea', tone: 'danger' }))) return;
+    if (!(await dialog.confirm({ title: 'Ștergi contul și datele personale?', message: 'Trimitem cererea de ștergere către echipa CargoBursa. Datele pe care legea ne obligă să le păstrăm (ex. facturi) rămân arhivate. Răspundem în cel mult 30 de zile.', confirmLabel: 'Trimite cererea', tone: 'danger' }))) return;
     setBusy(true);
     try { await api.requestGdpr('delete', null); say('Cererea de ștergere a fost înregistrată. Te contactăm în cel mult 30 de zile.', 'ok'); } catch (e) { say(e.message, 'err'); } finally { setBusy(false); }
   };

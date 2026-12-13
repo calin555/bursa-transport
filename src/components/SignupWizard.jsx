@@ -75,7 +75,7 @@ export default function SignupWizard({ say, go, onLogin, loggedInEmail }) {
       };
       const r = await api.quickSignup({ type, country: p.country, cui: p.num, name: name.trim(), last: parts[0], first: parts.slice(1).join(' '), phone, email, terms, legal });
       if (r?.status === 'claim_review') { setClaim(r.company_name || 'această firmă'); return; }
-      say('Cont creat. Bine ai venit!', 'ok');
+      say('Cont creat. Poți explora bursa acum; verificarea o faci când vrei să licitezi sau să publici.', 'ok');
       go('dashboard');
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
@@ -96,6 +96,8 @@ export default function SignupWizard({ say, go, onLogin, loggedInEmail }) {
         <Logo variant="wordmark" height={60} className="auth-logo" />
         <h1 id="su-title">Creează cont gratuit</h1>
         <p className="muted">Intră pe piața transporturilor în 60 de secunde</p>
+        <p className="lp-offer su-offer" data-testid="su-offer">Ofertă de lansare · 12 luni gratuit pentru primii înscriși</p>
+        <p className="small muted su-offer-sub">Fără abonament timp de 12 luni și fără card bancar.</p>
       </div>
       <form className="su-form" onSubmit={submit} noValidate>
         <div className="seg su-type" role="radiogroup" aria-label="Tip cont">

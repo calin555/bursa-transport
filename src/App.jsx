@@ -1,8 +1,11 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ClipboardList, Download, Gavel, HelpCircle, LayoutDashboard, Menu, MessagesSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck, Sun, Truck, UserCircle, X } from 'lucide-react';
 import * as api from './data/api';
 import { applyTheme, getSidebarCollapsed, getThemePref, resolveTheme, setSidebarCollapsed, setThemePref } from './data/prefs';
 import Dashboard from './components/Dashboard';
+import Landing from './components/Landing';
+import DemoLoadPreview from './components/DemoLoadPreview';
+import { isVisitorDemo, visitorDemoLoads, withVisitorDemo } from './data/demo-visitor-loads';
 import ListingsPage from './components/ListingsPage';
 import ListingForm from './components/ListingForm';
 import MyListings from './components/MyListings';
@@ -14,8 +17,12 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { DialogProvider, useDialog } from './components/Dialog';
 import { NotFound, StorageNotice } from './components/SitePages';
 import { CONTACT_EMAIL } from './data/site-info';
+import { analyticsEnabled, trackPageView } from './data/analytics';
+import { routePath } from './data/route-path';
+import { countVisit } from './data/visits';
 import { EmptyState, Logo, Skeleton, ToastProvider, useToast } from './components/ui';
 import NotificationBell from './components/NotificationBell';
+import { rememberContact, contactScope } from './data/contact-prefill';
 
 // pagini folosite rar: încărcate la cerere (bundle inițial mai mic)
 const FacebookImport = lazy(() => import('./components/FacebookImport'));
@@ -64,10 +71,13 @@ function Shell() {
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(null);
+  const [demoOpen, setDemoOpen] = useState(null);
+  const [demoLoads] = useState(() => visitorDemoLoads());
   const [editing, setEditing] = useState(null);
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(getSidebarCollapsed);
   const [theme, setTheme] = useState(() => resolveTheme(getThemePref()));
+  const [storageSettingsOpen, setStorageSettingsOpen] = useState(false);
   const page = route.page;
 
   useEffect(() => {
@@ -116,7 +126,7 @@ function Shell() {
   }, [ready, session.companyId, refreshUnread]);
   useEffect(() => { if (ready) refresh().catch((e) => { setLoading(false); say(e.message, 'err'); }); }, [refresh, ready, session.role, session.companyId, session.loggedIn, say]);
   useEffect(() => {
-    const on = () => { setRoute(parseHash()); setEditing(null); setOpen(null); setDrawer(false); window.scrollTo(0, 0); };
+    const on = () => { setRoute(parseHash()); setEditing(null); setOpen(null); setDemoOpen(null); setDrawer(false); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
@@ -133,29 +143,33 @@ function Shell() {
     window.addEventListener('bursa:activation-required', h);
     return () => window.removeEventListener('bursa:activation-required', h);
   });
-  useEffect(() => { document.title = `${TITLES[page] || 'Bursa Transport'} · Bursa Transport`; }, [page]);
+  const landing = page === 'dashboard' && !session.loggedIn;
+  useEffect(() => {
+    document.title = landing ? 'CargoBursa – bursă de transport cu licitație inversă' : `${TITLES[page] || 'CargoBursa'} · CargoBursa`;
+    // măsurare: GA4 (doar cu acord) + contorul anonim fără cookies; rutele cu # devin căi curate (/incarcaturi)
+    const path = page === 'notfound' ? '/pagina-inexistenta' : routePath(location.hash);
+    trackPageView(path, document.title);
+    countVisit(path);
+  }, [page, route.param, landing]);
 
   const go = (p, param) => {
-    setEditing(null); setDrawer(false); setOpen(null);
+    setEditing(null); setDrawer(false); setOpen(null); setDemoOpen(null);
     const h = '#/' + ROUTES[p] + (param ? '/' + encodeURIComponent(param) : '');
     if (location.hash !== h) location.hash = h; else setRoute(parseHash());
     window.scrollTo(0, 0);
   };
-  const openItem = (l) => (l.kind === 'load' ? go('load', l.id) : setOpen(l));
-  const switchRole = (role) => {
-    setSession(api.setRole(role));
-    say(`Acum lucrezi ca ${role === 'carrier' ? 'Transportator' : 'Expeditor'}`);
-  };
+  const openItem = (l) => (isVisitorDemo(l) ? setDemoOpen(l) : l.kind === 'load' ? go('load', l.id) : setOpen(l));
 
   const saveNew = (kind) => async (data) => {
     try {
       const item = await api.createListing({ kind, ...data });
+      rememberContact(contactScope(session), data);
       await refresh(); say('Anunțul a fost publicat', 'ok');
       if (kind === 'load') go('load', item.id); else go('mine');
     } catch (e) { say(e.message, 'err'); }
   };
   const saveEdit = async (data) => {
-    try { await api.updateListing(editing.id, data); await refresh(); say('Modificările au fost salvate', 'ok'); go(editing.kind === 'load' ? 'load' : 'mine', editing.kind === 'load' ? editing.id : undefined); }
+    try { await api.updateListing(editing.id, data); rememberContact(contactScope(session), data); await refresh(); say('Modificările au fost salvate', 'ok'); go(editing.kind === 'load' ? 'load' : 'mine', editing.kind === 'load' ? editing.id : undefined); }
     catch (e) { say(e.message, 'err'); }
   };
   const startEdit = (l) => { setEditing(l); setRoute({ page: l.kind === 'load' ? 'add-load' : 'add-truck', param: null }); window.scrollTo(0, 0); };
@@ -168,12 +182,11 @@ function Shell() {
     catch (e) { say(e.message, 'err'); throw e; }
   };
   // publicarea / activitatea cer cont + firmă (și rolul potrivit)
-  const gate = (need) => {
+  const gate = (need) => {   // need: null = doar cont activ; true = publicare (orice tip de firmă); fără restricție pe tipul firmei
     if (!session.loggedIn) return { msg: 'Intră în cont ca să continui. Contul este gratuit.', btn: 'Intră în cont' };
     if (session.blocked) return { msg: 'Firma ta este blocată temporar de administrator. Contactează suportul: ' + CONTACT_EMAIL + '.', btn: null };
     if (session.needsCompany) return { msg: 'Înregistrează-ți firma ca să continui (durează un minut).', btn: 'Înregistrează firma' };
     if (need !== null && !session.canAct) return { msg: api.ACTIVATION_MSG, btn: 'Activează contul', to: 'activation' };
-    if (need && session.role !== need) return { msg: need === 'shipper' ? 'Doar expeditorii publică încărcături. Firma ta este înregistrată ca transportator.' : 'Doar transportatorii publică camioane libere. Firma ta este înregistrată ca expeditor.', btn: null };
     return null;
   };
   const Gate = ({ g }) => (
@@ -181,33 +194,35 @@ function Shell() {
   );
 
   const kindForm = page === 'add-load' ? 'load' : 'truck';
-  const formGate = page === 'add-load' || page === 'add-truck' ? gate(editing ? null : kindForm === 'load' ? 'shipper' : 'carrier') : null;
+  const formGate = page === 'add-load' || page === 'add-truck' ? gate(editing ? null : true) : null;
   const needsActivation = session.loggedIn && session.companyId && !session.canAct && !session.blocked;
-  const activeLoads = items.filter((l) => l.kind === 'load' && api.listedAuction(l)).length;
+  // cursele demonstrative apar doar pentru vizitatorii neautentificați; după autentificare rămân doar cele reale (platformă + Facebook)
+  const shownItems = useMemo(() => withVisitorDemo(items, session, demoLoads), [items, session, demoLoads]);
+  const activeLoads = shownItems.filter((l) => l.kind === 'load' && !l.demo && api.listedAuction(l)).length;
   const navActive = (k) => page === k || (k === 'loads' && page === 'load') || (k === 'mine' && (page === 'add-load' || page === 'add-truck'));
 
   const SIDE = [
     ['Operațiuni', [
-      ['dashboard', 'Panou', LayoutDashboard],
+      ['dashboard', session.loggedIn ? 'Panou' : 'Acasă', LayoutDashboard],
       ['loads', 'Licitații', Gavel, activeLoads],
       ['trucks', 'Camioane libere', Truck],
-      ['mine', session.role === 'shipper' ? 'Încărcările mele' : 'Cursele mele', ClipboardList],
+      ['mine', 'Cursele mele', ClipboardList],
       ['messages', 'Mesaje', MessagesSquare, unread],
     ]],
     ['Instrumente', [
-      ...(session.role === 'shipper' ? [['add-load', 'Publică încărcare', Plus]] : session.role === 'carrier' ? [['add-truck', 'Adaugă camion', Plus]] : []),
-      ['import', 'Import Facebook', Download],
-      ...(session.isAdmin ? [['admin', 'Administrare', ShieldCheck]] : []),
+      ...(session.loggedIn ? [['add-load', 'Publică marfă', Plus], ['add-truck', 'Publică camion', Plus]] : []),
+      // instrumente interne: doar pentru administratori
+      ...(session.isAdmin ? [['import', 'Import Facebook', Download], ['admin', 'Administrare', ShieldCheck]] : []),
       ['help', 'Ajutor', HelpCircle],
     ]],
   ];
-  const BOTTOM = [['dashboard', 'Panou', LayoutDashboard], ['loads', 'Licitații', Gavel], ['mine', 'Curse', ClipboardList], ['messages', 'Mesaje', MessagesSquare], ['account', 'Cont', UserCircle]];
+  const BOTTOM = [['dashboard', session.loggedIn ? 'Panou' : 'Acasă', LayoutDashboard], ['loads', 'Licitații', Gavel], ['mine', 'Curse', ClipboardList], ['messages', 'Mesaje', MessagesSquare], ['account', 'Cont', UserCircle]];
   const initials = (session.company?.name || session.email || '?').replace(/^(SC|S\.C\.)\s+/i, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
   const sidebar = (
     <aside className="sidebar" aria-label="Navigare principală" style={drawer ? { display: 'flex', position: 'fixed', left: 0, top: 0, width: 260, boxShadow: 'var(--shadow-pop)' } : undefined}>
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <button className="brand" onClick={() => go('dashboard')} title="Panou" aria-label="Bursa Transport – Panou"><Logo variant="wordmark" height={50} onDark className="brand-full" /><Logo variant="mark" height={28} onDark className="brand-mark" /></button>
+        <button className="brand" onClick={() => go('dashboard')} title="Panou" aria-label="CargoBursa – Panou"><Logo variant="wordmark" height={50} onDark className="brand-full" /><Logo variant="mark" height={28} onDark className="brand-mark" /></button>
         {drawer && <button className="icon-btn" style={{ background: 'transparent', color: '#fff', borderColor: 'transparent' }} onClick={() => setDrawer(false)} aria-label="Închide meniul"><X className="ico" /></button>}
       </div>
       <nav>
@@ -237,16 +252,11 @@ function Shell() {
       <div className="main">
         <header className="topbar">
           <button className="icon-btn mobile-brand" onClick={() => setDrawer(true)} aria-label="Deschide meniul"><Menu className="ico" /></button>
-          <button className="mobile-brand brand" style={{ padding: 0, color: 'var(--text)' }} onClick={() => go('dashboard')} aria-label="Bursa Transport"><Logo variant="mark" height={28} /></button>
-          <div className="crumb">{TITLES[page]}</div>
+          <button className="mobile-brand brand" style={{ padding: 0, color: 'var(--text)' }} onClick={() => go('dashboard')} aria-label="CargoBursa"><Logo variant="mark" height={28} /></button>
+          <div className="crumb">{landing ? 'Acasă' : TITLES[page]}</div>
           <div className="top-actions">
-            {session.canSwitch ? (
-              <div className="role-switch" role="group" aria-label="Rol">
-                <button className={session.role === 'shipper' ? 'on' : ''} aria-pressed={session.role === 'shipper'} onClick={() => switchRole('shipper')}>Expeditor</button>
-                <button className={session.role === 'carrier' ? 'on' : ''} aria-pressed={session.role === 'carrier'} onClick={() => switchRole('carrier')}>Transportator</button>
-              </div>
-            ) : session.loggedIn && session.role ? (
-              <span className="role-chip" title="Rolul firmei tale">{session.role === 'carrier' ? 'Transportator' : 'Expeditor'}</span>
+            {session.loggedIn && session.company ? (
+              <span className="role-chip" title={session.isAdmin ? `Cont administrator · firma ta este înregistrată ca ${session.companyTypeLabel || 'firmă'}` : 'Tipul firmei tale'} data-testid="role-chip">{session.typeLabel}</span>
             ) : (
               session.loggedIn
                 ? <button className="btn small primary login-btn" onClick={() => go('account')}>Înregistrează firma</button>
@@ -269,9 +279,10 @@ function Shell() {
             <ErrorBoundary key={page + (route.param || '')}>
               <Suspense fallback={<Skeleton />}>
               {page === 'notfound' && <NotFound go={go} />}
-              {page === 'dashboard' && <Dashboard items={items} session={session} go={go} onOpen={openItem} companies={companies} />}
-              {page === 'loads' && <ListingsPage kind="load" items={items.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
-              {page === 'trucks' && <ListingsPage kind="truck" items={items.filter((l) => l.kind === 'truck')} onOpen={openItem} onAdd={() => go('add-truck')} companies={companies} session={session} go={go} onChanged={refresh} />}
+              {landing && <Landing items={shownItems} go={go} onOpen={openItem} />}
+              {page === 'dashboard' && !landing && <Dashboard items={shownItems} session={session} go={go} onOpen={openItem} companies={companies} />}
+              {page === 'loads' && <ListingsPage kind="load" items={shownItems.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
+              {page === 'trucks' && <ListingsPage kind="truck" items={shownItems.filter((l) => l.kind === 'truck')} onOpen={openItem} onAdd={() => go('add-truck')} companies={companies} session={session} go={go} onChanged={refresh} />}
               {page === 'mine' && gate(null) && <Gate g={gate(null)} />}
               {page === 'mine' && !gate(null) && <MyListings items={items} session={session} onOpen={openItem} onEdit={startEdit} onDelete={remove} go={go} companies={companies} />}
               {formGate && <Gate g={formGate} />}
@@ -279,8 +290,11 @@ function Shell() {
                 <ListingForm key={(editing?.id || 'new') + kindForm} kind={editing ? editing.kind : kindForm} initial={editing}
                   onSave={editing ? saveEdit : saveNew(kindForm)} onCancel={() => go(editing ? 'mine' : kindForm === 'load' ? 'loads' : 'trucks')} />
               )}
-              {page === 'import' && <FacebookImport items={items} onSaveMany={saveMany} go={go} />}
-              {page === 'load' && <LoadDetail key={route.param} id={route.param} session={session} go={go} onChanged={refresh} say={say} />}
+              {page === 'import' && (session.isAdmin ? <FacebookImport items={items} onSaveMany={saveMany} go={go} /> : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Pagină disponibilă doar administratorilor" /></div>)}
+              {page === 'load' && String(route.param || '').startsWith('demo-vizitator-') && (!session.loggedIn
+                ? <DemoLoadPreview l={demoLoads.find((d) => d.id === route.param)} go={go} onClose={() => go('loads')} />
+                : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Acesta a fost un exemplu demonstrativ" action={<button className="btn primary" onClick={() => go('loads')}>Vezi cursele reale</button>}>Cursele demonstrative apar doar vizitatorilor. În contul tău vezi doar cursele reale.</EmptyState></div>)}
+              {page === 'load' && !String(route.param || '').startsWith('demo-vizitator-') && <LoadDetail key={route.param} id={route.param} session={session} go={go} onChanged={refresh} say={say} />}
               {page === 'account' && <AccountPage session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
               {page === 'signup' && <AccountPage key="signup" initialTab="signup" session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
               {page === 'activation' && <ActivationPage session={session} go={go} say={say} />}
@@ -296,8 +310,8 @@ function Shell() {
         </main>
 
         <footer className="footer">
-          <span>Bursa Transport · licitație inversă pentru transport marfă · EUR, km</span>
-          <span>Anunțurile marcate „Date demonstrative” sunt exemple, nu firme reale · <button className="link small" onClick={() => go('help')}>Ajutor</button> · <button className="link small" onClick={() => go('terms')}>Termeni</button> · <button className="link small" onClick={() => go('privacy')}>Confidențialitate</button> · <button className="link small" onClick={() => go('contact')}>Contact</button></span>
+          <span>CargoBursa · licitație inversă pentru transport marfă · EUR, km</span>
+          <span>Anunțurile marcate „Date demonstrative” sunt exemple, nu firme reale · <button className="link small" onClick={() => go('help')}>Ajutor</button> · <button className="link small" onClick={() => go('terms')}>Termeni</button> · <button className="link small" onClick={() => go('privacy')}>Confidențialitate</button> · <button className="link small" onClick={() => go('contact')}>Contact</button>{analyticsEnabled && <> · <button className="link small" onClick={() => setStorageSettingsOpen(true)}>Preferințe cookie</button></>}</span>
         </footer>
       </div>
 
@@ -307,7 +321,8 @@ function Shell() {
         ))}
       </nav>
 
-      <StorageNotice go={go} />
+      <StorageNotice settingsOpen={storageSettingsOpen} closeSettings={() => setStorageSettingsOpen(false)} />
+      {demoOpen && <DemoLoadPreview l={demoOpen} go={go} onClose={() => setDemoOpen(null)} />}
       {open && <DetailModal l={open} onClose={() => setOpen(null)} company={companies[open.carrierId]} onCompany={(id) => go('company', id)} />}
     </div>
   );

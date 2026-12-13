@@ -1,4 +1,5 @@
-import { COUNTRIES, VEHICLE_TYPES } from '../data/constants';
+import { Check } from 'lucide-react';
+import { COUNTRIES, VEHICLE_TYPES, POSTAL_MAX, vehicleTypesOf, toggleVehicleType } from '../data/constants';
 import { CITIES } from '../parser/cities';
 import { countryOfCity } from '../data/geo';
 
@@ -20,6 +21,29 @@ function Field({ label, error, children, required, hint, wide }) {
   );
 }
 
+/** Selecție multiplă a tipului de vehicul: butoane (chip-uri) ușor de atins pe mobil, nu <select multiple>. */
+function VehicleChips({ values, error, onChange }) {
+  const selected = vehicleTypesOf(values);
+  return (
+    <div className={`field wide vehicle-field${error ? ' has-error' : ''}`} role="group" aria-labelledby="vehicle-chips-label">
+      <span className="field-label" id="vehicle-chips-label">Tip vehicul<b className="req"> *</b></span>
+      <div className="chip-grid" data-testid="vehicle-chips">
+        {VEHICLE_TYPES.map((t) => {
+          const on = selected.includes(t.id);
+          return (
+            <button key={t.id} type="button" className={`chip-toggle${on ? ' on' : ''}`} aria-pressed={on} data-vehicle={t.id}
+              onClick={() => onChange({ ...values, ...toggleVehicleType(values, t.id) })}>
+              {on && <Check className="ico-sm" aria-hidden />}{t.label}
+            </button>
+          );
+        })}
+      </div>
+      <span className="hint">{selected.length ? `${selected.length} ${selected.length === 1 ? 'tip selectat' : 'tipuri selectate'} · apasă din nou pentru a renunța` : 'Poți selecta mai multe tipuri'}</span>
+      {error && <span className="error">{error}</span>}
+    </div>
+  );
+}
+
 const CountrySelect = ({ value, onChange, allowEmpty }) => (
   <select value={value} onChange={(e) => onChange(e.target.value)}>
     {allowEmpty && <option value="">— oricare —</option>}
@@ -28,7 +52,7 @@ const CountrySelect = ({ value, onChange, allowEmpty }) => (
 );
 
 /** Câmpurile formularului, folosite atât în „Adaugă”, cât și în importul din Facebook. */
-export default function ListingFields({ kind, values: v, errors = {}, onChange, auction = false, auctionExtra = null }) {
+export default function ListingFields({ kind, values: v, errors = {}, onChange, auction = false, auctionExtra = null, contactHint = '' }) {
   const set = (k) => (e) => onChange({ ...v, [k]: e && e.target ? e.target.value : e });
   const text = (k, props = {}) => <input value={v[k] ?? ''} onChange={set(k)} {...props} />;
   // Oraș cunoscut → țara se completează automat (utilizatorul o poate schimba după, dar validarea verifică potrivirea).
@@ -38,18 +62,17 @@ export default function ListingFields({ kind, values: v, errors = {}, onChange, 
       onChange({ ...v, [k]: val, ...(c ? { [countryKey]: c } : {}) });
     }} />
   );
-  const vehicle = (
-    <Field label="Tip vehicul" required error={errors.vehicleType}>
-      <select value={v.vehicleType} onChange={set('vehicleType')}>
-        <option value="">— alege —</option>
-        {VEHICLE_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-      </select>
+  const vehicle = <VehicleChips values={v} error={errors.vehicleType} onChange={onChange} />;
+  const postal = (k) => (
+    <Field label="Cod poștal" error={errors[k]}>
+      {text(k, { placeholder: 'ex. 400001 / 80331', autoComplete: 'postal-code', maxLength: POSTAL_MAX, autoCapitalize: 'characters' })}
     </Field>
   );
   const contact = (
     <>
       <Field label="Persoană de contact" required error={errors.contactName}>{text('contactName', { autoComplete: 'name' })}</Field>
       <Field label="Telefon" required error={errors.phone}>{text('phone', { type: 'tel', placeholder: '+40 7xx xxx xxx', autoComplete: 'tel' })}</Field>
+      {contactHint && (v.contactName || v.phone) && <p className="hint wide contact-prefill-hint" data-testid="contact-prefill-hint">{contactHint}</p>}
     </>
   );
   const notes = (
@@ -64,11 +87,13 @@ export default function ListingFields({ kind, values: v, errors = {}, onChange, 
         <CityDatalist />
         <fieldset className="group"><legend>Încărcare</legend>
           <Field label="Oraș" required error={errors.fromCity}>{city('fromCity', 'fromCountry')}</Field>
+          {postal('fromPostalCode')}
           <Field label="Țară"><CountrySelect value={v.fromCountry} onChange={(x) => onChange({ ...v, fromCountry: x })} /></Field>
           <Field label="Data încărcării" required error={errors.loadDate}>{text('loadDate', { type: 'date' })}</Field>
         </fieldset>
         <fieldset className="group"><legend>Descărcare</legend>
           <Field label="Oraș" required error={errors.toCity}>{city('toCity', 'toCountry')}</Field>
+          {postal('toPostalCode')}
           <Field label="Țară"><CountrySelect value={v.toCountry} onChange={(x) => onChange({ ...v, toCountry: x })} /></Field>
           <Field label="Data descărcării" error={errors.unloadDate}>{text('unloadDate', { type: 'date' })}</Field>
         </fieldset>
@@ -133,8 +158,10 @@ export default function ListingFields({ kind, values: v, errors = {}, onChange, 
       <CityDatalist />
       <fieldset className="group"><legend>Locație și destinație</legend>
         <Field label="Locația curentă (oraș)" required error={errors.locCity}>{city('locCity', 'locCountry')}</Field>
+        {postal('locPostalCode')}
         <Field label="Țară"><CountrySelect value={v.locCountry} onChange={(x) => onChange({ ...v, locCountry: x })} /></Field>
         <Field label="Destinație dorită" hint="Oraș sau țară; gol = oriunde" error={errors.destCity}>{city('destCity', 'destCountry')}</Field>
+        {postal('destPostalCode')}
         <Field label="Țară destinație"><CountrySelect allowEmpty value={v.destCountry} onChange={(x) => onChange({ ...v, destCountry: x })} /></Field>
         <Field label="Disponibil din" required error={errors.availDate}>{text('availDate', { type: 'date' })}</Field>
       </fieldset>

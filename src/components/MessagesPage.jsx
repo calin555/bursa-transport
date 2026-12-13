@@ -3,9 +3,10 @@ import { ArrowLeft, Building2, Info, Lock, LogIn, MessagesSquare, Send, ShieldAl
 import * as api from '../data/api';
 import { EmptyState, RouteText, Skeleton, fmtDateTime, timeAgo } from './ui';
 import { openOnClick } from '../utils';
+import { placeLabel } from '../data/constants';
 
 const MAX = 2000;
-const loadLabel = (l, loadId) => (l ? <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} /> : loadId ? <span className="muted small">Încărcare #{String(loadId).slice(0, 6)}</span> : null);
+const loadLabel = (l, loadId) => (l ? <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} /> : loadId ? <span className="muted small">Încărcare #{String(loadId).slice(0, 6)}</span> : null);
 
 // Mesaje = conversații private între firme (legate de o încărcare) + întrebările publice de pe curse (Q&A existent)
 export default function MessagesPage({ items, session, companies, go, param, dmTick = 0, onRead }) {
@@ -60,7 +61,7 @@ function PrivateChats({ items, session, companies, go, param, dmTick, onRead }) 
         {convs == null ? <div style={{ padding: 12 }}><Skeleton rows={4} /></div>
           : convs.length === 0 ? (
             <EmptyState icon={MessagesSquare} title="Nicio conversație privată">
-              {session.role === 'shipper' ? 'Deschide una dintre încărcările tale și apasă „Mesaj” la oferta unui transportator.' : 'Deschide o încărcare activă și apasă „Mesaj privat către expeditor”.'}
+              {session.canBid ? 'Deschide o încărcare activă și apasă „Mesaj privat către expeditor”, sau deschide una dintre încărcările tale și apasă „Mesaj” la oferta unui transportator.' : 'Deschide una dintre încărcările tale și apasă „Mesaj” la oferta unui transportator.'}
             </EmptyState>
           ) : (
             <div className="conv" role="list">
@@ -191,8 +192,8 @@ function LoadQA({ items, session, companies, go }) {
   const [bidLoads, setBidLoads] = useState(new Set());
   useEffect(() => {
     api.listRecentMessages(500).then(setMsgs).catch(() => setMsgs([]));
-    if (session.role === 'carrier') api.listMyBids().then((b) => setBidLoads(new Set(b.map((x) => x.loadId)))).catch(() => {});
-  }, [session.role, items]);
+    if (session.canBid) api.listMyBids().then((b) => setBidLoads(new Set(b.map((x) => x.loadId)))).catch(() => {});
+  }, [session.canBid, items]);
 
   const convs = useMemo(() => {
     if (!msgs) return null;
@@ -219,7 +220,7 @@ function LoadQA({ items, session, companies, go }) {
             {convs.map(({ l, list }) => (
               <div key={l.id} className="conv-item" role="button" {...openOnClick(() => go('load', l.id))}>
                 <div className="grow" style={{ display: 'grid', gap: 3, minWidth: 0 }}>
-                  <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} />
+                  <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} />
                   <span className="last"><b>{companies[list[0].companyId]?.name || 'Firmă'}:</b> {list[0].text}</span>
                 </div>
                 <div style={{ textAlign: 'right' }} className="small muted">{timeAgo(list[0].createdAt)}<br /><span className="badge">{list.length} mesaje</span></div>

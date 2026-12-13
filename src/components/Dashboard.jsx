@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Activity, ArrowRight, Clock, Euro, Gavel, HelpCircle, Inbox, Package, Plus, Sparkles, TrendingUp, Truck, User, Share2 } from 'lucide-react';
 import * as api from '../data/api';
 import { biddingOpen, canBookNow } from '../data/api';
-import { vehicleLabel } from '../data/constants';
+import { vehicleLabels, vehicleTypesOf, placeLabel } from '../data/constants';
 import { isExpired } from '../validation';
 import { currentPrice } from './ListingsPage';
 import { Countdown, DemoBadge, EmptyState, RouteText, money, timeAgo } from './ui';
@@ -23,7 +23,7 @@ function Kpi({ icon: I, label, value, unit, sub, onClick }) {
 
 export default function Dashboard({ items, session, go, onOpen }) {
   const [myBids, setMyBids] = useState([]);
-  useEffect(() => { if (session.role === 'carrier') api.listMyBids().then(setMyBids).catch(() => {}); else setMyBids([]); }, [session.role, session.companyId, items]);
+  useEffect(() => { if (session.canBid) api.listMyBids().then(setMyBids).catch(() => {}); else setMyBids([]); }, [session.canBid, session.companyId, items]);
 
   const d = useMemo(() => {
     const available = items.filter((l) => !isExpired(l) && (l.kind !== 'load' || l.status === 'activ'));
@@ -43,40 +43,44 @@ export default function Dashboard({ items, session, go, onOpen }) {
     const myTrucks = items.filter((l) => l.kind === 'truck' && session.companyId && l.carrierId === session.companyId);
     let recBasis = 'licitații deschise cu cele mai puține oferte';
     let rec;
-    if (session.role === 'carrier' && myTrucks.length) {
-      const vt = new Set(myTrucks.map((t) => t.vehicleType)), cs = new Set(myTrucks.map((t) => t.locCountry));
-      rec = loads.filter((l) => (biddingOpen(l) || canBookNow(l)) && (vt.has(l.vehicleType) || cs.has(l.fromCountry)))
-        .sort((a, b) => (vt.has(b.vehicleType) + cs.has(b.fromCountry)) - (vt.has(a.vehicleType) + cs.has(a.fromCountry)));
+    if (session.canBid && myTrucks.length) {
+      const vt = new Set(myTrucks.flatMap((t) => vehicleTypesOf(t))), cs = new Set(myTrucks.map((t) => t.locCountry));
+      const vMatch = (l) => vehicleTypesOf(l).some((x) => vt.has(x));
+      rec = loads.filter((l) => (biddingOpen(l) || canBookNow(l)) && (vMatch(l) || cs.has(l.fromCountry)))
+        .sort((a, b) => (vMatch(b) + cs.has(b.fromCountry)) - (vMatch(a) + cs.has(a.fromCountry)));
       recBasis = 'potrivite cu tipul și locația camioanelor tale';
     } else {
       rec = [...auctions].sort((a, b) => (a.bidCount || 0) - (b.bidCount || 0) || Date.parse(a.bidDeadline) - Date.parse(b.bidDeadline));
     }
     const recent = [...items].sort((a, b) => b.createdAt - a.createdAt).slice(0, 8);
     return { available, loads, trucks, auctions, awarded, avgKm, awardedDemo, period, soon, rec: rec.slice(0, 5), recBasis, recent, fb: available.filter((l) => l.source === 'facebook').length, demoLoads: loads.filter((l) => l.demo).length, demoTrucks: trucks.filter((l) => l.demo).length, demoAuctions: auctions.filter((l) => l.demo).length };
-  }, [items, session.role, session.companyId]);
+  }, [items, session.canBid, session.companyId]);
 
+  // Orice firmă poate publica și încărcări, și camioane: indicatorii nu depind de tipul firmei; cei de licitare apar doar pentru cine poate licita.
   const mine = useMemo(() => {
-    if (session.role === 'shipper') {
-      const my = items.filter((l) => l.kind === 'load' && l.shipperId === session.companyId);
-      return [
-        ['Încărcări active', my.filter((l) => l.status === 'activ').length],
-        ['Oferte primite (active)', my.reduce((s, l) => s + (l.status === 'activ' ? l.bidCount || 0 : 0), 0)],
-        ['Atribuite / în tranzit', my.filter((l) => ['atribuit', 'in_tranzit'].includes(l.status)).length],
-        ['Livrate', my.filter((l) => l.status === 'livrat').length],
-      ];
-    }
-    if (session.role === 'carrier') {
+    if (!session.companyId) return null;
+    const myLoads = items.filter((l) => l.kind === 'load' && l.shipperId === session.companyId);
+    const rows = [
+      ['Încărcări active', myLoads.filter((l) => l.status === 'activ').length],
+      ['Oferte primite (active)', myLoads.reduce((s, l) => s + (l.status === 'activ' ? l.bidCount || 0 : 0), 0)],
+      ['Camioane publicate', items.filter((l) => l.kind === 'truck' && l.carrierId === session.companyId).length],
+    ];
+    if (session.canBid) {
       const won = items.filter((l) => l.kind === 'load' && l.carrierId === session.companyId);
-      return [
+      rows.push(
         ['Oferte active', myBids.filter((b) => ['activa', 'contraoferta'].includes(b.status)).length],
         ['Contraoferte de răspuns', myBids.filter((b) => b.status === 'contraoferta').length],
         ['Curse câștigate', won.length],
-        ['Livrate', won.filter((l) => l.status === 'livrat').length],
-        ['Camioane publicate', items.filter((l) => l.kind === 'truck' && l.carrierId === session.companyId).length],
-      ];
+        ['Livrate', won.filter((l) => l.status === 'livrat').length + myLoads.filter((l) => l.status === 'livrat').length],
+      );
+    } else {
+      rows.push(
+        ['Atribuite / în tranzit', myLoads.filter((l) => ['atribuit', 'in_tranzit'].includes(l.status)).length],
+        ['Livrate', myLoads.filter((l) => l.status === 'livrat').length],
+      );
     }
-    return null;
-  }, [items, session.role, session.companyId, myBids]);
+    return rows;
+  }, [items, session.canBid, session.companyId, myBids]);
 
   const name = session.company?.name;
   const fmtD = (x) => x.toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -86,15 +90,29 @@ export default function Dashboard({ items, session, go, onOpen }) {
       <div className="page-head">
         <div>
           <h1>Panou operațional</h1>
-          <p className="muted small">{name ? `${name} · ${session.role === 'carrier' ? 'Transportator' : 'Expeditor'}` : session.loggedIn ? 'Cont fără firmă înregistrată' : 'Vizitator'} · date live din platformă</p>
+          <p className="muted small">{name ? `${name} · ${session.typeLabel || ''}` : session.loggedIn ? 'Cont fără firmă înregistrată' : 'Vizitator'} · date live din platformă</p>
         </div>
         <div className="head-btns">
-          {session.role === 'shipper' && <button className="btn primary" onClick={() => go('add-load')}><Plus className="ico-sm" aria-hidden /> Publică încărcare</button>}
-          {session.role === 'carrier' && <><button className="btn primary" onClick={() => go('loads')}><Gavel className="ico-sm" aria-hidden /> Licitează</button><button className="btn" onClick={() => go('add-truck')}><Plus className="ico-sm" aria-hidden /> Camion liber</button></>}
+          {session.companyId && <><button className="btn primary" onClick={() => go('add-load')}><Plus className="ico-sm" aria-hidden /> Publică marfă</button><button className="btn primary" onClick={() => go('add-truck')}><Plus className="ico-sm" aria-hidden /> Publică camion</button></>}
+          {session.canBid && <button className="btn" onClick={() => go('loads')}><Gavel className="ico-sm" aria-hidden /> Licitează</button>}
           {!session.role && <button className="btn primary welcome-hide-m" onClick={() => go('account')}>{session.loggedIn ? 'Înregistrează firma' : 'Intră în cont / Cont nou'}</button>}
           <button className="btn" onClick={() => go('help')}><HelpCircle className="ico-sm" aria-hidden /> Ajutor</button>
         </div>
       </div>
+
+      {session.loggedIn && session.companyId && !session.canAct && !session.blocked && (
+        <div className="card welcome info-alert" data-testid="explore-first">
+          <User className="ico" aria-hidden />
+          <div className="grow">
+            <b>{session.commercial === 'pending' ? 'Contul e în verificare.' : 'Contul e creat. Poți explora bursa.'}</b>
+            <p>Vezi cursele și camioanele libere de acum. Ca să licitezi, să publici sau să contactezi firme, finalizezi verificarea firmei și a reprezentantului (câteva minute, o singură dată).</p>
+          </div>
+          <div className="head-btns">
+            <button className="btn" onClick={() => go('loads')}>Vezi cursele</button>
+            <button className="btn primary" onClick={() => go('activation')}>{session.commercial === 'pending' ? 'Vezi stadiul' : 'Verifică firma'}</button>
+          </div>
+        </div>
+      )}
 
       {(!session.loggedIn || session.needsCompany) && (
         <div className="card welcome info-alert" style={{ background: 'var(--primary-soft)' }}>
@@ -124,8 +142,8 @@ export default function Dashboard({ items, session, go, onOpen }) {
                 {d.soon.map((l) => { const p = currentPrice(l); return (
                   <li key={l.id} {...openOnClick(() => onOpen(l))}>
                     <div className="grow" style={{ display: 'grid', gap: 2 }}>
-                      <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} />
-                      <span className="muted small">{l.distanceKm ? `${l.distanceKm} km · ` : ''}{vehicleLabel(l.vehicleType)} · {l.bidCount || 0} oferte {l.demo && <DemoBadge />}</span>
+                      <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} />
+                      <span className="muted small">{l.distanceKm ? `${l.distanceKm} km · ` : ''}{vehicleLabels(l)} · {l.bidCount || 0} oferte {l.demo && <DemoBadge />}</span>
                     </div>
                     <div className="meta-r"><b>{p.sealed ? 'ascuns' : money(p.v)}</b><Countdown iso={l.bidDeadline} compact /></div>
                   </li>
@@ -136,13 +154,13 @@ export default function Dashboard({ items, session, go, onOpen }) {
 
           <div className="card">
             <div className="card-head"><Sparkles className="ico" aria-hidden /><h2>Încărcături recomandate</h2><span className="sub">{d.recBasis}</span></div>
-            {d.rec.length === 0 ? <EmptyState icon={Sparkles} title="Nicio recomandare acum">{session.role === 'carrier' ? 'Publică un camion liber ca să primești potriviri după tip și locație.' : 'Nu există licitații deschise.'}</EmptyState> : (
+            {d.rec.length === 0 ? <EmptyState icon={Sparkles} title="Nicio recomandare acum">{session.canBid ? 'Publică un camion liber ca să primești potriviri după tip și locație.' : 'Nu există licitații deschise.'}</EmptyState> : (
               <ul className="mini-list">
                 {d.rec.map((l) => { const p = currentPrice(l); return (
                   <li key={l.id} {...openOnClick(() => onOpen(l))}>
                     <div className="grow" style={{ display: 'grid', gap: 2 }}>
-                      <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} />
-                      <span className="muted small">{l.weight ? `${l.weight} t · ` : ''}{vehicleLabel(l.vehicleType)} · încărcare {l.loadDate ? l.loadDate.split('-').reverse().slice(0, 2).join('.') : '—'} {l.demo && <DemoBadge />}</span>
+                      <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} />
+                      <span className="muted small">{l.weight ? `${l.weight} t · ` : ''}{vehicleLabels(l)} · încărcare {l.loadDate ? l.loadDate.split('-').reverse().slice(0, 2).join('.') : '—'} {l.demo && <DemoBadge />}</span>
                     </div>
                     <div className="meta-r"><b>{p.sealed ? 'ascuns' : money(p.v)}</b><span className="muted">{p.v && l.distanceKm ? `${(p.v / l.distanceKm).toFixed(2)} €/km` : p.label}</span></div>
                   </li>
@@ -168,7 +186,7 @@ export default function Dashboard({ items, session, go, onOpen }) {
                   <li key={l.id} {...openOnClick(() => onOpen(l))} style={{ cursor: 'pointer' }}>
                     <span className="dot">{l.source === 'facebook' ? <Share2 className="ico-sm" aria-hidden /> : l.kind === 'load' ? <Package className="ico-sm" aria-hidden /> : <Truck className="ico-sm" aria-hidden />}</span>
                     <div className="grow">
-                      <div>{l.kind === 'load' ? 'Încărcare' : 'Camion liber'} {l.kind === 'load' ? `${l.fromCity || '?'} → ${l.toCity || l.toCountry || '?'}` : `${l.locCity || '?'} → ${l.destCity || 'oriunde'}`}</div>
+                      <div>{l.kind === 'load' ? 'Încărcare' : 'Camion liber'} {l.kind === 'load' ? `${placeLabel(l.fromCity, l.fromPostalCode) || '?'} → ${placeLabel(l.toCity, l.toPostalCode) || l.toCountry || '?'}` : `${placeLabel(l.locCity, l.locPostalCode) || '?'} → ${placeLabel(l.destCity, l.destPostalCode) || 'oriunde'}`}</div>
                       <div className="muted small">{timeAgo(l.createdAt)}{l.source === 'facebook' ? ' · Facebook' : ''}{l.demo ? ' · demonstrativ' : ''}</div>
                     </div>
                   </li>

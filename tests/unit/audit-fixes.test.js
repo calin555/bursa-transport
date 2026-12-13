@@ -46,7 +46,7 @@ describe('feed public fără date personale (R-1)', () => {
     }
   });
   it('și un feed vechi, cu telefoane, se afișează fără ele', () => {
-    const [l] = parseFeed([{ id: 'fb-2', type: 'truck', phone: '0722123456', contactName: 'Ana', text: 'liber, 0722 123 456', postUrl: 'data:x' }]);
-    expect(l.phone).toBeFalsy(); expect(l.contactName).toBeFalsy(); expect(l.sourceText).toBe('liber, [contact ascuns]'); expect(l.sourceUrl).toBe('');
+    const [l] = parseFeed([{ id: 'fb-2', type: 'truck', phone: '0722123456', contactName: 'Ana', locCity: 'Cluj-Napoca', locCountry: 'RO', text: 'Camion liber din Cluj, 0722 123 456', postUrl: 'data:x' }]);
+    expect(l.phone).toBeFalsy(); expect(l.contactName).toBeFalsy(); expect(l.sourceText).toBe('Camion liber din Cluj, [contact ascuns]'); expect(l.sourceUrl).toBe('');
   });
 });

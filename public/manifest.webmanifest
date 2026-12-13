@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Bursa Transport",
-  "short_name": "Bursa",
+  "name": "CargoBursa",
+  "short_name": "CargoBursa",
   "description": "Bursă de transport cu licitație inversă: încărcături, camioane libere și licitații în timp real.",
   "lang": "ro",
   "start_url": "./",

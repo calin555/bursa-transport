@@ -26,6 +26,16 @@
  *   --commit --push        forțează commit+push (folosite de `npm run import:fb`)
  *   --dry-run              doar rezumat, nu scrie / nu face commit
  *   --keep-demo            păstrează intrările fictive (demo) din feed
+ *   --rebuild              ignoră feed-ul existent și îl reface din fișierele brute (cu parserul și filtrul curent)
+ *   --ro-only              exclude postările tradus automat / în engleză (din fișiere brute și din feed-ul existent)
+ *
+ * Preferința pentru româna originală: dacă același anunț (același URL) apare acum în română, iar în feed e varianta tradusă
+ * în engleză, intrarea veche e înlocuită cu originalul. Amprentele ireversibile ale autorului/telefonului (authorHash,
+ * phoneHash; HMAC cu cheie secretă din $FB_DEDUPE_SECRET sau ../.dedupe-secret, în afara repo-ului) permit deduplicarea
+ * între grupuri și între română/engleză fără să expună datele personale.
+ *
+ * Filtru de calitate (src/parser/quality.js): intră doar anunțuri cu rută clară (plecare + destinație pentru
+ * încărcături, locație pentru camioane). Ex. „Încărcare ? → Arad” e eliminat.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,6 +45,9 @@ import { fileURLToPath } from 'node:url';
 import { parseFacebookPost } from '../src/parser/facebookParser.js';
 import { classifyPost } from '../src/parser/relevance.js';
 import { publicFeedEntry } from '../src/parser/privacy.js';
+import { feedQuality } from '../src/parser/quality.js';
+import { dedupeFeed, postedMs, isForeignLanguage, looksRomanian } from '../src/parser/dedupe.js';
+import { loadSecret, authorHashOf, phoneHashOf } from './fb-hash.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_RAW = process.env.BURSA_FB_RAW || '/workspace/bursa-transport-fb/raw';
@@ -83,6 +96,16 @@ export function normalizePostedAt(s) {
   return isoLocal + off;
 }
 
+// „Saturday, December 12, 2026 at 6:29 PM” (ora României) → ISO fără fus, ca normalizePostedAt să o interpreteze corect
+const MONTHS = { january: '01', february: '02', march: '03', april: '04', may: '05', june: '06', july: '07', august: '08', september: '09', october: '10', november: '11', december: '12' };
+export function englishDateToIso(s) {
+  const m = String(s || '').match(/^[A-Za-z]+,\s+([A-Za-z]+)\s+(\d{1,2}),\s+(\d{4})(?:,?\s+at\s+(\d{1,2}):(\d{2})\s*(AM|PM))?/i);
+  if (!m || !MONTHS[m[1].toLowerCase()]) return s;
+  let h = Number(m[4] || 0);
+  if (m[6]) { const pm = m[6].toUpperCase() === 'PM'; if (pm && h < 12) h += 12; if (!pm && h === 12) h = 0; }
+  return m[3] + '-' + MONTHS[m[1].toLowerCase()] + '-' + String(m[2]).padStart(2, '0') + 'T' + String(h).padStart(2, '0') + ':' + (m[5] || '00') + ':00';
+}
+
 const normUrl = (u) => {
   if (!u) return '';
   try {
@@ -115,6 +138,8 @@ export function runImport(argv = process.argv.slice(2)) {
   const doCommit = flag('--commit') && !flag('--no-commit') && !flag('--dry-run');
   const doPush = doCommit && flag('--push') && !flag('--no-push');
   const keepDemo = flag('--keep-demo');
+  const roOnly = flag('--ro-only');
+  const secret = loadSecret(rawDir);
 
   const sources = positional.length ? positional : [rawDir];
   const files = [];
@@ -132,19 +157,22 @@ export function runImport(argv = process.argv.slice(2)) {
     return 1;
   }
 
-  const existingAll = fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, 'utf8')) : [];
+  const existingAll = !flag('--rebuild') && fs.existsSync(outFile) ? JSON.parse(fs.readFileSync(outFile, 'utf8')) : [];
   if (!Array.isArray(existingAll)) throw new Error('Feed-ul existent nu e un array.');
   const strippedDemo = keepDemo ? 0 : existingAll.filter((e) => e && e.demo).length;
-  const existing = keepDemo ? existingAll : existingAll.filter((e) => e && !e.demo);
+  const existingNoDemo = keepDemo ? existingAll : existingAll.filter((e) => e && !e.demo);
+  const foreignExisting = roOnly ? existingNoDemo.filter((e) => isForeignLanguage(e)) : [];
+  const existing = roOnly ? existingNoDemo.filter((e) => !isForeignLanguage(e)) : existingNoDemo;
 
-  const seen = { id: new Set(), url: new Set() };
+  const seen = { id: new Map(), url: new Map() };
   const remember = (e) => {
-    seen.id.add(e.id);
-    if (e.postUrl) seen.url.add(normUrl(e.postUrl));
+    seen.id.set(e.id, e);
+    if (e.postUrl) seen.url.set(normUrl(e.postUrl), e);
   };
+  const replacedIds = new Set();   // intrări vechi (traduse în engleză) înlocuite cu originalul românesc
   existing.forEach(remember);
 
-  const stats = { files: uniqueFiles.length, incoming: 0, added: 0, duplicates: 0, dropped: 0, tooOld: 0, noText: 0 };
+  const stats = { files: uniqueFiles.length, incoming: 0, added: 0, duplicates: 0, dropped: 0, tooOld: 0, noText: 0, replacedEnglish: 0, foreign: 0 };
   const droppedBy = {};
   const added = [];
   const bumpDrop = (reason) => { stats.dropped++; droppedBy[reason] = (droppedBy[reason] || 0) + 1; };
@@ -160,11 +188,20 @@ export function runImport(argv = process.argv.slice(2)) {
       const text = String(p?.text || '').trim();
       if (!p || text.length < 12) { stats.noText++; bumpDrop('fără text'); continue; }
 
+      if (roOnly && isForeignLanguage({ text })) { stats.foreign++; bumpDrop('engleză / tradus automat'); continue; }
+
       const url = normUrl(p.postUrl);
       const id = 'fb-' + (url ? crypto.createHash('sha1').update(url).digest('hex') : textHash(text)).slice(0, 12);
-      if (seen.id.has(id) || (url && seen.url.has(url))) { stats.duplicates++; continue; }
+      // același anunț deja în feed: se păstrează, în afară de cazul în care cel vechi e în engleză și acesta e originalul românesc
+      let replacePrev = null;
+      const prev = seen.id.get(id) || (url && seen.url.get(url));
+      if (prev) {
+        const inEnglish = isForeignLanguage(prev) && !isForeignLanguage({ text }) && looksRomanian({ text });
+        if (!inEnglish) { stats.duplicates++; continue; }
+        replacePrev = prev;
+      }
 
-      const postedAt = normalizePostedAt(p.postedAt);
+      const postedAt = normalizePostedAt(englishDateToIso(p.postedAt));
       const postedMs = Date.parse(postedAt);
       if (maxAgeDays > 0 && !Number.isNaN(postedMs) && Date.now() - postedMs > maxAgeDays * 864e5) {
         stats.tooOld++;
@@ -188,7 +225,20 @@ export function runImport(argv = process.argv.slice(2)) {
         ...f,
         confidence: r.confidence,
         missing: r.missing,
+        authorHash: authorHashOf(secret, p.author),
+        phoneHash: phoneHashOf(secret, text, f.phone),
       };
+      if (!entry.authorHash) delete entry.authorHash;
+      if (!entry.phoneHash) delete entry.phoneHash;
+      const q = feedQuality(entry);
+      if (!q.ok) { bumpDrop(q.reason); continue; }
+      if (replacePrev) {
+        replacedIds.add(replacePrev.id);
+        const i = added.indexOf(replacePrev);
+        if (i >= 0) added.splice(i, 1);
+        stats.replacedEnglish++;
+        stats.added--;   // înlocuire, nu anunț nou
+      }
       remember(entry);
       added.push(entry);
       stats.added++;
@@ -196,16 +246,24 @@ export function runImport(argv = process.argv.slice(2)) {
   }
 
   let pruned = 0;
+  let lowQuality = 0;
   const kept = existing.filter((e) => {
+    if (replacedIds.has(e.id)) return false;
+    if (!feedQuality(e).ok) { lowQuality++; return false; }
     if (maxAgeDays <= 0) return true;
-    const t = Date.parse(e.postedAt);
+    const t = postedMs(e.postedAt);
     const old = !Number.isNaN(t) && Date.now() - t > maxAgeDays * 864e5;
     if (old) { pruned++; return false; }
     return true;
   });
 
+  // duplicate între grupuri (aceeași persoană, aceeași cursă) – înainte de eliminarea autorului/telefonului
+  const dedup = dedupeFeed([...added, ...kept].map((e) => ({ ...e, postedAt: normalizePostedAt(englishDateToIso(e.postedAt)) })));
+  stats.crossGroupDuplicates = dedup.removed.length;
+  for (const d of dedup.removed) console.log('  duplicat scos: ' + d.removed.id + ' (' + (d.removed.groupName || '') + ') = ' + d.kept.id + ' (' + (d.kept.groupName || '') + ')');
+
   // fără date personale (telefon, nume, autor) – fișierul e public; vezi src/parser/privacy.js
-  const result = [...added, ...kept].map(publicFeedEntry).sort((a, b) => {
+  const result = dedup.kept.map(publicFeedEntry).sort((a, b) => {
     const da = Date.parse(a.postedAt) || 0;
     const db = Date.parse(b.postedAt) || 0;
     return db - da || String(a.id).localeCompare(String(b.id));
@@ -215,7 +273,9 @@ export function runImport(argv = process.argv.slice(2)) {
   const prevJson = fs.existsSync(outFile) ? fs.readFileSync(outFile, 'utf8') : '';
   const changed = nextJson !== prevJson;
 
-  console.log(`Fișiere: ${stats.files} | primite: ${stats.incoming} | adăugate: ${stats.added} | duplicate: ${stats.duplicates} | eliminate (ne-relevante/fără text): ${stats.dropped} | prea vechi la import: ${stats.tooOld} | demo scoase: ${strippedDemo} | expirate scoase din feed: ${pruned}`);
+  console.log(`Duplicate între grupuri scoase: ${stats.crossGroupDuplicates || 0}`);
+  if (stats.replacedEnglish || stats.foreign || foreignExisting.length) console.log('Română în loc de engleză: ' + stats.replacedEnglish + ' înlocuite | engleză/tradus automat excluse: ' + stats.foreign + ' din fișiere brute, ' + foreignExisting.length + ' din feed-ul existent');
+  console.log(`Fișiere: ${stats.files} | primite: ${stats.incoming} | adăugate: ${stats.added} | duplicate: ${stats.duplicates} | eliminate (ne-relevante/fără text): ${stats.dropped} | prea vechi la import: ${stats.tooOld} | demo scoase: ${strippedDemo} | expirate scoase din feed: ${pruned} | incomplete scoase din feed: ${lowQuality}`);
   if (Object.keys(droppedBy).length) {
     console.log('  eliminate după motiv: ' + Object.entries(droppedBy).map(([k, n]) => `${k} ${n}`).join(', '));
   }

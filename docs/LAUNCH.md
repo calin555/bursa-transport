@@ -1,4 +1,4 @@
-# Bursa Transport – lista de pregătire pentru lansare
+# CargoBursa – lista de pregătire pentru lansare
 
 Actualizat: 6 decembrie 2026. Marcaje:
 - **[GATA]** – făcut în etapele anterioare.
@@ -67,7 +67,7 @@ Actualizat: 6 decembrie 2026. Marcaje:
 - [GATA ACUM] Clientul Supabase are activată opțiunea experimentală pentru passkeys (`auth.experimental.passkey`). Fără ea, butoanele de passkey nu ar fi mers nici după activarea din panou.
 - [GATA ACUM] Passkeys activate pe 7 decembrie 2026 (RP ID `cargobursa.ro`, origini `https://cargobursa.ro`, `https://www.cargobursa.ro`), testate pe telefon.
 - Detalii (pentru referință) – **Passkeys** (gratuit, beta): Authentication → Passkeys → Enable.
-  - Relying Party Display Name: „Bursa Transport”.
+  - Relying Party Display Name: „CargoBursa”.
   - RP ID: `calin555.github.io` (sau domeniul tău, dacă îl cumperi **înainte**).
   - Origins: `https://calin555.github.io`.
   - Passkey-urile sunt legate de RP ID: dacă schimbi domeniul după activare, utilizatorii trebuie să-și refacă passkey-ul. **Recomandare:** activează passkeys abia după ce ai domeniul.
@@ -83,11 +83,12 @@ Actualizat: 6 decembrie 2026. Marcaje:
   1. Cont la [Resend](https://resend.com) (gratuit până la 3.000/lună) sau [Brevo](https://www.brevo.com) (gratuit 300/zi). Verifică domeniul `cargobursa.ro` (sau, până atunci, folosește expeditorul de test al furnizorului).
   2. Supabase → Edge Functions → Secrets:
      - `RESEND_API_KEY` = cheia Resend **sau** `BREVO_API_KEY` = cheia Brevo;
-     - `EMAIL_FROM` = `Bursa Transport <noreply@cargobursa.ro>` (după verificarea domeniului);
+     - `EMAIL_FROM` = `CargoBursa <noreply@cargobursa.ro>` (după verificarea domeniului);
      - `EMAIL_FLUSH_SECRET` = un șir aleator (parolă lungă), folosit de jobul din bază ca să apeleze funcția.
   3. În SQL Editor: `update private.app_settings set value = '"resend"' where key = 'email_provider';` (sau `'"brevo"'`).
   4. În Vault (Database → Vault): secretul `email_flush_url` = `https://svvjzzumhnapeizgszdh.supabase.co/functions/v1/send-email-outbox` și `email_flush_secret` = aceeași valoare ca `EMAIL_FLUSH_SECRET`. Fără aceste două secrete, jobul `bursa-flush-email` nu face nimic (nu trimite emailuri false).
   5. Deploy-ul funcției edge `send-email-outbox` (dacă nu e deja pe proiect). Utilizatorii pot opri emailul din Contul meu → „Notificări pe email”.
+- [GATA ACUM] **Alertă admin la client nou** (13 decembrie 2026): la fiecare firmă nouă înregistrată (profilul primește `company_id`), toți administratorii (`profiles.is_admin`) primesc notificare în aplicație + email `CargoBursa: Client nou: <firmă>` prin `email_outbox` (migrația `20261213100000_admin_new_company_notification.sql`). Firma nouă nu primește nimic. Înainte nu exista această alertă.
 - [CALIN] **SMS (opțional la lansare):**
   - Twilio: cont + număr expeditor, aproximativ 0,05–0,08 $/SMS în RO.
   - Supabase → Authentication → Sign In / Providers → Phone: Account SID, Auth Token, Message Service SID. **[PANOU]**

@@ -22,7 +22,7 @@ const errors = [];
 const requests = [];
 async function newPage({ notice = false, ...opts } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, ...opts });
-  if (!notice) await ctx.addInitScript(() => { try { localStorage.setItem('bt:storage-notice', '1'); } catch { /* */ } });
+  if (!notice) await ctx.addInitScript(() => { try { localStorage.setItem('bt:storage-notice', '1'); localStorage.setItem('bt:analytics-consent', 'denied'); } catch { /* */ } });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => { if (!String(e.message).includes('e2e-launch-')) errors.push(e.message); });
   p.on('request', (r) => requests.push(r.url()));
@@ -33,12 +33,12 @@ const go = async (p, hash) => { await p.goto(BASE + hash, { waitUntil: 'networki
 try {
   // ---------- vizitator ----------
   const G = await newPage({ notice: true });
-  await step('vizitator nou: informarea despre stocare (fără cookie-uri de urmărire) apare și dispare după „Am înțeles”', async () => {
+  await step('vizitator nou: stocarea necesară rămâne disponibilă fără analiză', async () => {
     await go(G, '');
     await G.getByTestId('storage-notice').waitFor({ timeout: 10000 });
-    await G.getByTestId('storage-notice').getByRole('button', { name: 'Am înțeles' }).click();
+    await G.getByTestId('storage-notice').getByRole('button', { name: /Am înțeles|Doar necesare/ }).click();
     await G.reload({ waitUntil: 'networkidle' });
-    return (await G.getByTestId('storage-notice').count()) === 0;
+    return (await G.getByTestId('storage-notice').count()) === 0 && !requests.some((url) => url.includes('googletagmanager.com'));
   });
   await step('rută inexistentă (#/nu-exista) → pagina 404 cu drum înapoi', async () => {
     await go(G, '#/nu-exista-' + tag);

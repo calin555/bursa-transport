@@ -3,6 +3,8 @@
 import { estimateKm } from './geo';
 import { safeSourceUrl } from '../utils';
 import { publicFeedEntry } from '../parser/privacy';
+import { feedQuality } from '../parser/quality';
+import { dedupeFeed } from '../parser/dedupe';
 
 let feedCache = null;
 export function feedToListing(raw) {
@@ -17,7 +19,8 @@ export function feedToListing(raw) {
   return l;
 }
 export function parseFeed(arr) {
-  return (Array.isArray(arr) ? arr : []).filter((e) => e && e.id && (e.type === 'load' || e.type === 'truck')).map(feedToListing);
+  const mapped = (Array.isArray(arr) ? arr : []).filter((e) => e && e.id && (e.type === 'load' || e.type === 'truck') && feedQuality(e).ok).map(feedToListing);
+  return dedupeFeed(mapped).kept;
 }
 export async function fetchFacebookFeed() {
   if (!feedCache) {

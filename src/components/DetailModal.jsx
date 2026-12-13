@@ -1,6 +1,6 @@
 import { ExternalLink, Lock, MessageCircle, Phone, User, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import { countryName, vehicleLabel } from '../data/constants';
+import { countryName, vehicleLabels, placeLabel } from '../data/constants';
 import { fmtDate, telHref, waHref, hasVal, orUnspec } from '../utils';
 import { Badges, priceText } from './ListingCard';
 import { Stars, VerifyBadges } from './ui';
@@ -23,10 +23,10 @@ export default function DetailModal({ l, onClose, company, onCompany }) {
   }, []);
   if (!l) return null;
   const isLoad = l.kind === 'load';
-  const place = (city, c) => { const name = orUnspec(city); return c ? `${name} (${countryName(c)})` : name; };
+  const place = (city, c, postal) => { const name = postal ? placeLabel(orUnspec(city), postal) : orUnspec(city); return c ? (postal ? `${name}, ${countryName(c)}` : `${name} (${countryName(c)})`) : name; };
   const waText = isLoad
-    ? `Bună ziua, mă interesează încărcarea ${l.fromCity} → ${l.toCity || countryName(l.toCountry)} (Bursa Transport).`
-    : `Bună ziua, mă interesează camionul liber din ${l.locCity} (Bursa Transport).`;
+    ? `Bună ziua, mă interesează încărcarea ${l.fromCity} → ${l.toCity || countryName(l.toCountry)} (CargoBursa).`
+    : `Bună ziua, mă interesează camionul liber din ${l.locCity} (CargoBursa).`;
 
   return (
     <div className="overlay" onClick={onClose} role="presentation">
@@ -35,27 +35,27 @@ export default function DetailModal({ l, onClose, company, onCompany }) {
         <div className="modal-head">
           <div className="kind-tag">{isLoad ? 'Încărcare' : 'Camion liber'}</div>
           <h2>
-            {isLoad ? `${l.fromCity} → ${l.toCity || countryName(l.toCountry)}` : `${l.locCity} → ${l.destCity || 'oriunde'}`}
+            {isLoad ? `${placeLabel(l.fromCity, l.fromPostalCode)} → ${l.toCity ? placeLabel(l.toCity, l.toPostalCode) : countryName(l.toCountry)}` : `${placeLabel(l.locCity, l.locPostalCode)} → ${l.destCity ? placeLabel(l.destCity, l.destPostalCode) : 'oriunde'}`}
           </h2>
           <div className="badges"><Badges l={l} /></div>
         </div>
         <dl className="details">
           {isLoad ? (
             <>
-              <Row k="Încărcare" v={`${place(l.fromCity, l.fromCountry)} · ${fmtDate(l.loadDate)}`} />
-              <Row k="Descărcare" v={`${place(l.toCity, l.toCountry)}${l.unloadDate ? ' · ' + fmtDate(l.unloadDate) : ''}`} />
+              <Row k="Încărcare" v={`${place(l.fromCity, l.fromCountry, l.fromPostalCode)} · ${fmtDate(l.loadDate)}`} />
+              <Row k="Descărcare" v={`${place(l.toCity, l.toCountry, l.toPostalCode)}${l.unloadDate ? ' · ' + fmtDate(l.unloadDate) : ''}`} />
               <Row k="Greutate" v={hasVal(l.weight) ? `${l.weight} t` : 'nespecificat'} />
               <Row k="Paleți" v={l.pallets} />
               <Row k="Volum" v={l.volume ? `${l.volume} m³` : ''} />
-              <Row k="Vehicul necesar" v={vehicleLabel(l.vehicleType)} />
+              <Row k="Vehicul necesar" v={vehicleLabels(l)} />
               <Row k="Preț" v={priceText(l)} />
             </>
           ) : (
             <>
-              <Row k="Locația curentă" v={place(l.locCity, l.locCountry)} />
-              <Row k="Destinație dorită" v={l.destCity ? place(l.destCity, l.destCountry) : 'Oriunde'} />
+              <Row k="Locația curentă" v={place(l.locCity, l.locCountry, l.locPostalCode)} />
+              <Row k="Destinație dorită" v={l.destCity ? place(l.destCity, l.destCountry, l.destPostalCode) : 'Oriunde'} />
               <Row k="Disponibil din" v={fmtDate(l.availDate)} />
-              <Row k="Vehicul" v={vehicleLabel(l.vehicleType)} />
+              <Row k="Vehicul" v={vehicleLabels(l)} />
               <Row k="Capacitate" v={hasVal(l.capacity) ? `${l.capacity} t` : 'nespecificat'} />
               <Row k="Paleți" v={l.pallets} />
               <Row k="Loc pentru grupaj" v={l.freePallets || l.freeLdm ? [l.freePallets ? `${l.freePallets} paleți` : '', l.freeLdm ? `${l.freeLdm} m de podea` : ''].filter(Boolean).join(' · ') : ''} />

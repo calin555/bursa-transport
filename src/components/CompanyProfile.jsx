@@ -4,6 +4,7 @@ import * as api from '../data/api';
 import ListingCard from './ListingCard';
 import { DemoBadge, EmptyState, RouteText, Skeleton, Stars, STATUS_LABEL, TestBadge, VerifyBadges, money, timeAgo } from './ui';
 import { openOnClick } from '../utils';
+import { placeLabel } from '../data/constants';
 import VerificationPanel from './VerificationPanel';
 
 const Row = ({ k, v }) => (v === '' || v == null ? null : <div className="drow"><dt>{k}</dt><dd>{v}</dd></div>);
@@ -109,7 +110,7 @@ export default function CompanyProfile({ id, items, go, onOpen, session, say }) 
             {history.slice(0, 12).map((l) => (
               <li key={l.id} {...openOnClick(() => onOpen(l))}>
                 <div className="grow" style={{ display: 'grid', gap: 2 }}>
-                  <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} />
+                  <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} />
                   <span className="muted small">{l.carrierId === id ? 'transportator' : 'expeditor'} · {STATUS_LABEL[l.status]} {l.demo && <DemoBadge />}</span>
                 </div>
                 <div className="meta-r"><b>{money(l.finalPrice)}</b><span className="muted">{l.finalPrice && l.distanceKm ? `${(l.finalPrice / l.distanceKm).toFixed(2)} €/km` : ''}</span></div>
@@ -133,7 +134,7 @@ export default function CompanyProfile({ id, items, go, onOpen, session, say }) 
       {theirs.length > 0 && (
         <div>
           <div className="section-head"><h2>{isCarrier ? 'Camioane libere' : 'Încărcări active'}</h2></div>
-          <div className="list">{theirs.map((l) => <ListingCard key={l.id} l={l} onOpen={onOpen} />)}</div>
+          <div className="list">{theirs.map((l) => <ListingCard key={l.id} l={l} onOpen={onOpen} session={session} />)}</div>
         </div>
       )}
     </section>

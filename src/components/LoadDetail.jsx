@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, BadgeCheck, Bot, CalendarDays, Check, CheckCircle2, ExternalLink, Gauge, History, Lock, MapPin, MessageSquare, MessageCircle, MessagesSquare, Package, Phone, Radio, Route as RouteIcon, Star, TrendingDown, TrendingUp, Truck, User, Wallet, Weight, Zap } from 'lucide-react';
 import * as api from '../data/api';
-import { countryName, vehicleLabel } from '../data/constants';
+import { countryName, vehicleLabels, placeLabel } from '../data/constants';
 import { perKm, compareToMarket } from '../data/market';
 import { fmtDate, hasVal, orUnspec, telHref, waHref } from '../utils';
 import { Badges } from './ListingCard';
@@ -10,6 +10,7 @@ import MarginCalc from './MarginCalc';
 import { useDialog } from './Dialog';
 import { BID_STATUS, DemoBadge, EmptyState, Flag, Skeleton, STATUS_LABEL, StatusChip, Stars, URGENT_MS, VerifyBadges, fmtDateTime, money, remaining, timeAgo, useNow } from './ui';
 import { isGroupage, groupageTruckMatches, truckFreePallets } from '../data/groupage';
+import { canBidOnLoad, isLoadOwner } from '../data/permissions';
 
 const RouteMap = lazy(() => import('./RouteMap'));
 // Camioane libere cu loc pentru acest grupaj (aceeași țară de plecare, destinație și tip compatibile).
@@ -20,10 +21,10 @@ function GroupageTrucks({ l, go }) {
   return (
     <div className="card" data-testid="groupage-trucks">
       <div className="card-head"><Truck className="ico" aria-hidden /><h2>Camioane cu loc pentru grupaj</h2></div>
-      {list.length === 0 ? <p className="hint">Niciun camion liber potrivit acum (din {countryName(l.fromCountry) || 'nespecificat'}, tip {vehicleLabel(l.vehicleType)}).</p> : (
+      {list.length === 0 ? <p className="hint">Niciun camion liber potrivit acum (din {countryName(l.fromCountry) || 'nespecificat'}, tip {vehicleLabels(l)}).</p> : (
         <ul className="plain-list">
           {list.slice(0, 5).map((t) => (
-            <li key={t.id}><b>{t.locCity || 'nespecificat'}</b>{t.destCity || t.destCountry ? ` → ${t.destCity || countryName(t.destCountry)}` : ' → oriunde'} · {vehicleLabel(t.vehicleType)} · {truckFreePallets(t) != null ? `loc: ${t.freePallets ? `${t.freePallets} paleți` : `${t.freeLdm} m`}` : 'camion gol'}</li>
+            <li key={t.id}><b>{placeLabel(t.locCity, t.locPostalCode) || 'nespecificat'}</b>{t.destCity || t.destCountry ? ` → ${t.destCity ? placeLabel(t.destCity, t.destPostalCode) : countryName(t.destCountry)}` : ' → oriunde'} · {vehicleLabels(t)} · {truckFreePallets(t) != null ? `loc: ${t.freePallets ? `${t.freePallets} paleți` : `${t.freeLdm} m`}` : 'camion gol'}</li>
           ))}
         </ul>
       )}
@@ -33,7 +34,7 @@ function GroupageTrucks({ l, go }) {
 }
 
 const Row = ({ k, v }) => (v === '' || v == null ? null : <div className="drow"><dt>{k}</dt><dd>{v}</dd></div>);
-const place = (city, c) => { const n = orUnspec(city); return c ? `${n} (${countryName(c)})` : n; };
+const place = (city, c, postal) => { const n = postal ? placeLabel(orUnspec(city), postal) : orUnspec(city); return c ? (postal ? `${n}, ${countryName(c)}` : `${n} (${countryName(c)})`) : n; };
 const STEPS = ['activ', 'atribuit', 'in_tranzit', 'livrat'];
 const EVENT_LABEL = { placed: 'ofertă nouă', updated: 'a actualizat oferta', withdrawn: 'a retras oferta', countered: 'contraofertă expeditor', counter_declined: 'a refuzat contraoferta', accepted: 'acceptată', rejected: 'respinsă', book_now: 'Rezervă acum' };
 const CMP = { sub: 'sub media pieței', in: 'în media pieței', peste: 'peste media pieței' };
@@ -104,7 +105,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
       message: 'Rezervarea este fermă: încărcarea îți este atribuită imediat, iar datele de contact ale expeditorului devin vizibile.',
       details: (
         <>
-          <div><span>Rută</span><b>{orUnspec(l.fromCity)} → {orUnspec(l.toCity || (l.toCountry && countryName(l.toCountry)))}</b></div>
+          <div><span>Rută</span><b>{placeLabel(orUnspec(l.fromCity), l.fromPostalCode)} → {l.toCity ? placeLabel(l.toCity, l.toPostalCode) : orUnspec(l.toCountry && countryName(l.toCountry))}</b></div>
           {l.loadDate ? <div><span>Încărcare</span><b>{fmtDate(l.loadDate)}</b></div> : null}
           <div><span>Preț</span><b>{money(l.bookNowPrice)}</b></div>
           {km ? <div><span>€/km</span><b>{perKm(l.bookNowPrice, km).toFixed(2)}</b></div> : null}
@@ -118,8 +119,8 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
   const carrier = companies[l.carrierId];
   const contactOnly = l.bidMode === 'contact' || l.source === 'facebook' || (!l.shipperId && !l.shipperAnonymous);
   const anonToCarriers = api.shipperAnonymousToCarriers(l);
-  const isOwner = session.role === 'shipper' && l.shipperId === session.companyId;
-  const isAssigned = session.role === 'carrier' && l.carrierId === session.companyId;
+  const isOwner = isLoadOwner(session, l);   // proprietar = firma care a publicat încărcarea, indiferent de tipul ei
+  const isAssigned = !!session.companyId && l.carrierId === session.companyId;
   const open = api.biddingOpen(l);
   const bookable = api.canBookNow(l);
   const isAuction = String(l.bidMode).includes('licitatie');
@@ -133,7 +134,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
   const hideBest = sealed && !isOwner && !session.isAdmin;
   const liveBids = bids.filter((b) => b.status !== 'retrasa');
   const bidCount = bids.length ? liveBids.length : (l.bidCount || 0);
-  const canBid = session.role === 'carrier' && !isOwner && open;
+  const canBid = canBidOnLoad(session, l) && open;
   const chartEvents = events.length ? events : liveBids.map((b) => ({ id: b.id, bidId: b.id, event: 'placed', price: b.price, at: b.createdAt, source: 'manual' }));
   const calcRevenue = l.status !== 'activ' ? l.finalPrice : (!hideBest && best) || l.bookNowPrice || l.price;
   const canDm = !contactOnly && !!l.shipperId && session.companyId && !session.blocked;
@@ -149,14 +150,14 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
         <div className="grow">
           <div className="kind-tag">Încărcare {l.id.startsWith('demo') ? '' : `#${l.id.slice(0, 6)}`}</div>
           <h1 className="route-big">
-            <Flag code={l.fromCountry} />{orUnspec(l.fromCity)}
+            <Flag code={l.fromCountry} />{placeLabel(orUnspec(l.fromCity), l.fromPostalCode)}
             <ArrowRight className="ico faint" aria-label="către" />
-            <Flag code={l.toCountry} />{orUnspec(l.toCity || countryName(l.toCountry))}
+            <Flag code={l.toCountry} />{l.toCity ? placeLabel(l.toCity, l.toPostalCode) : orUnspec(countryName(l.toCountry))}
           </h1>
           <div className="meta big">
             <span><RouteIcon className="ico-sm" aria-hidden />{km ? `${km} km (estimat)` : 'distanță nespecificată'}</span>
             <span><CalendarDays className="ico-sm" aria-hidden />{fmtDate(l.loadDate)}{l.unloadDate ? ` → ${fmtDate(l.unloadDate)}` : ''}</span>
-            <span><Truck className="ico-sm" aria-hidden />{vehicleLabel(l.vehicleType)}</span>
+            <span><Truck className="ico-sm" aria-hidden />{vehicleLabels(l)}</span>
             <span><Weight className="ico-sm" aria-hidden />{hasVal(l.weight) ? `${l.weight} t` : 'nespecificat'}</span>
             {l.pallets ? <span><Package className="ico-sm" aria-hidden />{l.pallets} paleți</span> : null}
           </div>
@@ -204,14 +205,14 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
           <div className="card">
             <div className="card-head"><h2>Detalii încărcare</h2></div>
             <dl className="details">
-              <Row k="Încărcare" v={`${place(l.fromCity, l.fromCountry)} · ${fmtDate(l.loadDate)}${l.loadWindow ? ' · ' + l.loadWindow : ''}`} />
-              <Row k="Descărcare" v={`${place(l.toCity, l.toCountry)}${l.unloadDate ? ' · ' + fmtDate(l.unloadDate) : ''}${l.unloadWindow ? ' · ' + l.unloadWindow : ''}`} />
+              <Row k="Încărcare" v={`${place(l.fromCity, l.fromCountry, l.fromPostalCode)} · ${fmtDate(l.loadDate)}${l.loadWindow ? ' · ' + l.loadWindow : ''}`} />
+              <Row k="Descărcare" v={`${place(l.toCity, l.toCountry, l.toPostalCode)}${l.unloadDate ? ' · ' + fmtDate(l.unloadDate) : ''}${l.unloadWindow ? ' · ' + l.unloadWindow : ''}`} />
               <Row k="Tip încărcătură" v={isGroupage(l) ? 'Grupaj (LTL) – parțial' : 'Complet (FTL) – camion întreg'} />
               <Row k="Greutate" v={hasVal(l.weight) ? `${l.weight} t` : 'nespecificat'} />
               <Row k="Paleți" v={l.pallets} />
               {isGroupage(l) && <Row k="Metri de podea" v={l.ldm ? `${l.ldm} m din 13,6` : ''} />}
               <Row k="Volum" v={l.volume ? `${l.volume} m³` : ''} />
-              <Row k="Vehicul necesar" v={vehicleLabel(l.vehicleType)} />
+              <Row k="Vehicul necesar" v={vehicleLabels(l)} />
               <Row k={contactOnly ? 'Preț' : 'Buget orientativ'} v={l.price ? `${money(l.price)}${km ? ` · ${perKm(l.price, km).toFixed(2)} €/km` : ''}` : 'Negociabil'} />
               {!contactOnly && <Row k="Termen de plată" v={l.paymentTerms ? `${l.paymentTerms} zile de la CMR${Number(l.paymentTerms) <= 7 ? ' (plată rapidă)' : ''}` : 'nespecificat'} />}
               {isAuction && <Row k="Pas minim" v={money(l.minDecrement)} />}
@@ -292,7 +293,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                 <div className="contact-btns">
                   {hasVal(l.phone) ? (<>
                     <a className="btn primary" href={telHref(l.phone)}><Phone className="ico-sm" aria-hidden /> Sună</a>
-                    <a className="btn wa" href={waHref(l.phone, `Bună ziua, mă interesează încărcarea ${l.fromCity} → ${l.toCity} (Bursa Transport).`)} target="_blank" rel="noopener noreferrer"><MessageCircle className="ico-sm" aria-hidden /> WhatsApp</a>
+                    <a className="btn wa" href={waHref(l.phone, `Bună ziua, mă interesează încărcarea ${l.fromCity} → ${l.toCity} (CargoBursa).`)} target="_blank" rel="noopener noreferrer"><MessageCircle className="ico-sm" aria-hidden /> WhatsApp</a>
                   </>) : l.sourceUrl ? <a className="btn primary fb-contact" href={l.sourceUrl} target="_blank" rel="noopener noreferrer"><MessageCircle className="ico-sm" aria-hidden /> Contact prin Facebook</a> : <span className="muted">Telefon nespecificat</span>}
                 </div>
               </div>
@@ -317,7 +318,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                     </p>
                   )}
 
-                  {session.role === 'carrier' && !isOwner && (
+                  {session.canBid && !isOwner && (
                     <>
                       {bookable && (
                         <button className="btn book-btn" onClick={confirmBook}>
@@ -341,7 +342,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                       {open && !sealed && <ProxyForm proxy={proxy} maxBid={maxBid} onSet={(v) => act(() => api.setProxyBid(l.id, v), 'Licitare automată activă')} onCancel={() => act(() => api.cancelProxyBid(l.id), 'Licitare automată oprită')} />}
                     </>
                   )}
-                  {session.role === 'shipper' && !isOwner && <p className="hint">{session.canSwitch ? 'Ești în rolul „Expeditor”. Comută pe „Transportator” (sus) ca să licitezi sau să rezervi.' : 'Firma ta este înregistrată ca expeditor: doar transportatorii pot licita sau rezerva.'}</p>}
+                  {session.role && !session.canBid && !isOwner && <p className="hint">Doar transportatorii, casele de expediții și administratorii pot licita sau rezerva. Tu poți publica însă atât încărcări, cât și camioane libere.</p>}
                   {session.live && !session.role && (
                     <div className="guest-cta">
                       <p className="hint">{session.loggedIn ? 'Înregistrează-ți firma ca transportator ca să licitezi sau să rezervi.' : 'Intră în cont (gratuit) ca să licitezi sau să rezervi această încărcare.'}</p>
@@ -385,7 +386,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
               {isAuction && (
                 <div className="card">
                   <div className="card-head"><h2>Oferte</h2><span className="sub">{liveBids.length}</span></div>
-                  {hideBest && session.role === 'carrier' && <p className="hint"><Lock className="ico-sm" aria-hidden /> Confidențială: vezi doar oferta ta.</p>}
+                  {hideBest && session.canBid && <p className="hint"><Lock className="ico-sm" aria-hidden /> Confidențială: vezi doar oferta ta.</p>}
                   {sealed && session.isAdmin && !isOwner && <p className="hint"><Lock className="ico-sm" aria-hidden /> Confidențială – vezi toate ofertele pentru că ești administrator.</p>}
                   {!session.loggedIn && <p className="muted small">Ofertele sunt vizibile firmelor înregistrate.</p>}
                   {session.loggedIn && liveBids.length === 0 && <p className="muted small">Nicio ofertă vizibilă încă.</p>}
@@ -434,11 +435,11 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
         </aside>
       </div>
 
-      {l.status === 'activ' && !contactOnly && (canBid || bookable || (session.live && !session.role)) && (
+      {l.status === 'activ' && !contactOnly && (canBid || (bookable && session.canBid && !isOwner) || (session.live && !session.role)) && (
         <div className="mobile-bidbar" role="region" aria-label="Licitare rapidă">
           <div className="grow"><b>{isAuction ? (hideBest ? 'Ofertă ascunsă' : money(best)) : money(l.bookNowPrice)}</b><span>{isAuction ? `${bidCount} oferte · ${remaining(l.bidDeadline) || 'încheiată'}` : 'Rezervă acum'}</span></div>
           {canBid ? <button className="btn primary lg" onClick={scrollToBid}><Gauge className="ico-sm" aria-hidden /> Licitează</button>
-            : bookable && session.role === 'carrier' ? <button className="btn primary lg" onClick={scrollToBid}><Zap className="ico-sm" aria-hidden /> Rezervă</button>
+            : bookable && session.canBid ? <button className="btn primary lg" onClick={scrollToBid}><Zap className="ico-sm" aria-hidden /> Rezervă</button>
             : <button className="btn primary lg" onClick={() => go('account')}>Intră în cont</button>}
         </div>
       )}

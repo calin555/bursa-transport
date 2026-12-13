@@ -38,10 +38,10 @@ describe('trimitere email (inactivă fără cheie)', () => {
     expect(isEmailSenderActive({ RESEND_API_KEY: 're_test' })).toBe(true);
     expect(pickProvider({ RESEND_API_KEY: 're_test', BREVO_API_KEY: 'sib' })).toEqual({ name: 'resend', key: 're_test' });
     expect(pickProvider({ BREVO_API_KEY: 'sib' })).toEqual({ name: 'brevo', key: 'sib' });
-    const r = buildProviderPayload('resend', { to: 'a@b.ro', subject: 'Subiect', body: 'Corp', from: 'Bursa Transport <noreply@cargobursa.ro>' });
+    const r = buildProviderPayload('resend', { to: 'a@b.ro', subject: 'Subiect', body: 'Corp', from: 'CargoBursa <noreply@cargobursa.ro>' });
     expect(r.url).toBe('https://api.resend.com/emails');
     expect(r.body.from).toContain('noreply@cargobursa.ro');
-    const b = buildProviderPayload('brevo', { to: 'a@b.ro', subject: 'Subiect', body: 'Corp', from: 'Bursa Transport <noreply@cargobursa.ro>' });
+    const b = buildProviderPayload('brevo', { to: 'a@b.ro', subject: 'Subiect', body: 'Corp', from: 'CargoBursa <noreply@cargobursa.ro>' });
     expect(b.url).toBe('https://api.brevo.com/v3/smtp/email');
     expect(b.body.sender.email).toBe('noreply@cargobursa.ro');
   });

@@ -12,9 +12,9 @@ export function pickProvider(env = {}) {
 export function parseFrom(from) {
   const s = String(from || '').trim();
   const m = s.match(/^(.*)<([^>]+)>$/);
-  if (m) return { name: m[1].trim().replace(/^"|"$/g, '') || 'Bursa Transport', email: m[2].trim() };
-  if (s.includes('@')) return { name: 'Bursa Transport', email: s };
-  return { name: 'Bursa Transport', email: 'noreply@cargobursa.ro' };
+  if (m) return { name: m[1].trim().replace(/^"|"$/g, '') || 'CargoBursa', email: m[2].trim() };
+  if (s.includes('@')) return { name: 'CargoBursa', email: s };
+  return { name: 'CargoBursa', email: 'noreply@cargobursa.ro' };
 }
 
 export function buildProviderPayload(name, { to, subject, body, from }) {

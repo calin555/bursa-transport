@@ -27,8 +27,11 @@ export default function ActivationPage({ session, go, say }) {
   const [notes, setNotes] = useState([]);
   useEffect(() => { api.refreshOnboarding().catch(() => {}); api.listNotifications().then(setNotes).catch(() => {}); }, []);
   useEffect(() => {
-    const first = (ob?.steps || []).find((s) => s.required && FORMS[s.key] && ['missing', 'rejected', 'expired'].includes(s.status));
-    if (!open && first) setOpen(ob?.draft?.step && FORMS[ob.draft.step] ? ob.draft.step : first.key);
+    // nu deschidem automat formularul cu actul de identitate: utilizatorul vede întâi ce i se cere și de ce;
+    // îl redeschidem doar dacă a început deja un pas (ciornă salvată) sau dacă un document a fost respins / a expirat
+    const first = (ob?.steps || []).find((s) => s.required && FORMS[s.key] && ['rejected', 'expired'].includes(s.status));
+    if (!open && ob?.draft?.step && FORMS[ob.draft.step]) setOpen(ob.draft.step);
+    else if (!open && first) setOpen(first.key);
   }, [ob]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!session.loggedIn) return <div className="card narrow"><EmptyState icon={Lock} title="Intră în cont ca să-ți activezi firma." action={<button className="btn primary" onClick={() => go('account')}>Intră în cont</button>} /></div>;
@@ -56,7 +59,8 @@ export default function ActivationPage({ session, go, say }) {
         <div className="su-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i style={{ width: pct + '%' }} /></div>
         {status === 'approved'
           ? <p className="small ok-text" style={{ margin: 0 }}>Contul este activ: poți publica, licita, rezerva și contacta firme.</p>
-          : <p className="small" style={{ margin: 0 }}>Completează pașii de mai jos; progresul se salvează automat și poți continua oricând. {ob.company.commercial_note ? <span className="muted">({ob.company.commercial_note})</span> : null}</p>}
+          : <p className="small" style={{ margin: 0 }}>Verificarea e necesară doar ca să publici, să licitezi sau să contactezi firme; până atunci poți vedea liber cursele. Completează pașii de mai jos; progresul se salvează automat și poți continua oricând. {ob.company.commercial_note ? <span className="muted">({ob.company.commercial_note})</span> : null}</p>}
+        {status !== 'approved' && <button className="btn small" style={{ justifySelf: 'start' }} onClick={() => go('loads')}>Înapoi la curse</button>}
       </div>
 
       <ol className="act-steps">
