@@ -76,4 +76,14 @@ describe('deduplicare anunțuri Facebook între grupuri', () => {
     expect(res.map((e) => e.id)).toEqual(['fb-a']);
     fs.rmSync(dir, { recursive: true, force: true });
   });
+  it('alegerea copiei păstrate e stabilă între importuri (text brut cu telefon vs text public mascat, copie „shared”)', () => {
+    const pub = load({ id: 'fb-pub', text: boat + ' Contact: [contact ascuns]', postedAt: '2026-12-12T21:01:00+02:00' });
+    const rawShared = load({ id: 'fb-raw', text: '(shared from group "Bursa de Transport")\n' + boat + ' Contact: 0756 941 711', postedAt: '2026-12-13T05:54:00+02:00' });
+    expect(dedupeFeed([pub, rawShared]).kept.map((e) => e.id)).toEqual(['fb-pub']);
+    expect(dedupeFeed([rawShared, pub]).kept.map((e) => e.id)).toEqual(['fb-pub']);
+    const x = load({ id: 'fb-x', text: boat + ' Contact: [contact ascuns]', postedAt: '2026-12-12T11:46:00+02:00' });
+    const y = load({ id: 'fb-y', text: boat + ' Contact: 0720 585 705', postedAt: '2026-12-12T11:49:00+02:00' });
+    expect(dedupeFeed([x, y]).kept.map((e) => e.id)).toEqual(['fb-y']);
+    expect(dedupeFeed([y, x]).kept.map((e) => e.id)).toEqual(['fb-y']);
+  });
 });

@@ -84,13 +84,16 @@ export function looksRomanian(e) {
 
 function completeness(e) {
   let s = 0;
-  if (phonesOf(e).size) s += 1;
+  // telefonul e vizibil doar în textul brut; în fișierul public e „[contact ascuns]” – tratăm la fel, ca alegerea să nu oscileze între importuri
+  if (phonesOf(e).size || /\[contact ascuns\]/.test(String(textOf(e) || ''))) s += 1;
   if (e.weight || e.capacity) s += 1;
   const cities = e.type === 'truck' ? [e.locCity, e.destCity] : [e.fromCity, e.toCity];
   s += cities.filter(Boolean).length;
   if (e.loadDate || e.availDate) s += 0.5;
   if (e.vehicleType) s += 0.5;
-  s += Math.min(String(textOf(e) || '').length, 600) / 600;
+  const clean = String(textOf(e) || '').replace(/\((?:shared from group|auto-translated by facebook|text truncated)[^)]*\)/gi, ' ').trim();
+  s += Math.min(clean.length, 600) / 600;
+  if (/^\s*\(shared from group/i.test(String(textOf(e) || ''))) s -= 0.1; // copie „shared” – preferăm originalul
   return s;
 }
 
@@ -135,7 +138,11 @@ export function dedupeFeed(entries) {
   const removed = [];
   for (const idx of groups.values()) {
     let best = idx[0];
-    for (const i of idx.slice(1)) if (comparePreference(list[i], list[best]) > 0) best = i;
+    for (const i of idx.slice(1)) {
+      const c = comparePreference(list[i], list[best]);
+      // egalitate perfectă → id mai mic, ca rezultatul să nu depindă de ordinea intrărilor
+      if (c > 0 || (c === 0 && String(list[i].id || '') < String(list[best].id || ''))) best = i;
+    }
     winners.add(best);
     for (const i of idx) if (i !== best) removed.push({ removed: list[i], kept: list[best] });
   }
