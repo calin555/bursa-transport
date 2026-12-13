@@ -5,12 +5,11 @@ import { Star, Truck } from 'lucide-react';
 import * as api from '../../data/api';
 import { EmptyState, money } from '../ui';
 import { ScoreChip, fmtDT, nav, parcelLabel, routeLabel } from './bits';
-import { categoryLabel, extraVehicleLabel, handoverCombo, weeklyOccurrences } from '../../data/extra/constants';
+import { categoryLabel, extraVehicleLabel, handoverCombo, routeStatusLabel, weeklyOccurrences } from '../../data/extra/constants';
 import { bestCombination, evaluateMatch, matchParcels, routeSummaryText } from '../../data/extra/matching';
 import { reservationsOf } from '../../data/extra/rows';
 
 const ExtraMap = lazy(() => import('./ExtraMap'));
-const ROUTE_STATUS = { activ: 'Activ', plin: 'Plin', finalizat: 'Finalizat', anulat: 'Anulat', ascuns: 'Ascuns de moderator' };
 
 export default function ExtraRoute({ id, routes, parcels, act, session, cfg, say, reload }) {
   const own = (act?.routes || []).find((r) => r.id === id);
@@ -24,7 +23,7 @@ export default function ExtraRoute({ id, routes, parcels, act, session, cfg, say
   return (
     <>
       <section className="card">
-        <div className="card-head"><h2>{routeLabel(route)}</h2><span className="right">{mine && <span className="chip">{ROUTE_STATUS[route.status] || route.status}</span>}</span></div>
+        <div className="card-head"><h2>{routeLabel(route)}</h2><span className="right">{mine && <span className="chip">{routeStatusLabel(route.status)}</span>}</span></div>
         <div className="stat-rows">
           <div><span>Plecare</span><b>{fmtDT(route.departAt)}</b></div>
           <div><span>Sosire estimată</span><b>{fmtDT(route.arriveAt)}</b></div>
@@ -34,7 +33,7 @@ export default function ExtraRoute({ id, routes, parcels, act, session, cfg, say
           <div><span>Abatere max.</span><b>{route.maxDetourKm} km</b></div>
           <div><span>Predare</span><b>{[route.pickupAtAddress && 'preia de la adresă', route.deliveryAtAddress && 'livrează la adresă', route.meetAtParking && 'întâlnire în parcări/benzinării'].filter(Boolean).join(', ') || 'nespecificat'}</b></div>
           <div><span>Tarif minim</span><b>{+route.minPriceEur > 0 ? money(route.minPriceEur) : 'negociabil'}</b></div>
-          <div><span>Șofer</span><b>{route.driverName || 'nespecificat'}{route.driverVerified ? ' · verificat' : ''}{rating?.count ? <> · <Star className="ico-sm" aria-hidden /> {Number(rating.avg).toFixed(1)} ({rating.count})</> : ''}</b></div>
+          <div><span>Șofer</span><b>{route.driverName || 'nespecificat'}{route.driverVerified ? ' · verificat' : ''}{(rating?.count || route.ratingCount) ? <> · <Star className="ico-sm" aria-hidden /> {Number(rating?.avg ?? route.ratingAvg).toFixed(1)} ({rating?.count ?? route.ratingCount})</> : ''}</b></div>
           <div><span>Distanță</span><b>~{Math.round(route.routeKm || 0)} km{route.routeSource !== 'osrm' ? ' (estimat)' : ''}</b></div>
         </div>
         <p className="hint">Categorii acceptate: {(route.acceptedCategories || []).map(categoryLabel).join(', ') || 'nespecificat'}. Poziția exactă a șoferului nu este publică.</p>

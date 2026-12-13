@@ -6,7 +6,7 @@ import * as api from '../../data/api';
 import { EmptyState, Skeleton, money, timeAgo } from '../ui';
 import { useDialog } from '../Dialog';
 import { Field, LegalNote, OrderStatus, ParcelStatus, PriceSplit, fmtDate, fmtDT, nav, parcelLabel, routeLabel } from './bits';
-import { CLIENT_CRITERIA, DRIVER_CRITERIA, INCIDENT_KINDS, categoryLabel, handoverCombo, handoverLabel, incidentKindLabel } from '../../data/extra/constants';
+import { CLIENT_CRITERIA, DRIVER_CRITERIA, INCIDENT_KINDS, TERMS_LABELS, categoryLabel, handoverCombo, handoverLabel, incidentKindLabel, incidentStatusLabel } from '../../data/extra/constants';
 import { CANCEL_POLICY, OFFER_STATUS, TIMELINE, offerActions, offerPrice, orderActions, orderStatusLabel } from '../../data/extra/status';
 import { splitPrice } from '../../data/extra/pricing';
 
@@ -28,13 +28,15 @@ export default function ExtraParcel({ id, session, act, cfg, say, parcels, reloa
 
   const uid = session.uid;
   const isSender = p.senderUser === uid;
-  const order = d.order || (act?.orders || []).find((o) => o.parcelId === p.id && o.status !== 'anulat') || null;
+  const order = (d.order && d.order.status !== 'anulat' ? d.order : null) || (act?.orders || []).find((o) => o.parcelId === p.id && o.status !== 'anulat') || null;
   const isDriver = !!order && order.driverUser === uid;
   const offers = d.offers || d.myOffers || [];
   const myOffer = !isSender ? offers.find((o) => o.driverUser === uid && ['activa', 'contraoferta'].includes(o.status)) : null;
   const priv = d.private || d.privateData || order?.private || null;
   const secrets = d.secrets || order?.secrets || null;
   const incidents = (act?.incidents || []).filter((i) => order && i.orderId === order.id);
+  const ratings = (act?.ratings || []).filter((r) => order && r.orderId === order.id);
+  const orderView = order && { ...order, myRating: ratings.find((r) => r.raterUser === uid) || null };
   const ctx = { p, order, session, say, refresh, cfg };
 
   return (
@@ -62,7 +64,7 @@ export default function ExtraParcel({ id, session, act, cfg, say, parcels, reloa
         {isSender && ['publicat', 'oferta_primita'].includes(p.status) && <CancelParcel p={p} say={say} refresh={refresh} />}
       </section>
 
-      {order && (isSender || isDriver || session.isAdmin) && <OrderPanel {...ctx} incidents={incidents} role={isDriver ? 'sofer' : 'client'} secrets={isSender ? secrets : null} />}
+      {order && (isSender || isDriver || session.isAdmin) && <OrderPanel {...ctx} order={orderView} incidents={incidents} received={ratings.filter((r) => r.rateeUser === uid)} role={isDriver ? 'sofer' : 'client'} secrets={isSender ? secrets : null} />}
       {isSender && !order && <SenderOffers offers={offers} {...ctx} />}
       {!isSender && !order && session.loggedIn && <DriverOffer myOffer={myOffer} act={act} {...ctx} />}
       {!session.loggedIn && <section className="card"><EmptyState icon={Package} title="Intră în cont ca să trimiți o ofertă pentru acest colet." /></section>}
@@ -114,6 +116,7 @@ function SenderOffers({ offers, p, say, refresh, cfg }) {
             <li key={o.id} className="cx-item static">
               <span className="cx-item-main">
                 <b>{o.driverName || 'Șofer'}{o.driverVerified ? ' · verificat' : ''} · {money(offerPrice(o))}</b>
+                {!o.driverVerified && cfg?.requireVerifiedDriver !== false && <span className="small">Șoferul nu este încă verificat: comanda poate fi confirmată după verificarea lui de către un administrator.</span>}
                 <span className="muted small">{o.direction === 'client_cerere' ? 'Cererea ta' : 'Oferta șoferului'}{o.status === 'contraoferta' ? ` · contraofertă (${o.counteredBy === 'client' ? 'a ta' : 'a șoferului'}) față de ${money(o.priceEur)}` : ''} · {OFFER_STATUS[o.status] || o.status} · {timeAgo(o.updatedAt || o.createdAt)}</span>
                 {o.route && <span className="small">Traseu: <button className="link" onClick={() => nav('traseu/' + o.route.id)}>{routeLabel(o.route)}</button>{o.route.departAt ? ` · pleacă ${fmtDT(o.route.departAt)}` : ''}</span>}
                 {o.message && <span className="small">„{o.message}”</span>}
@@ -166,7 +169,7 @@ function DriverOffer({ myOffer, act, p, say, refresh }) {
 function pinCheck(r) { if (r?.pinError) throw new Error(r.pinError); return r; }
 function copy(text, say) { navigator.clipboard?.writeText(text).then(() => say('Copiat', 'ok'), () => say('Nu am putut copia', 'err')); }
 
-function OrderPanel({ p, order: o, role, secrets, session, say, refresh, incidents }) {
+function OrderPanel({ p, order: o, role, secrets, session, say, refresh, incidents, received }) {
   const dialog = useDialog();
   const [busy, run] = useAction(say, refresh);
   const acts = orderActions(o, role);
@@ -189,7 +192,8 @@ function OrderPanel({ p, order: o, role, secrets, session, say, refresh, inciden
       <PriceSplit split={sp} />
       <p className="small">Confirmări: client {o.confirmedBySender ? '✓' : '—'} · șofer {o.confirmedByDriver ? '✓' : '—'}. {CANCEL_POLICY}</p>
       {o.termsSnapshot && <details className="small"><summary>Condițiile acceptate (comanda de transport)</summary>
-        <ul>{Object.entries(o.termsSnapshot).filter(([, v]) => v != null && typeof v !== 'object').map(([k, v]) => <li key={k}>{k.replace(/_/g, ' ')}: {String(v)}</li>)}</ul></details>}
+        <ul>{Object.entries(o.termsSnapshot).filter(([k, v]) => v != null && typeof v !== 'object' && TERMS_LABELS[k]).map(([k, v]) => <li key={k}>{TERMS_LABELS[k]}: {k.endsWith('_mode') ? handoverLabel(v) : k === 'category' ? categoryLabel(v) : String(v)}</li>)}
+          {o.termsSnapshot.cancel_policy?.text && <li>Anulare: {o.termsSnapshot.cancel_policy.text}</li>}</ul></details>}
       <LegalNote />
 
       {secrets && (
@@ -238,6 +242,8 @@ function OrderPanel({ p, order: o, role, secrets, session, say, refresh, inciden
           </div>
         </details>
       )}
+      {(received || []).map((r) => <ReceivedRating key={r.id} r={r} say={say} refresh={refresh} />)}
+      {o.myRating && <p className="small muted">Ai evaluat această comandă ({o.myRating.stars}★).</p>}
       {(incidents || []).map((i) => <IncidentRow key={i.id} i={i} uid={session.uid} say={say} refresh={refresh} />)}
     </section>
   );
@@ -246,12 +252,27 @@ function OrderPanel({ p, order: o, role, secrets, session, say, refresh, inciden
 function IncidentRow({ i, uid, say, refresh }) {
   const [busy, run] = useAction(say, refresh);
   const [txt, setTxt] = useState('');
-  const canRespond = i.reporterUser !== uid && i.status === 'deschis';
+  const canRespond = i.reporterUser !== uid && ['deschis', 'raspuns_primit'].includes(i.status);
   return (
-    <div className="alert"><span><b>Incident: {incidentKindLabel(i.kind)}</b> · {i.status}{i.decisionNote ? ` · decizie: ${i.decisionNote}` : ''}<br /><span className="small">{i.description}</span>
+    <div className="alert"><span><b>Incident: {incidentKindLabel(i.kind)}</b> · {incidentStatusLabel(i.status)}{i.decisionNote ? ` · decizie: ${i.decisionNote}` : ''}<br /><span className="small">{i.description}</span>
       {i.response && <><br /><span className="small">Răspuns: {i.response}</span></>}
       {canRespond && <span className="row"><input className="grow" value={txt} maxLength={4000} onChange={(e) => setTxt(e.target.value)} placeholder="Răspunsul tău" aria-label="Răspuns la incident" /><button className="btn small" disabled={busy || txt.trim().length < 5} onClick={run(() => api.extraRespondIncident(i.id, txt), 'Răspuns trimis')}>Răspunde</button></span>}
     </span></div>
+  );
+}
+
+function ReceivedRating({ r, say, refresh }) {
+  const dialog = useDialog();
+  const [busy, run] = useAction(say, refresh);
+  const dispute = async () => {
+    const reason = await dialog.prompt({ title: 'Contești evaluarea?', message: 'Un administrator analizează contestația; recenzia rămâne vizibilă până la decizie.', label: 'Motivul contestației', confirmLabel: 'Trimite contestația', required: true });
+    if (reason == null) return;
+    if (String(reason).trim().length < 10) { say('Motivul trebuie să aibă minimum 10 caractere.', 'err'); return; }
+    await run(() => api.extraDisputeRating(r.id, reason), 'Contestația a fost trimisă')();
+  };
+  return (
+    <p className="small">Evaluare primită: <b>{r.stars}★</b>{r.comment ? ` – „${r.comment}”` : ''}{r.disputeStatus ? ` · contestație: ${r.disputeStatus}` : ''}
+      {!r.disputed && !r.disputeStatus && <> <button className="link" disabled={busy} onClick={dispute}>Contestă</button></>}</p>
   );
 }
 

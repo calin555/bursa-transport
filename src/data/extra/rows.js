@@ -1,12 +1,14 @@
 // CargoExtra – conversia rândurilor/JSON-ului de pe server (snake_case) în obiecte pentru UI (camelCase) și invers.
 const toCamel = (k) => k.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
 const toSnake = (k) => k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
+// valori ale căror chei sunt date (statusuri, benzi de tarif, condiții) – nu le convertim
+const RAW = new Set(['path', 'criteria', 'tariffs', 'orders_by_status', 'terms_snapshot']);
 
 export function camel(v) {
   if (Array.isArray(v)) return v.map(camel);
   if (v && typeof v === 'object' && !(v instanceof Date)) {
     const o = {};
-    for (const [k, x] of Object.entries(v)) o[toCamel(k)] = k === 'path' || k === 'criteria' ? x : camel(x);
+    for (const [k, x] of Object.entries(v)) o[toCamel(k)] = RAW.has(k) ? x : camel(x);
     return o;
   }
   return v;

@@ -17,6 +17,27 @@ export const DEFAULT_COMMISSION = { pct: 10, pctFirma: 10, minEur: 1, promoZeroU
 const r2 = (x) => Math.round(x * 100) / 100;
 const r0 = (x) => Math.round(x);
 
+// Normalizează tarifele venite din setări: [min,max] sau {min,max}; ignoră valorile invalide (cad pe implicit).
+const ALIAS = { pana_la_5kg: 'pana_5kg', '5_15kg': 'intre_5_15kg', '15_30kg': 'intre_15_30kg' };
+const BANDS = ['documente', 'pana_5kg', 'intre_5_15kg', 'intre_15_30kg', 'biciclete', 'bagaje_mari'];
+const pos = (x) => Number.isFinite(+x) && +x >= 0;
+export function normalizeTariffs(raw) {
+  const t = { ...DEFAULT_TARIFFS };
+  if (!raw || typeof raw !== 'object') return t;
+  for (const [k0, v] of Object.entries(raw)) {
+    const k = ALIAS[k0] || k0;
+    if (BANDS.includes(k)) {
+      const r = Array.isArray(v) ? v : v && typeof v === 'object' ? [v.min, v.max] : null;
+      if (r && r.length === 2 && pos(r[0]) && pos(r[1]) && +r[0] <= +r[1]) t[k] = [+r[0], +r[1]];
+    } else if (k === 'peste_30kg' && v && typeof v === 'object') {
+      if (pos(v.baza)) t.peste_30kg_baza = +v.baza;
+      if (pos(v.eur_per_kg_peste_30)) t.peste_30kg_pe_kg = +v.eur_per_kg_peste_30;
+      if (pos(v.max)) t.maxim = +v.max;
+    } else if (['peste_30kg_baza', 'peste_30kg_pe_kg', 'maxim'].includes(k) && pos(v)) t[k] = +v;
+  }
+  return t;
+}
+
 // greutate taxabilă: max(reală, volumetrică L×l×h/5000)
 export const volumetricKg = (l, w, h) => (l > 0 && w > 0 && h > 0 ? (l * w * h) / 5000 : 0);
 export const chargeableKg = (p) => Math.max(Number(p.weightKg) || 0, volumetricKg(Number(p.lengthCm), Number(p.widthCm), Number(p.heightCm)));
@@ -49,7 +70,7 @@ export function baseBand(p, t = DEFAULT_TARIFFS) {
  * → { min, max, recommended, factors: [[etichetă, efect]], band }
  */
 export function estimatePrice(p, { km = null, detourKm = 0, tariffs = DEFAULT_TARIFFS, now = new Date() } = {}) {
-  const t = { ...DEFAULT_TARIFFS, ...(tariffs || {}) };
+  const t = normalizeTariffs(tariffs);
   const band = baseBand(p, t);
   let [lo, hi] = band.range;
   const factors = [];

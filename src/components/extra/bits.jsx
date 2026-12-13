@@ -4,15 +4,17 @@ import { money } from '../ui';
 import { PARCEL_STATUS, ORDER_STATUS } from '../../data/extra/status';
 
 export const CX_CITY_LIST = 'cx-cities';
+const CITY_OPTIONS = KNOWN_CITIES.filter((c) => countryOfCity(c));
 export const CityList = () => (
-  <datalist id={CX_CITY_LIST}>{KNOWN_CITIES.map((c) => <option key={c} value={c} />)}</datalist>
+  <datalist id={CX_CITY_LIST}>{CITY_OPTIONS.map((c) => <option key={c} value={c} />)}</datalist>
 );
 // localitate → { name, country, lat, lon } sau null dacă nu avem coordonate
 export function placeOf(name) {
   const n = String(name || '').trim();
   const c = coordsOf(n);
-  if (!c?.exact) return null;
-  return { name: n, country: countryOfCity(n) || '', lat: c.pos[0], lon: c.pos[1] };
+  const country = countryOfCity(n);
+  if (!c?.exact || !country) return null;
+  return { name: n, country, lat: c.pos[0], lon: c.pos[1] };
 }
 
 export function Field({ label, error, children, required, hint, wide }) {

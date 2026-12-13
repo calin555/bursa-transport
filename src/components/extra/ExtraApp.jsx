@@ -42,7 +42,7 @@ export default function ExtraApp({ session, go, say, param }) {
     return <div className="card narrow"><EmptyState icon={Package} title="CargoExtra – colete pe traseu: în curând">Modulul este în testare și va fi activat după validarea juridică. Între timp poți folosi bursa de transport CargoBursa.</EmptyState></div>;
   }
   const profile = act?.profile || null;
-  const ctx = { session, go, say, cfg, routes, parcels, act, profile, reload };
+  const ctx = { session, go, say, cfg, routes, parcels, act, profile, reload, onCfg: setCfg };
   const needLogin = !session.loggedIn;
   const loginGate = (
     <div className="card narrow"><EmptyState icon={Package} title="Intră în cont ca să continui. Contul este gratuit și e același cu cel CargoBursa."
@@ -64,7 +64,7 @@ export default function ExtraApp({ session, go, say, param }) {
     case 'colet': body = <ExtraParcel key={id} id={id} {...ctx} />; break;
     case 'comanda': {
       const o = (act?.orders || []).find((x) => x.id === id);
-      body = o ? <ExtraParcel key={o.parcelId} id={o.parcelId} {...ctx} /> : needLogin ? loginGate : <div className="card narrow"><EmptyState icon={Package} title="Comanda nu a fost găsită în contul tău." /></div>;
+      body = o ? <ExtraParcel key={o.parcelId} id={o.parcelId} {...ctx} /> : needLogin ? loginGate : !act ? <div className="card"><Skeleton rows={4} /></div> : <div className="card narrow"><EmptyState icon={Package} title="Comanda nu a fost găsită în contul tău." /></div>;
       break;
     }
     case 'activitate': body = needLogin ? loginGate : <ExtraDashboard {...ctx} />; break;

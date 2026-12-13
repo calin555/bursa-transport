@@ -4,11 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import * as api from '../../data/api';
 import { Skeleton, money } from '../ui';
 import { Field, fmtDT, nav, parcelLabel, routeLabel } from './bits';
-import { incidentKindLabel, roleLabel } from '../../data/extra/constants';
+import { incidentKindLabel, incidentStatusLabel, roleLabel } from '../../data/extra/constants';
 import { orderStatusLabel } from '../../data/extra/status';
 import { DEFAULT_TARIFFS } from '../../data/extra/pricing';
 
-export default function ExtraAdmin({ cfg, say }) {
+export default function ExtraAdmin({ cfg, say, onCfg }) {
   const [stats, setStats] = useState(null);
   const [queue, setQueue] = useState(null);
   const load = useCallback(async () => {
@@ -27,7 +27,7 @@ export default function ExtraAdmin({ cfg, say }) {
       </div>
       {stats.ordersByStatus && <section className="card"><h2>Comenzi pe status</h2><div className="stat-rows">{Object.entries(stats.ordersByStatus).map(([s, n]) => <div key={s}><span>{orderStatusLabel(s)}</span><b>{n}</b></div>)}</div></section>}
       {(stats.topRoutes || []).length > 0 && <section className="card"><h2>Cele mai căutate / folosite rute</h2><div className="stat-rows">{stats.topRoutes.map((r, i) => <div key={i}><span>{r.fromCity || r.from} → {r.toCity || r.to}</span><b>{r.parcels ?? r.count} colete{r.valueEur != null ? ` · ${money(r.valueEur)}` : ''}</b></div>)}</div></section>}
-      <Settings cfg={cfg} say={say} />
+      <Settings cfg={cfg} say={say} onSaved={() => api.extraConfig(true).then(onCfg)} />
 
       <section className="card"><h2>Verificarea șoferilor</h2>
         {!(queue.profiles || []).length ? <p className="muted">Nicio cerere.</p> : <ul className="cx-list">{queue.profiles.map((p) => (
@@ -41,7 +41,7 @@ export default function ExtraAdmin({ cfg, say }) {
       <section className="card"><h2>Incidente CargoExtra</h2>
         <p className="hint">Nicio vină automată: decizia se ia după răspunsul ambelor părți și analiza dovezilor.</p>
         {!(queue.incidents || []).length ? <p className="muted">Niciun incident deschis.</p> : <ul className="cx-list">{queue.incidents.map((i) => (
-          <li key={i.id} className="cx-item static"><span className="cx-item-main"><b>{incidentKindLabel(i.kind)} · {i.status}</b><span className="small">{i.description}</span>{i.response && <span className="small">Răspuns: {i.response}</span>}</span>
+          <li key={i.id} className="cx-item static"><span className="cx-item-main"><b>{incidentKindLabel(i.kind)} · {incidentStatusLabel(i.status)}</b><span className="small">{i.description}</span>{i.response && <span className="small">Răspuns: {i.response}</span>}</span>
             <span className="cx-item-side row wrap">
               <button className="btn small" onClick={act(() => api.adminExtraDecideIncident(i.id, 'in_analiza', 'În analiză'), 'Marcat în analiză')}>În analiză</button>
               <button className="btn small primary" onClick={act(() => api.adminExtraDecideIncident(i.id, 'rezolvat', 'Rezolvat de administrator'), 'Incident rezolvat')}>Rezolvat</button>
@@ -76,7 +76,7 @@ function ModItem({ label, sub, hidden, onOpen, onToggle }) {
   );
 }
 
-function Settings({ cfg, say }) {
+function Settings({ cfg, say, onSaved }) {
   const [f, setF] = useState(() => ({
     enabled: !!cfg.enabled, requireVerifiedDriver: cfg.requireVerifiedDriver !== false, commissionPct: cfg.commissionPct ?? 10, commissionPctFirma: cfg.commissionPctFirma ?? 10,
     commissionMinEur: cfg.commissionMinEur ?? 1, promoZeroUntil: cfg.promoZeroUntil || '', cancelFreeHours: cfg.cancelFreeHours ?? 24,
@@ -93,6 +93,7 @@ function Settings({ cfg, say }) {
         cargoextra_cancel_free_hours: +f.cancelFreeHours, cargoextra_tariffs: tariffs,
       });
       say('Setări CargoExtra salvate', 'ok');
+      onSaved?.();
     } catch (e) { say(e.message, 'err'); }
   };
   return (

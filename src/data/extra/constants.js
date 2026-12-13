@@ -35,6 +35,17 @@ export const VERIFICATION = {
   neverificat: 'Neverificat', in_verificare: 'În verificare', verificat: 'Verificat', respins: 'Respins',
 };
 
+export const INCIDENT_STATUS = { deschis: 'Deschis', raspuns_primit: 'Răspuns primit', in_analiza: 'În analiză', rezolvat: 'Rezolvat', respins: 'Respins' };
+export const incidentStatusLabel = (s) => INCIDENT_STATUS[s] || 'nespecificat';
+export const ROUTE_STATUS = { activ: 'Activ', plin: 'Plin', finalizat: 'Finalizat', anulat: 'Anulat', ascuns: 'Ascuns de moderator' };
+export const routeStatusLabel = (s) => ROUTE_STATUS[s] || 'nespecificat';
+// etichetele condițiilor din comanda de transport (terms_snapshot)
+export const TERMS_LABELS = {
+  model: 'Model', version: 'Versiune', price_eur: 'Preț (€)', commission_pct: 'Comision (%)', commission_eur: 'Comision (€)', pickup_mode: 'Preluare',
+  delivery_mode: 'Livrare', available_from: 'Disponibil de la', deliver_by: 'Termen de livrare', category: 'Categorie', description: 'Conținut declarat',
+  weight_kg: 'Greutate (kg)', parcel_code: 'Cod colet',
+};
+
 export const INCIDENT_KINDS = [
   ['colet_deteriorat', 'Colet deteriorat'], ['colet_pierdut', 'Colet pierdut'], ['colet_nelivrat', 'Colet nelivrat'],
   ['intarziere', 'Întârziere'], ['neprezentare_client', 'Neprezentarea clientului'], ['neprezentare_sofer', 'Neprezentarea șoferului'],
@@ -71,6 +82,7 @@ export function validateParcel(f) {
   if (!f.availableFrom) e.availableFrom = 'Data de la care coletul e disponibil.';
   if (!f.deliverBy) e.deliverBy = 'Termenul maxim de livrare.';
   if (f.availableFrom && f.deliverBy && f.deliverBy < f.availableFrom) e.deliverBy = 'Termenul nu poate fi înainte de disponibilitate.';
+  else if (f.deliverBy && f.deliverBy < new Date().toISOString().slice(0, 10)) e.deliverBy = 'Termenul nu poate fi în trecut.';
   if (!CATEGORY_IDS.includes(f.category)) e.category = 'Alege categoria.';
   const d = String(f.description || '').trim();
   if (d.length < 20) e.description = 'Descrie exact conținutul (minimum 20 de caractere).';
@@ -99,7 +111,7 @@ export function validateRoute(f, now = new Date()) {
   if (wps.length > 12) e.waypoints = 'Maximum 10 localități intermediare.';
   const dep = f.departAt ? new Date(f.departAt) : null, arr = f.arriveAt ? new Date(f.arriveAt) : null;
   if (!dep || Number.isNaN(+dep)) e.departAt = 'Data și ora plecării.';
-  else if (dep < new Date(+now - 6 * 3600e3)) e.departAt = 'Plecarea nu poate fi în trecut.';
+  else if (dep < new Date(+now - 3600e3)) e.departAt = 'Plecarea nu poate fi în trecut.';
   if (!arr || Number.isNaN(+arr)) e.arriveAt = 'Data estimată a sosirii.';
   else if (dep && arr <= dep) e.arriveAt = 'Sosirea trebuie să fie după plecare.';
   else if (dep && arr - dep > 10 * 86400e3) e.arriveAt = 'Cursa poate dura maximum 10 zile.';

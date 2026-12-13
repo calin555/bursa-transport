@@ -5,7 +5,7 @@ import { Package, Star, Truck } from 'lucide-react';
 import * as api from '../../data/api';
 import { EmptyState, money } from '../ui';
 import { OrderStatus, ParcelStatus, fmtDate, fmtDT, nav, parcelLabel, routeLabel } from './bits';
-import { isDriverRole } from '../../data/extra/constants';
+import { isDriverRole, routeStatusLabel } from '../../data/extra/constants';
 import { ACTIVE, OFFER_STATUS, offerActions, offerPrice } from '../../data/extra/status';
 import { peakLoad } from '../../data/extra/matching';
 import { reservationsOf } from '../../data/extra/rows';
@@ -92,7 +92,7 @@ export default function ExtraDashboard({ act, session, cfg, profile }) {
         <section className="card"><h2>Traseele mele</h2>
           <ul className="cx-list">{routes.map((r) => (
             <li key={r.id}><button className="cx-item" onClick={() => nav('traseu/' + r.id)}>
-              <span className="cx-item-main"><b>{r.favorite ? '★ ' : ''}{routeLabel(r)}</b><span className="muted small">{fmtDT(r.departAt)} · {r.status}{r.recurrence === 'weekly' ? ' · săptămânal' : ''}</span></span>
+              <span className="cx-item-main"><b>{r.favorite ? '★ ' : ''}{routeLabel(r)}</b><span className="muted small">{fmtDT(r.departAt)} · {routeStatusLabel(r.status)}{r.recurrence === 'weekly' ? ' · săptămânal' : ''}</span></span>
             </button></li>))}</ul>
         </section>
       )}

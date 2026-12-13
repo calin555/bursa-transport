@@ -7,6 +7,8 @@ function openLink(go, link) {
   if (!link) return;
   const m = String(link).match(/^#\/incarcare\/([^/?#]+)/);
   if (m) { go('load', m[1]); return; }
+  const ex = String(link).match(/^#\/extra(?:\/(.*))?$/);
+  if (ex) { go('extra', ex[1] || null); return; }
   const act = String(link).match(/^#\/activare/);
   if (act) { go('activation'); return; }
   if (String(link).startsWith('#/')) {

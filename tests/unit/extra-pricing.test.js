@@ -128,3 +128,18 @@ describe('conversie rânduri', () => {
     expect(reservationsOf(o, 'r')).toEqual([{ pickupKm: 1, dropKm: 5, weightKg: 2, volumeL: 3 }]);
   });
 });
+
+import { normalizeTariffs } from '../../src/data/extra/pricing';
+describe('tarife din setări', () => {
+  it('acceptă forma serverului veche ({min,max}, chei alias) și pe cea nouă; ignoră valorile invalide', () => {
+    const old = { documente: { min: 6, max: 11 }, pana_la_5kg: { min: 9, max: 19 }, '5_15kg': { min: 21, max: 36 }, peste_30kg: { baza: 70, eur_per_kg_peste_30: 2, max: 300 } };
+    const t = normalizeTariffs(old);
+    expect(t.documente).toEqual([6, 11]);
+    expect(t.pana_5kg).toEqual([9, 19]);
+    expect(t.intre_5_15kg).toEqual([21, 36]);
+    expect([t.peste_30kg_baza, t.peste_30kg_pe_kg, t.maxim]).toEqual([70, 2, 300]);
+    expect(normalizeTariffs({ documente: 'x', biciclete: [50, 40] })).toEqual(normalizeTariffs(null));
+    expect(() => estimatePrice({ category: 'documente', weightKg: 0.2 }, { km: 1000, tariffs: old })).not.toThrow();
+    expect(estimatePrice({ category: 'documente', weightKg: 0.2 }, { km: 1000, tariffs: old })).toMatchObject({ min: 6, max: 11 });
+  });
+});
