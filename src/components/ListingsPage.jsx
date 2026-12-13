@@ -1,3 +1,4 @@
+import { demoLast } from '../data/demo-visitor-loads';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Bookmark, BookmarkPlus, Filter, Gavel, Map as MapIcon, Plus, Search, Star, Trash2, Truck, Weight, CalendarDays, Route as RouteIcon, X, Zap, Lock } from 'lucide-react';
 import * as api from '../data/api';
@@ -173,7 +174,7 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
       deadline: (l) => deadlineOf(l), perKm: (l) => { const p = currentPrice(l).v; return p && l.distanceKm ? p / l.distanceKm : (dir === 'desc' ? -1 : Infinity); },
       bids: (l) => l.bidCount || 0,
     }[key] || ((l) => dateOf(l));
-    return [...list].sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * sgn || dateOf(a).localeCompare(dateOf(b)); });
+    return demoLast([...list].sort((a, b) => { const x = val(a), y = val(b); return (x < y ? -1 : x > y ? 1 : 0) * sgn || dateOf(a).localeCompare(dateOf(b)); }));
   }, [items, f, sort, isLoad, favs]);
 
   const activeCount = Object.entries(f).filter(([k, v]) => v !== '' && v !== false && !(k === 'hideExpired' && v === true) && k !== 'q').length;

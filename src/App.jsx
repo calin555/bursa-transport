@@ -1,9 +1,11 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { ClipboardList, Download, Gavel, HelpCircle, LayoutDashboard, Menu, MessagesSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck, Sun, Truck, UserCircle, X } from 'lucide-react';
 import * as api from './data/api';
 import { applyTheme, getSidebarCollapsed, getThemePref, resolveTheme, setSidebarCollapsed, setThemePref } from './data/prefs';
 import Dashboard from './components/Dashboard';
 import Landing from './components/Landing';
+import DemoLoadPreview from './components/DemoLoadPreview';
+import { isVisitorDemo, visitorDemoLoads, withVisitorDemo } from './data/demo-visitor-loads';
 import ListingsPage from './components/ListingsPage';
 import ListingForm from './components/ListingForm';
 import MyListings from './components/MyListings';
@@ -68,6 +70,8 @@ function Shell() {
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(null);
+  const [demoOpen, setDemoOpen] = useState(null);
+  const [demoLoads] = useState(() => visitorDemoLoads());
   const [editing, setEditing] = useState(null);
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(getSidebarCollapsed);
@@ -121,7 +125,7 @@ function Shell() {
   }, [ready, session.companyId, refreshUnread]);
   useEffect(() => { if (ready) refresh().catch((e) => { setLoading(false); say(e.message, 'err'); }); }, [refresh, ready, session.role, session.companyId, session.loggedIn, say]);
   useEffect(() => {
-    const on = () => { setRoute(parseHash()); setEditing(null); setOpen(null); setDrawer(false); window.scrollTo(0, 0); };
+    const on = () => { setRoute(parseHash()); setEditing(null); setOpen(null); setDemoOpen(null); setDrawer(false); window.scrollTo(0, 0); };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
@@ -148,12 +152,12 @@ function Shell() {
   }, [page, route.param, landing]);
 
   const go = (p, param) => {
-    setEditing(null); setDrawer(false); setOpen(null);
+    setEditing(null); setDrawer(false); setOpen(null); setDemoOpen(null);
     const h = '#/' + ROUTES[p] + (param ? '/' + encodeURIComponent(param) : '');
     if (location.hash !== h) location.hash = h; else setRoute(parseHash());
     window.scrollTo(0, 0);
   };
-  const openItem = (l) => (l.kind === 'load' ? go('load', l.id) : setOpen(l));
+  const openItem = (l) => (isVisitorDemo(l) ? setDemoOpen(l) : l.kind === 'load' ? go('load', l.id) : setOpen(l));
   const switchRole = (role) => {
     setSession(api.setRole(role));
     say(`Acum lucrezi ca ${role === 'carrier' ? 'Transportator' : 'Expeditor'}`);
@@ -195,7 +199,9 @@ function Shell() {
   const kindForm = page === 'add-load' ? 'load' : 'truck';
   const formGate = page === 'add-load' || page === 'add-truck' ? gate(editing ? null : kindForm === 'load' ? 'shipper' : 'carrier') : null;
   const needsActivation = session.loggedIn && session.companyId && !session.canAct && !session.blocked;
-  const activeLoads = items.filter((l) => l.kind === 'load' && api.listedAuction(l)).length;
+  // cursele demonstrative apar doar pentru vizitatorii neautentificați; după autentificare rămân doar cele reale (platformă + Facebook)
+  const shownItems = useMemo(() => withVisitorDemo(items, session, demoLoads), [items, session, demoLoads]);
+  const activeLoads = shownItems.filter((l) => l.kind === 'load' && !l.demo && api.listedAuction(l)).length;
   const navActive = (k) => page === k || (k === 'loads' && page === 'load') || (k === 'mine' && (page === 'add-load' || page === 'add-truck'));
 
   const SIDE = [
@@ -281,10 +287,10 @@ function Shell() {
             <ErrorBoundary key={page + (route.param || '')}>
               <Suspense fallback={<Skeleton />}>
               {page === 'notfound' && <NotFound go={go} />}
-              {landing && <Landing items={items} go={go} onOpen={openItem} />}
-              {page === 'dashboard' && !landing && <Dashboard items={items} session={session} go={go} onOpen={openItem} companies={companies} />}
-              {page === 'loads' && <ListingsPage kind="load" items={items.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
-              {page === 'trucks' && <ListingsPage kind="truck" items={items.filter((l) => l.kind === 'truck')} onOpen={openItem} onAdd={() => go('add-truck')} companies={companies} session={session} go={go} onChanged={refresh} />}
+              {landing && <Landing items={shownItems} go={go} onOpen={openItem} />}
+              {page === 'dashboard' && !landing && <Dashboard items={shownItems} session={session} go={go} onOpen={openItem} companies={companies} />}
+              {page === 'loads' && <ListingsPage kind="load" items={shownItems.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
+              {page === 'trucks' && <ListingsPage kind="truck" items={shownItems.filter((l) => l.kind === 'truck')} onOpen={openItem} onAdd={() => go('add-truck')} companies={companies} session={session} go={go} onChanged={refresh} />}
               {page === 'mine' && gate(null) && <Gate g={gate(null)} />}
               {page === 'mine' && !gate(null) && <MyListings items={items} session={session} onOpen={openItem} onEdit={startEdit} onDelete={remove} go={go} companies={companies} />}
               {formGate && <Gate g={formGate} />}
@@ -293,7 +299,10 @@ function Shell() {
                   onSave={editing ? saveEdit : saveNew(kindForm)} onCancel={() => go(editing ? 'mine' : kindForm === 'load' ? 'loads' : 'trucks')} />
               )}
               {page === 'import' && (session.isAdmin ? <FacebookImport items={items} onSaveMany={saveMany} go={go} /> : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Pagină disponibilă doar administratorilor" /></div>)}
-              {page === 'load' && <LoadDetail key={route.param} id={route.param} session={session} go={go} onChanged={refresh} say={say} />}
+              {page === 'load' && String(route.param || '').startsWith('demo-vizitator-') && (!session.loggedIn
+                ? <DemoLoadPreview l={demoLoads.find((d) => d.id === route.param)} go={go} onClose={() => go('loads')} />
+                : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Acesta a fost un exemplu demonstrativ" action={<button className="btn primary" onClick={() => go('loads')}>Vezi cursele reale</button>}>Cursele demonstrative apar doar vizitatorilor. În contul tău vezi doar cursele reale.</EmptyState></div>)}
+              {page === 'load' && !String(route.param || '').startsWith('demo-vizitator-') && <LoadDetail key={route.param} id={route.param} session={session} go={go} onChanged={refresh} say={say} />}
               {page === 'account' && <AccountPage session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
               {page === 'signup' && <AccountPage key="signup" initialTab="signup" session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
               {page === 'activation' && <ActivationPage session={session} go={go} say={say} />}
@@ -321,6 +330,7 @@ function Shell() {
       </nav>
 
       <StorageNotice settingsOpen={storageSettingsOpen} closeSettings={() => setStorageSettingsOpen(false)} />
+      {demoOpen && <DemoLoadPreview l={demoOpen} go={go} onClose={() => setDemoOpen(null)} />}
       {open && <DetailModal l={open} onClose={() => setOpen(null)} company={companies[open.carrierId]} onCompany={(id) => go('company', id)} />}
     </div>
   );

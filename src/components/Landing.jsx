@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { ArrowRight, BadgeCheck, Building2, Gavel, Globe2, Mail, Package, Share2, ShieldCheck, Truck } from 'lucide-react';
 import { realLoads } from '../data/landing';
+import { DemoBadge } from './ui';
 import { vehicleLabel } from '../data/constants';
 import { CONTACT_EMAIL, OPERATOR, mailtoHref, shown } from '../data/site-info';
 import { biddingOpen } from '../data/api';
@@ -11,7 +12,9 @@ import { openOnClick } from '../utils';
 // numerele se afișează doar când sunt > 0 (fără „0 licitații” mari pe ecran).
 export default function Landing({ items, go, onOpen }) {
   const loads = useMemo(() => realLoads(items), [items]);
-  const preview = loads.slice(0, 6);
+  // cursele reale întâi, apoi exemplele demonstrative (doar pentru vizitatori; vezi withVisitorDemo în App)
+  const demos = useMemo(() => (items || []).filter((l) => l.kind === 'load' && l.visitorDemo), [items]);
+  const preview = [...loads, ...demos].slice(0, Math.max(6, loads.length));
   const auctions = loads.filter((l) => biddingOpen(l)).length;
   const fmtDate = (d) => (d ? d.split('-').reverse().slice(0, 2).join('.') : '');
 
@@ -55,6 +58,9 @@ export default function Landing({ items, go, onOpen }) {
           {loads.length > 0 && <span className="sub">{loads.length} {loads.length === 1 ? 'cursă' : 'curse'}{auctions > 0 ? ` · ${auctions} cu licitație deschisă` : ''}</span>}
           {loads.length > 0 && <span className="right"><button className="link small" onClick={() => go('loads')}>Toate <ArrowRight className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /></button></span>}
         </div>
+        {demos.length > 0 && (
+          <p className="small muted lp-demo-note" data-testid="lp-demo-note"><DemoBadge /> Cursele marcate astfel sunt exemple, ca să vezi cum arată o cursă pe CargoBursa. Cursele reale apar primele.</p>
+        )}
         {preview.length === 0 ? (
           <div className="lp-empty" data-testid="lp-empty">
             <p>Bursa abia s-a lansat. Fii primul expeditor care publică o cursă și primește oferte de la transportatori.</p>
@@ -69,9 +75,10 @@ export default function Landing({ items, go, onOpen }) {
                   <span className="muted small">
                     {[l.weight ? `${l.weight} t` : '', l.vehicleType ? vehicleLabel(l.vehicleType) : '', l.loadDate ? `încărcare ${fmtDate(l.loadDate)}` : ''].filter(Boolean).join(' · ') || 'detalii în anunț'}
                     {l.source === 'facebook' && <> · <Share2 className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> din grupuri Facebook</>}
+                    {l.demo && <> · <DemoBadge /></>}
                   </span>
                 </div>
-                <div className="meta-r"><span className="muted small">{timeAgo(l.createdAt)}</span></div>
+                <div className="meta-r"><span className="muted small">{l.demo ? 'exemplu' : timeAgo(l.createdAt)}</span></div>
               </li>
             ))}
           </ul>
