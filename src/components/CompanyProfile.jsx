@@ -6,6 +6,7 @@ import { DemoBadge, EmptyState, RouteText, Skeleton, Stars, STATUS_LABEL, TestBa
 import { openOnClick } from '../utils';
 import { placeLabel } from '../data/constants';
 import VerificationPanel from './VerificationPanel';
+import TrustCard from './TrustCard';
 
 const Row = ({ k, v }) => (v === '' || v == null ? null : <div className="drow"><dt>{k}</dt><dd>{v}</dd></div>);
 
@@ -100,6 +101,8 @@ export default function CompanyProfile({ id, items, go, onOpen, session, say }) 
           </div>
         </div>
       </div>
+
+      <TrustCard companyId={c.id} demo={c.demo} />
 
       {c.me && session?.companyId === c.id && <div style={{ marginTop: 12 }}><VerificationPanel company={c} say={say} onChanged={() => setTick((t) => t + 1)} /></div>}
 

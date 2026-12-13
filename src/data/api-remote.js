@@ -940,3 +940,117 @@ export async function getListingContact(l) {
     return r ? { contactName: r.contact_name || '', phone: r.phone || '' } : null;
   } catch { return null; }
 }
+
+// =====================================================================================================
+// Centrul de incidente (plată / transport). Toate deciziile și verificările se fac pe server (RPC + RLS);
+// documentele stau în bucket-ul privat „incident-docs”, la <incident>/<firmă>/<fișier>.
+// =====================================================================================================
+const INC_COLS = 'id, ref, load_id, booking_id, reporter_company_id, respondent_company_id, reporter_cui, respondent_cui, kind, category, description, invoice_number, invoice_date, due_date, amount_eur, amount_paid_eur, status, submitted_at, response_hours, response_due_at, responded_at, response_kind, decision, decision_note, decided_at, confirmed_at, appeal_until, appealed_at, appealed_by_company, appeal_reason, resolved_at, resolution, created_at, updated_at';
+const rowToIncident = (r) => ({
+  id: r.id, ref: r.ref, loadId: r.load_id, bookingId: r.booking_id, reporterId: r.reporter_company_id, respondentId: r.respondent_company_id,
+  reporterCui: r.reporter_cui, respondentCui: r.respondent_cui, kind: r.kind, category: r.category, description: r.description,
+  invoiceNumber: r.invoice_number, invoiceDate: r.invoice_date, dueDate: r.due_date,
+  amount: r.amount_eur == null ? null : Number(r.amount_eur), amountPaid: Number(r.amount_paid_eur || 0),
+  status: r.status, submittedAt: r.submitted_at, responseHours: r.response_hours, responseDueAt: r.response_due_at, respondedAt: r.responded_at,
+  responseKind: r.response_kind, decision: r.decision, decisionNote: r.decision_note, decidedAt: r.decided_at, confirmedAt: r.confirmed_at,
+  appealUntil: r.appeal_until, appealedAt: r.appealed_at, appealReason: r.appeal_reason, resolvedAt: r.resolved_at, resolution: r.resolution,
+  createdAt: r.created_at, updatedAt: r.updated_at,
+});
+const rowToSanction = (s) => ({ id: s.id, companyId: s.company_id, incidentId: s.incident_id, level: s.level, status: s.status, reason: s.reason,
+  proposedBy: s.proposed_by, createdAt: s.created_at, decidedAt: s.decided_at, liftedAt: s.lifted_at, liftReason: s.lift_reason });
+
+export async function listIncidents() {
+  if (!S.uid) return [];
+  const rows = await run(sb.from('incidents').select(INC_COLS).order('created_at', { ascending: false }).limit(1000));
+  return rows.map(rowToIncident);
+}
+export async function getIncident(id) {
+  if (!UUID.test(String(id || ''))) return null;
+  const [inc] = await run(sb.from('incidents').select(INC_COLS).eq('id', id));
+  if (!inc) return null;
+  const [docs, msgs, events] = await Promise.all([
+    run(sb.from('incident_documents').select('id, incident_id, company_id, kind, storage_path, file_name, mime, size_bytes, sha256, created_at').eq('incident_id', id).order('created_at')),
+    run(sb.from('incident_messages').select('id, incident_id, author_company_id, from_admin, audience, body, created_at').eq('incident_id', id).order('created_at')),
+    run(sb.from('incident_events').select('id, incident_id, at, actor_role, event, from_status, to_status, details, visible_to_parties').eq('incident_id', id).order('at')),
+  ]);
+  return {
+    incident: rowToIncident(inc),
+    documents: docs.map((d) => ({ id: d.id, companyId: d.company_id, kind: d.kind, path: d.storage_path, name: d.file_name, mime: d.mime, size: d.size_bytes, sha256: d.sha256, createdAt: d.created_at })),
+    messages: msgs.map((m) => ({ id: m.id, companyId: m.author_company_id, fromAdmin: m.from_admin, audience: m.audience, body: m.body, createdAt: m.created_at })),
+    events: events.map((e) => ({ id: e.id, at: e.at, role: e.actor_role, event: e.event, fromStatus: e.from_status, toStatus: e.to_status, details: e.details || {}, internal: !e.visible_to_parties })),
+  };
+}
+export async function incidentReportableLoads() {
+  requireCompany();
+  const rows = await run(sb.rpc('incident_reportable_loads'));
+  return (rows || []).map((r) => ({ loadId: r.load_id, route: `${r.from_city || 'nespecificat'} (${r.from_country || '–'}) → ${r.to_city || 'nespecificat'} (${r.to_country || '–'})`,
+    loadDate: r.load_date, status: r.status, price: r.price_eur == null ? null : Number(r.price_eur), paymentTermsDays: r.payment_terms_days,
+    bookedAt: r.booked_at, deliveredAt: r.delivered_at, myRole: r.my_role, counterpartyId: r.counterparty_id, counterpartyName: r.counterparty_name, counterpartyCui: r.counterparty_cui }));
+}
+export async function reportIncident(d) {
+  requireCompany();
+  const r = await run(sb.rpc('report_incident', {
+    p_load_id: d.loadId, p_kind: d.kind, p_description: String(d.description || '').trim(), p_invoice_number: nn(d.invoiceNumber),
+    p_invoice_date: nn(d.invoiceDate), p_due_date: nn(d.dueDate), p_amount_eur: numOrNull(d.amount), p_amount_paid_eur: numOrNull(d.amountPaid) || 0,
+  }));
+  return rowToIncident(r);
+}
+async function sha256Hex(file) {
+  try {
+    const buf = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  } catch { return null; }
+}
+export async function uploadIncidentDocument(incidentId, kind, file, asParty = true) {
+  if (!S.uid) fail('Trebuie să fii autentificat.');
+  if (!file) fail('Alege fișierul.');
+  if (file.size > 10 * 1024 * 1024) fail('Fișierul depășește 10 MB.');
+  if (!/^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type)) fail('Sunt acceptate doar PDF, JPG, PNG sau WebP.');
+  // părțile încarcă în folderul firmei; administratorul (când nu e parte) în „admin”
+  const folder = asParty ? S.companyId : 'admin';
+  if (!folder || (!asParty && !S.isAdmin)) fail('Nu poți atașa documente la acest incident.');
+  const safe = String(file.name || 'document').replace(/[^\w.-]+/g, '_').slice(-80);
+  const path = `${incidentId}/${folder}/${Date.now()}-${safe}`;
+  const hash = await sha256Hex(file);
+  const up = await sb.storage.from('incident-docs').upload(path, file, { contentType: file.type, upsert: false });
+  if (up.error) fail('Documentul nu a putut fi încărcat: ' + up.error.message);
+  await run(sb.rpc('add_incident_document', { p_incident: incidentId, p_kind: kind, p_path: path, p_name: safe, p_mime: file.type, p_size: file.size, p_sha256: hash }));
+}
+export async function incidentDocumentUrl(path) {
+  const { data, error } = await sb.storage.from('incident-docs').createSignedUrl(path, 300);
+  if (error) fail(error.message);
+  return data.signedUrl;
+}
+export async function incidentDocumentBytes(path) {
+  const { data, error } = await sb.storage.from('incident-docs').download(path);
+  if (error) fail('Documentul nu a putut fi descărcat: ' + error.message);
+  return new Uint8Array(await data.arrayBuffer());
+}
+export async function submitIncident(id) { return rowToIncident(await run(sb.rpc('submit_incident', { p_incident: id }))); }
+export async function respondIncident(id, action, body) { return rowToIncident(await run(sb.rpc('respond_incident', { p_incident: id, p_action: action, p_body: body }))); }
+export async function closeIncident(id, action, note) { return rowToIncident(await run(sb.rpc('reporter_close_incident', { p_incident: id, p_action: action, p_note: nn(note) }))); }
+export async function postIncidentMessage(id, body, audience = 'toti') { await run(sb.rpc('post_incident_message', { p_incident: id, p_body: body, p_audience: audience })); }
+export async function appealIncident(id, reason) { return rowToIncident(await run(sb.rpc('appeal_incident_decision', { p_incident: id, p_reason: reason }))); }
+export async function requestIncidentCorrection(id, text) { await run(sb.rpc('request_incident_correction', { p_incident: id, p_text: text })); }
+export async function logIncidentAction(id, action) { await run(sb.rpc('log_incident_action', { p_incident: id, p_action: action })); }
+export async function companyTrust(companyId) {
+  if (!UUID.test(String(companyId || ''))) return null;
+  return run(sb.rpc('company_trust', { p_company: companyId }));
+}
+export async function mySanctions() {
+  if (!S.companyId) return [];
+  return (await run(sb.from('company_sanctions').select('*').eq('company_id', S.companyId).order('created_at', { ascending: false }))).map(rowToSanction);
+}
+// administrare
+export async function adminIncidentSetStatus(id, status, note) { requireAdmin(); return rowToIncident(await run(sb.rpc('admin_incident_set_status', { p_incident: id, p_status: status, p_note: nn(note) }))); }
+export async function adminSetIncidentDeadline(id, hours) { requireAdmin(); return rowToIncident(await run(sb.rpc('admin_set_incident_deadline', { p_incident: id, p_hours: Number(hours) }))); }
+export async function adminIncidentSettings(responseHours, appealDays) { requireAdmin(); return run(sb.rpc('admin_incident_settings', { p_response_hours: numOrNull(responseHours), p_appeal_days: numOrNull(appealDays) })); }
+export async function adminIncidentAnalysis(id) { requireAdmin(); return run(sb.rpc('admin_incident_analysis', { p_incident: id })); }
+export async function adminIncidentStats() { requireAdmin(); return run(sb.rpc('admin_incident_stats')); }
+export async function adminListSanctions() {
+  requireAdmin();
+  return (await run(sb.from('company_sanctions').select('*').order('created_at', { ascending: false }).limit(500))).map(rowToSanction);
+}
+export async function adminDecideSanction(id, approve, note) { requireAdmin(); return rowToSanction(await run(sb.rpc('admin_decide_sanction', { p_sanction: id, p_approve: !!approve, p_note: note }))); }
+export async function adminAddSanction(companyId, level, reason, incidentId = null) { requireAdmin(); return rowToSanction(await run(sb.rpc('admin_add_sanction', { p_company: companyId, p_level: level, p_reason: reason, p_incident: incidentId }))); }
+export async function adminLiftSanction(id, note) { requireAdmin(); return rowToSanction(await run(sb.rpc('admin_lift_sanction', { p_sanction: id, p_note: note }))); }

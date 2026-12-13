@@ -805,3 +805,15 @@ section > h2 { margin: 20px 0 8px; } section > h2:first-of-type { margin-top: 4p
 .auction-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
 .lcard .bottom { flex-wrap: wrap; }
 @media (max-width: 400px) { .btn.auction-btn { padding-left: 8px; padding-right: 8px; } }
+
+/* Centrul de incidente – notificare de plată tipăribilă („Salvează ca PDF”) */
+.notice-table { width: 100%; border-collapse: collapse; margin: 12px 0 16px; font-size: .8125rem; }
+.notice-table th, .notice-table td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+.notice-table th { width: 40%; background: var(--surface-3); font-weight: 600; }
+@media print {
+  body.printing-notice * { visibility: hidden !important; }
+  body.printing-notice .notice-print, body.printing-notice .notice-print * { visibility: visible !important; color: #000 !important; }
+  body.printing-notice .notice-print { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0; box-shadow: none; background: #fff; padding: 0; }
+  body.printing-notice .notice-table th { background: #eee !important; }
+  .no-print { display: none !important; }
+}

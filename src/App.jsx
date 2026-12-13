@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { ClipboardList, Download, Gavel, HelpCircle, LayoutDashboard, Menu, MessagesSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck, Sun, Truck, UserCircle, X } from 'lucide-react';
+import { ShieldAlert, ClipboardList, Download, Gavel, HelpCircle, LayoutDashboard, Menu, MessagesSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck, Sun, Truck, UserCircle, X } from 'lucide-react';
 import * as api from './data/api';
 import { applyTheme, getSidebarCollapsed, getThemePref, resolveTheme, setSidebarCollapsed, setThemePref } from './data/prefs';
 import Dashboard from './components/Dashboard';
@@ -32,12 +32,13 @@ const HelpPage = lazy(() => import('./components/HelpPage'));
 const ActivationPage = lazy(() => import('./components/ActivationPage'));
 const LegalPage = lazy(() => import('./components/LegalPage'));
 const ContactPage = lazy(() => import('./components/ContactPage'));
+const IncidentsPage = lazy(() => import('./components/IncidentsPage'));
 
 const ROUTES = {
   dashboard: 'panou', loads: 'incarcaturi', trucks: 'camioane', mine: 'activitatea-mea',
   'add-load': 'adauga-incarcare', 'add-truck': 'adauga-camion', import: 'import-facebook',
   load: 'incarcare', company: 'firma', account: 'cont', admin: 'admin', messages: 'mesaje', help: 'ajutor',
-  activation: 'activare', signup: 'inregistrare', terms: 'termeni', privacy: 'confidentialitate', contact: 'contact',
+  activation: 'activare', signup: 'inregistrare', terms: 'termeni', privacy: 'confidentialitate', contact: 'contact', incidents: 'incidente',
 };
 const BY_HASH = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
 BY_HASH['anunturile-mele'] = 'mine';
@@ -55,7 +56,7 @@ function parseHash() {
   try { p = param ? decodeURIComponent(param) : null; } catch { return { page: 'notfound', param: null }; }
   return { page: BY_HASH[seg] || 'dashboard', param: p };
 }
-const TITLES = { dashboard: 'Panou', loads: 'Licitații', trucks: 'Camioane libere', mine: 'Cursele mele', 'add-load': 'Încărcare nouă', 'add-truck': 'Camion liber nou', import: 'Import Facebook', load: 'Licitație', company: 'Profil firmă', account: 'Cont', admin: 'Administrare', messages: 'Mesaje', help: 'Ajutor', activation: 'Activare cont', signup: 'Cont nou', terms: 'Termeni și condiții', privacy: 'Confidențialitate', notfound: 'Pagină inexistentă' };
+const TITLES = { dashboard: 'Panou', loads: 'Licitații', trucks: 'Camioane libere', mine: 'Cursele mele', 'add-load': 'Încărcare nouă', 'add-truck': 'Camion liber nou', import: 'Import Facebook', load: 'Licitație', company: 'Profil firmă', account: 'Cont', admin: 'Administrare', messages: 'Mesaje', incidents: 'Centrul de incidente', help: 'Ajutor', activation: 'Activare cont', signup: 'Cont nou', terms: 'Termeni și condiții', privacy: 'Confidențialitate', notfound: 'Pagină inexistentă' };
 
 export default function App() {
   return <ToastProvider><DialogProvider><Shell /></DialogProvider></ToastProvider>;
@@ -208,6 +209,7 @@ function Shell() {
       ['trucks', 'Camioane libere', Truck],
       ['mine', 'Cursele mele', ClipboardList],
       ['messages', 'Mesaje', MessagesSquare, unread],
+      ...(session.loggedIn ? [['incidents', 'Incidente', ShieldAlert]] : []),
     ]],
     ['Instrumente', [
       ...(session.loggedIn ? [['add-load', 'Publică marfă', Plus], ['add-truck', 'Publică camion', Plus]] : []),
@@ -303,7 +305,8 @@ function Shell() {
               {page === 'messages' && <MessagesPage key={session.companyId || 'x'} items={items} session={session} companies={companies} go={go} param={route.param} dmTick={dmTick} onRead={refreshUnread} />}
               {page === 'help' && <HelpPage go={go} />}
               {page === 'contact' && <ContactPage go={go} />}
-              {page === 'admin' && (session.isAdmin ? <AdminPage go={go} say={say} companies={companies} onChanged={refresh} /> : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Pagină disponibilă doar administratorilor" /></div>)}
+              {page === 'incidents' && <IncidentsPage key={route.param || 'list'} session={session} go={go} say={say} param={route.param} companies={companies} />}
+              {page === 'admin' && (session.isAdmin ? <AdminPage key={route.param || 'admin'} param={route.param} go={go} say={say} companies={companies} onChanged={refresh} /> : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Pagină disponibilă doar administratorilor" /></div>)}
               </Suspense>
             </ErrorBoundary>
           )}

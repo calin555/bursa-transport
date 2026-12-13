@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, BadgeCheck, Bot, CalendarDays, Check, CheckCircle2, ExternalLink, Gauge, History, Lock, MapPin, MessageSquare, MessageCircle, MessagesSquare, Package, Phone, Radio, Route as RouteIcon, Star, TrendingDown, TrendingUp, Truck, User, Wallet, Weight, Zap } from 'lucide-react';
+import { ShieldAlert, ArrowLeft, ArrowRight, BadgeCheck, Bot, CalendarDays, Check, CheckCircle2, ExternalLink, Gauge, History, Lock, MapPin, MessageSquare, MessageCircle, MessagesSquare, Package, Phone, Radio, Route as RouteIcon, Star, TrendingDown, TrendingUp, Truck, User, Wallet, Weight, Zap } from 'lucide-react';
 import * as api from '../data/api';
 import { countryName, vehicleLabels, placeLabel } from '../data/constants';
 import { perKm, compareToMarket } from '../data/market';
@@ -379,6 +379,9 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                   {(isOwner || isAssigned) && l.status === 'livrat' && (myRating
                     ? <p className="hint">Ai evaluat: <Stars value={myRating.stars} small /> „{myRating.comment}”</p>
                     : <RatingForm target={isOwner ? carrier : shipper} onSubmit={(stars, comment) => act(() => api.rateCounterparty(l.id, { stars, comment }), 'Mulțumim pentru evaluare')} />)}
+                  {(isOwner || isAssigned) && l.carrierId && ['atribuit', 'in_tranzit', 'livrat'].includes(l.status) && (
+                    <button className="btn danger wide" style={{ marginTop: 10 }} onClick={() => go('incidents', `nou-${l.id}`)}><ShieldAlert className="ico-sm" aria-hidden /> Raportează incident</button>
+                  )}
                   {!isOwner && !isAssigned && <p className="hint">Încărcarea nu mai este disponibilă.</p>}
                 </div>
               )}

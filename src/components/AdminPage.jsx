@@ -4,11 +4,12 @@ import { useEffect, useState } from 'react';
 import * as api from '../data/api';
 import { fmtDateTime, TestBadge } from './ui';
 import TrafficPanel from './TrafficPanel';
+import { AdminIncidents } from './IncidentsPage';
 
 // Administrare: coada de verificări manuale, blocare firme, scor de risc, conturi duplicate, jurnal de audit.
-export default function AdminPage({ go, say, companies, onChanged }) {
+export default function AdminPage({ go, say, companies, onChanged, param }) {
   const dialog = useDialog();
-  const [tab, setTab] = useState('activation');
+  const [tab, setTab] = useState(param === 'incidente' ? 'incidents' : 'activation');
   const [ob, setOb] = useState({ pending: [], claims: [], signals: [], gdpr: [] });
   const [queue, setQueue] = useState([]);
   const [dups, setDups] = useState([]);
@@ -34,12 +35,13 @@ export default function AdminPage({ go, say, companies, onChanged }) {
     <section className="fade-in">
       <div className="page-head"><div><h1>Administrare</h1><p className="muted small">Verificări manuale, risc, duplicate și jurnal de audit</p></div></div>
       <div className="tabs" role="tablist">
-        {[['activation', `Activări (${ob.pending.length})`], ['queue', `Documente (${queue.length})`], ['claims', `Revendicări (${ob.claims.length})`], ['signals', `Semnale risc (${ob.signals.length})`], ['gdpr', `GDPR (${ob.gdpr.length})`], ['companies', 'Firme și risc'], ['dups', `Duplicate (${dups.length})`], ['audit', 'Audit'], ['errors', `Erori site (${errs.length})`], ['traffic', 'Trafic site']].map(([k, t]) => (
+        {[['activation', `Activări (${ob.pending.length})`], ['incidents', 'Incidente'], ['queue', `Documente (${queue.length})`], ['claims', `Revendicări (${ob.claims.length})`], ['signals', `Semnale risc (${ob.signals.length})`], ['gdpr', `GDPR (${ob.gdpr.length})`], ['companies', 'Firme și risc'], ['dups', `Duplicate (${dups.length})`], ['audit', 'Audit'], ['errors', `Erori site (${errs.length})`], ['traffic', 'Trafic site']].map(([k, t]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t}</button>
         ))}
       </div>
       {err && <div className="alert error-alert">{err}</div>}
       {tab === 'traffic' && <TrafficPanel />}
+      {tab === 'incidents' && <AdminIncidents go={go} say={say} companies={companies} />}
       {tab === 'errors' && (
         <div className="card" data-testid="admin-errors">
           <p className="muted small">Erori JavaScript raportate automat de browserele vizitatorilor (ultimele 100, păstrate 30 de zile, fără IP).</p>
