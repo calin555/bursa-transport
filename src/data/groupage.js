@@ -1,6 +1,8 @@
 // Grupaj (LTL): încărcături care ocupă doar o parte din camion. Logică pură, fără rețea.
 // Referință: semiremorcă standard = 13,6 m de podea = 33 de europaleți (3 pe lățime), ~24 t sarcină utilă.
 
+import { vehicleTypesOf } from './constants';
+
 export const STD_LDM = 13.6;
 export const STD_PALLETS = 33;
 export const STD_TONS = 24;
@@ -44,7 +46,8 @@ export function groupageTruckMatches(load, trucks = []) {
     if (t.kind && t.kind !== 'truck') return false;
     if (!t.locCountry || t.locCountry !== load.fromCountry) return false;
     if (t.destCountry && load.toCountry && t.destCountry !== load.toCountry) return false;
-    if (t.vehicleType && load.vehicleType && t.vehicleType !== load.vehicleType) return false;
+    const tv = vehicleTypesOf(t), lv = vehicleTypesOf(load);
+    if (tv.length && lv.length && !tv.some((x) => lv.includes(x))) return false;   // camionul și încărcarea trebuie să aibă măcar un tip în comun
     const free = truckFreePallets(t);
     return free == null || need == null || free >= need;
   }).sort((a, b) => (b.locCity === load.fromCity) - (a.locCity === load.fromCity)

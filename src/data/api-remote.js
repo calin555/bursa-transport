@@ -152,16 +152,25 @@ export async function registerCompany({ name, type, cui, city, phone, contactNam
 }
 
 // ---------------- mapare rânduri ↔ obiecte din interfață ----------------
-const LOAD_COLS = 'id, shipper_company_id, created_by, from_city, from_country, to_city, to_country, load_date, unload_date, load_window, unload_window, weight_t, volume_m3, pallets, vehicle_type, distance_km, budget_eur, bid_mode, bid_deadline, book_now_eur, payment_terms_days, notes, status, carrier_company_id, final_price_eur, source, source_url, source_group, source_author, source_text, source_posted_at, bid_count, best_bid_eur, is_demo, created_at, updated_at, auction_visibility, auto_award, min_decrement_eur, extensions, closed_at, load_type, ldm';
+const LOAD_COLS = 'id, shipper_company_id, created_by, from_city, from_country, to_city, to_country, load_date, unload_date, load_window, unload_window, weight_t, volume_m3, pallets, vehicle_type, distance_km, budget_eur, bid_mode, bid_deadline, book_now_eur, payment_terms_days, notes, status, carrier_company_id, final_price_eur, source, source_url, source_group, source_author, source_text, source_posted_at, bid_count, best_bid_eur, is_demo, created_at, updated_at, auction_visibility, auto_award, min_decrement_eur, extensions, closed_at, load_type, ldm, vehicle_types, from_postal_code, to_postal_code';
 // Citirile trec prin view-ul loads_public: identitatea expeditorului e mascată până la atribuire, reputația lui nu.
 const LOAD_VIEW_COLS = LOAD_COLS + ', shipper_anonymous, shipper_reputation_shown, shipper_rating_avg, shipper_rating_band, shipper_completed_band, shipper_verified';
 const COMPANY_COLS = 'id, name, official_name, type, city, country, vat_country, cui, cui_verified, vies_verified, transport_license, license_verified, cmr_insurance_eur, cmr_insurance_valid_until, cmr_verified, iban_verified, representative_verified, fleet_size, days_to_pay_avg, on_time_pct, credit_score, completed, member_since, is_demo, is_test, blocked, created_at, rating_avg, rating_count';
 
+// vehicle_types (lista) cu revenire la vehicle_type (rânduri vechi); vehicleType = primul tip
+const vehicleFromRow = (r) => {
+  const types = Array.isArray(r.vehicle_types) && r.vehicle_types.length ? r.vehicle_types : (r.vehicle_type ? [r.vehicle_type] : []);
+  return { vehicleTypes: types, vehicleType: types[0] || '' };
+};
+const vehicleToRow = (d) => { const t = vehicleTypesOf(d); return { vehicle_type: t[0] || null, vehicle_types: t }; };
+const postalOrNull = (v) => normalizePostalCode(v) || null;
+
 const rowToLoad = (r) => ({
   id: r.id, kind: 'load', shipperId: r.shipper_company_id, carrierId: r.carrier_company_id, ownerId: r.created_by,
   fromCity: r.from_city || '', fromCountry: r.from_country || '', toCity: r.to_city || '', toCountry: r.to_country || '',
+  fromPostalCode: r.from_postal_code || '', toPostalCode: r.to_postal_code || '',
   loadDate: r.load_date || '', unloadDate: r.unload_date || '', loadWindow: r.load_window || '', unloadWindow: r.unload_window || '',
-  weight: r.weight_t ?? '', volume: r.volume_m3 ?? '', pallets: r.pallets ?? '', vehicleType: r.vehicle_type || '',
+  weight: r.weight_t ?? '', volume: r.volume_m3 ?? '', pallets: r.pallets ?? '', ...vehicleFromRow(r),
   distanceKm: r.distance_km, price: r.budget_eur, bidMode: r.bid_mode, bidDeadline: r.bid_deadline, bookNowPrice: r.book_now_eur,
   paymentTerms: r.payment_terms_days ?? '', notes: r.notes || '', status: r.status, finalPrice: r.final_price_eur,
   source: r.source === 'facebook' ? 'facebook' : 'platforma', sourceUrl: safeSourceUrl(r.source_url), sourceGroup: r.source_group || '',
@@ -175,7 +184,8 @@ const rowToLoad = (r) => ({
 });
 const rowToTruck = (r) => ({
   id: r.id, kind: 'truck', carrierId: r.carrier_company_id, ownerId: r.created_by, locCity: r.loc_city || '', locCountry: r.loc_country || '',
-  destCity: r.dest_city || '', destCountry: r.dest_country || '', availDate: r.avail_date || '', vehicleType: r.vehicle_type || '',
+  destCity: r.dest_city || '', destCountry: r.dest_country || '', availDate: r.avail_date || '', ...vehicleFromRow(r),
+  locPostalCode: r.loc_postal_code || '', destPostalCode: r.dest_postal_code || '',
   capacity: r.capacity_t ?? '', pallets: r.pallets ?? '', volume: r.volume_m3 ?? '', notes: r.notes || '', contactName: r.contact_name || '',
   phone: r.phone || '', source: r.source === 'facebook' ? 'facebook' : 'platforma', sourceUrl: safeSourceUrl(r.source_url), sourceGroup: r.source_group || '',
   sourceAuthor: r.source_author || '', sourceText: r.source_text || '', demo: r.is_demo, createdAt: Date.parse(r.created_at),
@@ -196,8 +206,9 @@ const posOrNull = (v) => { const n = numOrNull(v); return n > 0 ? n : null; };
 function loadToRow(d) {
   const row = {
     from_city: nn(d.fromCity), from_country: cc(d.fromCountry), to_city: nn(d.toCity), to_country: cc(d.toCountry),
+    from_postal_code: postalOrNull(d.fromPostalCode), to_postal_code: postalOrNull(d.toPostalCode),
     load_date: nn(d.loadDate), unload_date: nn(d.unloadDate), load_window: nn(d.loadWindow), unload_window: nn(d.unloadWindow),
-    weight_t: numOrNull(d.weight), volume_m3: numOrNull(d.volume), pallets: numOrNull(d.pallets), vehicle_type: nn(d.vehicleType),
+    weight_t: numOrNull(d.weight), volume_m3: numOrNull(d.volume), pallets: numOrNull(d.pallets), ...vehicleToRow(d),
     distance_km: numOrNull(d.distanceKm) ?? estimateKm(d.fromCity, d.toCity) ?? null, budget_eur: numOrNull(d.price),
     bid_mode: d.bidMode || 'contact', bid_deadline: String(d.bidMode || '').includes('licitatie') ? nn(d.bidDeadline) : null,
     book_now_eur: String(d.bidMode || '').includes('fix') ? numOrNull(d.bookNowPrice) : null,
@@ -214,7 +225,8 @@ function loadToRow(d) {
 function truckToRow(d) {
   return {
     loc_city: nn(d.locCity), loc_country: cc(d.locCountry), dest_city: nn(d.destCity), dest_country: cc(d.destCountry), avail_date: nn(d.availDate),
-    vehicle_type: nn(d.vehicleType), capacity_t: numOrNull(d.capacity), pallets: numOrNull(d.pallets), volume_m3: numOrNull(d.volume),
+    loc_postal_code: postalOrNull(d.locPostalCode), dest_postal_code: postalOrNull(d.destPostalCode),
+    ...vehicleToRow(d), capacity_t: numOrNull(d.capacity), pallets: numOrNull(d.pallets), volume_m3: numOrNull(d.volume),
     notes: nn(d.notes), contact_name: nn(d.contactName), phone: nn(d.phone),
     free_pallets: posOrNull(d.freePallets), free_ldm: posOrNull(d.freeLdm),
   };
@@ -250,7 +262,7 @@ export { fetchFacebookFeed };
 
 // ---------------- anunțuri ----------------
 // contactele camioanelor și ale postărilor din feed se văd doar după activarea comercială (DB: truck_contacts / load_contact)
-const TRUCK_COLS = 'id, carrier_company_id, created_by, loc_city, loc_country, dest_city, dest_country, avail_date, vehicle_type, capacity_t, pallets, volume_m3, notes, source, source_url, source_group, source_author, source_text, source_posted_at, is_demo, created_at, free_pallets, free_ldm';
+const TRUCK_COLS = 'id, carrier_company_id, created_by, loc_city, loc_country, dest_city, dest_country, avail_date, vehicle_type, capacity_t, pallets, volume_m3, notes, source, source_url, source_group, source_author, source_text, source_posted_at, is_demo, created_at, free_pallets, free_ldm, vehicle_types, loc_postal_code, dest_postal_code';
 const hideContact = (l) => (S.canAct || S.isAdmin ? l : { ...l, phone: '', contactName: '', contactHidden: true });
 async function withTruckContacts(trucks) {
   if (!S.loggedIn || !trucks.length) return trucks.map((t) => ({ ...t, contactHidden: !S.canAct }));
@@ -633,6 +645,7 @@ export const TERMS_VERSION = '2026-12-05';
 
 export { roCuiValid, ibanValid, formatIban } from './ids';
 import { roCuiValid, ibanValid } from './ids';
+import { vehicleTypesOf, normalizePostalCode } from './constants';
 
 // amprentă ușoară a dispozitivului (hash SHA-256 local; nu se trimite nimic din care să se refacă datele)
 export async function deviceFingerprint() {

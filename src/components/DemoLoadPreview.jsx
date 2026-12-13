@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
-import { vehicleLabel } from '../data/constants';
+import { vehicleLabels, placeLabel } from '../data/constants';
 import { fmtDate } from '../utils';
 import { DemoBadge, RouteText, money } from './ui';
 
@@ -28,7 +28,7 @@ export default function DemoLoadPreview({ l, go, onClose }) {
         <button ref={closeRef} className="icon-btn close" onClick={onClose} aria-label="Închide"><X className="ico" /></button>
         <div className="modal-head">
           <div className="kind-tag">Exemplu de cursă</div>
-          <h2><RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} /></h2>
+          <h2><RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} /></h2>
           <div className="badges"><DemoBadge /></div>
         </div>
         <div className="alert warn-alert" role="note">
@@ -37,7 +37,7 @@ export default function DemoLoadPreview({ l, go, onClose }) {
         <dl className="dlist">
           <div className="drow"><dt>Marfă (exemplu)</dt><dd>{l.notes}</dd></div>
           <div className="drow"><dt>Greutate</dt><dd>{l.weight} t</dd></div>
-          <div className="drow"><dt>Vehicul</dt><dd>{vehicleLabel(l.vehicleType)}</dd></div>
+          <div className="drow"><dt>Vehicul</dt><dd>{vehicleLabels(l)}</dd></div>
           {l.distanceKm ? <div className="drow"><dt>Distanță</dt><dd>{l.distanceKm} km</dd></div> : null}
           <div className="drow"><dt>Încărcare</dt><dd>{fmtDate(l.loadDate)}</dd></div>
           {l.price ? <div className="drow"><dt>Buget orientativ (exemplu)</dt><dd>{money(l.price)}</dd></div> : null}

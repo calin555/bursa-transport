@@ -4,6 +4,7 @@ import * as api from '../data/api';
 import ListingCard from './ListingCard';
 import { BID_STATUS, money } from './ui';
 import { openOnClick } from '../utils';
+import { placeLabel } from '../data/constants';
 
 export default function MyListings({ items, session, onOpen, onEdit, onDelete, go, companies }) {
   const [myBids, setMyBids] = useState([]);
@@ -29,7 +30,7 @@ export default function MyListings({ items, session, onOpen, onEdit, onDelete, g
     if (!l) return null;
     return (
       <div key={b.id} className="card bid-row" role="button" {...openOnClick(() => onOpen(l))}>
-        <div><b>{l.fromCity} → {l.toCity}</b> <span className="muted">· {l.distanceKm ? `${l.distanceKm} km` : ''}</span></div>
+        <div><b>{placeLabel(l.fromCity, l.fromPostalCode)} → {placeLabel(l.toCity, l.toPostalCode)}</b> <span className="muted">· {l.distanceKm ? `${l.distanceKm} km` : ''}</span></div>
         <div className="bid-row-r">
           <span>Oferta ta: <b>{money(b.price)}</b></span>
           <span className={`bid-status ${b.status}`}>{BID_STATUS[b.status]}{b.status === 'contraoferta' ? ` – expeditorul propune ${money(b.counterPrice)}` : ''}</span>

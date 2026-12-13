@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { ArrowRight, BadgeCheck, Building2, Gavel, Globe2, Mail, Package, Share2, ShieldCheck, Truck } from 'lucide-react';
 import { realLoads } from '../data/landing';
 import { DemoBadge } from './ui';
-import { vehicleLabel } from '../data/constants';
+import { vehicleLabels, placeLabel } from '../data/constants';
 import { CONTACT_EMAIL, OPERATOR, mailtoHref, shown } from '../data/site-info';
 import { biddingOpen } from '../data/api';
 import { Logo, RouteText, timeAgo } from './ui';
@@ -71,9 +71,9 @@ export default function Landing({ items, go, onOpen }) {
             {preview.map((l) => (
               <li key={l.id} {...openOnClick(() => onOpen(l))}>
                 <div className="grow" style={{ display: 'grid', gap: 2 }}>
-                  <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} />
+                  <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} />
                   <span className="muted small">
-                    {[l.weight ? `${l.weight} t` : '', l.vehicleType ? vehicleLabel(l.vehicleType) : '', l.loadDate ? `încărcare ${fmtDate(l.loadDate)}` : ''].filter(Boolean).join(' · ') || 'detalii în anunț'}
+                    {[l.weight ? `${l.weight} t` : '', l.vehicleType ? vehicleLabels(l) : '', l.loadDate ? `încărcare ${fmtDate(l.loadDate)}` : ''].filter(Boolean).join(' · ') || 'detalii în anunț'}
                     {l.source === 'facebook' && <> · <Share2 className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> din grupuri Facebook</>}
                     {l.demo && <> · <DemoBadge /></>}
                   </span>

@@ -1,5 +1,5 @@
 import { getCurrentUserId } from '../data/api';
-import { countryName, vehicleLabel } from '../data/constants';
+import { countryName, vehicleLabels, placeLabel } from '../data/constants';
 import { perKm } from '../data/market';
 import { fmtDate, fmtShort, hasVal, orUnspec, openOnClick } from '../utils';
 import { isExpired } from '../validation';
@@ -27,8 +27,8 @@ export function Badges({ l }) {
 export const priceText = (l) => (l.price ? `${Number(l.price).toLocaleString('ro-RO')} €` : 'Negociabil');
 export const routeParts = (l) =>
   l.kind === 'load'
-    ? { from: orUnspec(l.fromCity), fromC: l.fromCountry, to: orUnspec(l.toCity || countryName(l.toCountry)), toC: l.toCountry }
-    : { from: orUnspec(l.locCity), fromC: l.locCountry, to: l.destCity || (l.destCountry ? countryName(l.destCountry) : 'Oriunde'), toC: l.destCountry };
+    ? { from: placeLabel(orUnspec(l.fromCity), l.fromPostalCode), fromC: l.fromCountry, to: l.toCity ? placeLabel(l.toCity, l.toPostalCode) : orUnspec(countryName(l.toCountry)), toC: l.toCountry }
+    : { from: placeLabel(orUnspec(l.locCity), l.locPostalCode), fromC: l.locCountry, to: l.destCity ? placeLabel(l.destCity, l.destPostalCode) : (l.destCountry ? countryName(l.destCountry) : 'Oriunde'), toC: l.destCountry };
 
 function LoadPrice({ l }) {
   const km = l.distanceKm;
@@ -65,7 +65,7 @@ export default function ListingCard({ l, onOpen, actions, company }) {
         </div>
         <div className="meta">
           <span><CalendarDays className="ico-sm" aria-hidden />{isLoad ? (hasVal(l.loadDate) ? `${fmtShort(l.loadDate)}${l.unloadDate ? ' → ' + fmtShort(l.unloadDate) : ''}` : 'nespecificat') : (hasVal(l.availDate) ? `din ${fmtDate(l.availDate)}` : 'nespecificat')}</span>
-          <span><Truck className="ico-sm" aria-hidden />{vehicleLabel(l.vehicleType)}</span>
+          <span><Truck className="ico-sm" aria-hidden />{vehicleLabels(l)}</span>
           <span><Weight className="ico-sm" aria-hidden />{hasVal(isLoad ? l.weight : l.capacity) ? `${isLoad ? l.weight : l.capacity} t` : 'nespecificat'}</span>
           {l.pallets ? <span><Package className="ico-sm" aria-hidden />{l.pallets} paleți</span> : null}
           {company && <span><Building2 className="ico-sm" aria-hidden />{company.name}{company.isTest ? <TestBadge /> : null}</span>}

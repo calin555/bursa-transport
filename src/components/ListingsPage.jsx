@@ -2,7 +2,7 @@ import { demoLast } from '../data/demo-visitor-loads';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Bookmark, BookmarkPlus, Filter, Gavel, Map as MapIcon, Plus, Search, Star, Trash2, Truck, Weight, CalendarDays, Route as RouteIcon, X, Zap, Lock } from 'lucide-react';
 import * as api from '../data/api';
-import { COUNTRIES, VEHICLE_TYPES, countryName, vehicleLabel } from '../data/constants';
+import { COUNTRIES, VEHICLE_TYPES, countryName, vehicleLabel, vehicleTypesOf, placeLabel, vehicleLabels } from '../data/constants';
 import { deleteSearch, getFavs, getSaved, saveSearch, setFavsLocal, toggleFav } from '../data/prefs';
 import { fmtDate, fmtShort, norm, openOnClick } from '../utils';
 import { useDialog } from './Dialog';
@@ -13,7 +13,7 @@ import { isGroupage, truckFreePallets } from '../data/groupage';
 
 const RouteMap = lazy(() => import('./RouteMap'));
 export const emptyFilters = { q: '', fromC: '', from: '', toC: '', to: '', dateFrom: '', dateTo: '', vehicle: '', minWeight: '', maxWeight: '', source: '', mode: '', space: '', hideExpired: true, favOnly: false };
-const placeHay = (city, c) => norm(`${city} ${c} ${countryName(c)}`);
+const placeHay = (city, c, postal) => norm(`${city} ${postal || ''} ${c} ${countryName(c)}`);
 const isContact = (l) => l.bidMode === 'contact' || l.source === 'facebook';
 
 // prețul curent afișat în bursă + eticheta lui (nu inventăm valori: dacă nu există, „—”)
@@ -136,15 +136,15 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
       const date = isLoad ? l.loadDate : l.availDate;
       const weight = Number(isLoad ? l.weight : l.capacity);
       const fc = isLoad ? l.fromCountry : l.locCountry, tc = isLoad ? l.toCountry : l.destCountry;
-      const fromHay = isLoad ? placeHay(l.fromCity, l.fromCountry) : placeHay(l.locCity, l.locCountry);
-      const toHay = isLoad ? placeHay(l.toCity, l.toCountry) : placeHay(l.destCity, l.destCountry);
+      const fromHay = isLoad ? placeHay(l.fromCity, l.fromCountry, l.fromPostalCode) : placeHay(l.locCity, l.locCountry, l.locPostalCode);
+      const toHay = isLoad ? placeHay(l.toCity, l.toCountry, l.toPostalCode) : placeHay(l.destCity, l.destCountry, l.destPostalCode);
       if (f.fromC && fc !== f.fromC) return false;
       if (f.toC && tc !== f.toC && !(!isLoad && !tc)) return false;
       if (from && !fromHay.includes(from)) return false;
       if (to && !toHay.includes(to) && !(!isLoad && !l.destCity)) return false;
       if (f.dateFrom && date < f.dateFrom) return false;
       if (f.dateTo && date > f.dateTo) return false;
-      if (f.vehicle && l.vehicleType !== f.vehicle) return false;
+      if (f.vehicle && !vehicleTypesOf(l).includes(f.vehicle)) return false;
       if (f.space === 'grupaj' && !(isLoad ? isGroupage(l) : truckFreePallets(l) != null)) return false;
       if (f.space === 'complet' && isLoad && isGroupage(l)) return false;
       if (mw != null && !Number.isNaN(mw) && weight > mw) return false;
@@ -160,7 +160,7 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
         if (f.mode === 'contact' && !contact) return false;
       }
       if (q) {
-        const hay = norm([fromHay, toHay, l.contactName, l.notes, vehicleLabel(l.vehicleType), l.sourceGroup].join(' '));
+        const hay = norm([fromHay, toHay, l.contactName, l.notes, vehicleLabels(l), l.sourceGroup].join(' '));
         if (!q.split(/\s+/).every((w) => hay.includes(w))) return false;
       }
       return true;
@@ -191,7 +191,7 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
   };
   const savedHere = saved.filter((s) => (s.filters.kind || 'load') === kind);
   const routes = useMemo(() => filtered.slice(0, 150).map((l) => ({
-    id: l.id, label: isLoad ? (currentPrice(l).v ? money(currentPrice(l).v) : '') : vehicleLabel(l.vehicleType),
+    id: l.id, label: isLoad ? (currentPrice(l).v ? money(currentPrice(l).v) : '') : vehicleLabels(l),
     from: isLoad ? { city: l.fromCity, country: l.fromCountry } : { city: l.locCity, country: l.locCountry },
     to: isLoad ? { city: l.toCity, country: l.toCountry } : { city: l.destCity, country: l.destCountry || l.locCountry },
   })), [filtered, isLoad]);
@@ -344,11 +344,11 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
                   {filtered.map((l) => isLoad ? (
                     <tr key={l.id} data-id={l.id} className={flash.has(l.id) ? 'flash' : ''} {...openOnClick(() => onOpen(l))} aria-label={`${l.fromCity} – ${l.toCity}`}>
                       <td><FavBtn l={l} /></td>
-                      <td><div className="route-cell"><Place city={l.fromCity} country={l.fromCountry} /><div className="sub-line"><Badges l={l} /></div></div></td>
-                      <td><Place city={l.toCity} country={l.toCountry} /></td>
+                      <td><div className="route-cell"><Place city={placeLabel(l.fromCity, l.fromPostalCode)} country={l.fromCountry} /><div className="sub-line"><Badges l={l} /></div></div></td>
+                      <td><Place city={placeLabel(l.toCity, l.toPostalCode)} country={l.toCountry} /></td>
                       <td className="r num">{l.distanceKm ? `${l.distanceKm} km` : '—'}</td>
                       <td className="r num">{l.weight ? `${l.weight} t` : '—'}</td>
-                      <td>{vehicleLabel(l.vehicleType)}</td>
+                      <td>{vehicleLabels(l)}</td>
                       <td className="num">{l.loadDate ? fmtShort(l.loadDate) : '—'}</td>
                       <td className="r"><PriceCell l={l} /></td>
                       <td className="r num">{perKmCell(l)}</td>
@@ -359,10 +359,10 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
                   ) : (
                     <tr key={l.id} {...openOnClick(() => onOpen(l))}>
                       <td><FavBtn l={l} /></td>
-                      <td><div className="route-cell"><Place city={l.locCity} country={l.locCountry} /><div className="sub-line"><Badges l={l} /></div></div></td>
-                      <td>{l.destCity || l.destCountry ? <Place city={l.destCity} country={l.destCountry} /> : <span className="muted">Oriunde</span>}</td>
+                      <td><div className="route-cell"><Place city={placeLabel(l.locCity, l.locPostalCode)} country={l.locCountry} /><div className="sub-line"><Badges l={l} /></div></div></td>
+                      <td>{l.destCity || l.destCountry ? <Place city={placeLabel(l.destCity, l.destPostalCode)} country={l.destCountry} /> : <span className="muted">Oriunde</span>}</td>
                       <td className="num">{l.availDate ? fmtDate(l.availDate) : '—'}</td>
-                      <td>{vehicleLabel(l.vehicleType)}</td>
+                      <td>{vehicleLabels(l)}</td>
                       <td className="r num">{l.capacity ? `${l.capacity} t` : '—'}</td>
                       <td>{companies[l.carrierId]?.name || (l.source === 'facebook' ? <span className="muted">Facebook{l.sourceGroup ? ` · ${l.sourceGroup}` : ''}</span> : '—')}</td>
                       <td className="r"><button className="btn small">Detalii</button></td>
@@ -377,14 +377,14 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
                 return (
                   <article key={l.id} className={`lcard${flash.has(l.id) ? ' flash' : ''}`} {...openOnClick(() => onOpen(l))}>
                     <div className="top">
-                      {isLoad ? <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} />
-                        : <RouteText from={l.locCity} fromC={l.locCountry} to={l.destCity || 'Oriunde'} toC={l.destCountry} />}
+                      {isLoad ? <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} />
+                        : <RouteText from={placeLabel(l.locCity, l.locPostalCode)} fromC={l.locCountry} to={l.destCity ? placeLabel(l.destCity, l.destPostalCode) : 'Oriunde'} toC={l.destCountry} />}
                       <FavBtn l={l} />
                     </div>
                     <div className="facts">
                       {isLoad && l.distanceKm ? <span><RouteIcon className="ico-sm" aria-hidden />{l.distanceKm} km</span> : null}
                       <span><Weight className="ico-sm" aria-hidden />{(isLoad ? l.weight : l.capacity) ? `${isLoad ? l.weight : l.capacity} t` : '—'}</span>
-                      <span><Truck className="ico-sm" aria-hidden />{vehicleLabel(l.vehicleType)}</span>
+                      <span><Truck className="ico-sm" aria-hidden />{vehicleLabels(l)}</span>
                       <span><CalendarDays className="ico-sm" aria-hidden />{isLoad ? fmtShort(l.loadDate) : fmtDate(l.availDate)}</span>
                     </div>
                     <div className="badges"><Badges l={l} /></div>

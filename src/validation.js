@@ -1,15 +1,15 @@
 import { isValidPhone, todayISO } from './utils';
 import { countryOfCity, cityCountryMismatch } from './data/geo';
-import { countryName } from './data/constants';
+import { countryName, vehicleTypesOf, isValidPostalCode, normalizePostalCode } from './data/constants';
 
 export const EMPTY_LOAD = {
-  fromCity: '', fromCountry: 'RO', toCity: '', toCountry: 'DE', loadDate: '', unloadDate: '',
-  weight: '', volume: '', pallets: '', vehicleType: '', price: '', contactName: '', phone: '', notes: '',
+  fromCity: '', fromPostalCode: '', fromCountry: 'RO', toCity: '', toPostalCode: '', toCountry: 'DE', loadDate: '', unloadDate: '',
+  weight: '', volume: '', pallets: '', vehicleType: '', vehicleTypes: [], price: '', contactName: '', phone: '', notes: '',
   loadType: 'complet', ldm: '', bidMode: 'licitatie', bidDeadline: '', bookNowPrice: '', auctionVisibility: 'public', autoAward: false, minDecrement: '10', distanceKm: '', loadWindow: '', unloadWindow: '', paymentTerms: '30',
 };
 export const EMPTY_TRUCK = {
-  locCity: '', locCountry: 'RO', destCity: '', destCountry: '', availDate: '',
-  vehicleType: '', capacity: '', pallets: '', volume: '', freePallets: '', freeLdm: '', contactName: '', phone: '', notes: '',
+  locCity: '', locPostalCode: '', locCountry: 'RO', destCity: '', destPostalCode: '', destCountry: '', availDate: '',
+  vehicleType: '', vehicleTypes: [], capacity: '', pallets: '', volume: '', freePallets: '', freeLdm: '', contactName: '', phone: '', notes: '',
 };
 export const emptyFor = (kind) => ({ ...(kind === 'load' ? EMPTY_LOAD : EMPTY_TRUCK) });
 
@@ -65,7 +65,10 @@ export function validate(kind, v) {
     const city = String(v[ck] ?? '').trim();
     if (!e[ck] && cityCountryMismatch(city, v[tk])) e[ck] = `${city} este în ${countryName(countryOfCity(city))}, nu în ${countryName(v[tk])} – corectează țara sau orașul`;
   }
-  req('vehicleType', 'Alege tipul de vehicul');
+  // coduri poștale (opționale)
+  const postalKeys = kind === 'load' ? ['fromPostalCode', 'toPostalCode'] : ['locPostalCode', 'destPostalCode'];
+  for (const k of postalKeys) if (!isValidPostalCode(v[k])) e[k] = 'Cod poștal invalid (3–16 caractere: litere, cifre, spațiu sau cratimă)';
+  if (!vehicleTypesOf(v).length) e.vehicleType = 'Alege cel puțin un tip de vehicul';
   req('contactName', 'Introdu numele persoanei de contact');
   if (!String(v.phone || '').trim()) e.phone = 'Introdu numărul de telefon';
   else if (!isValidPhone(v.phone)) e.phone = 'Număr de telefon invalid (ex. +40 7xx xxx xxx)';
@@ -90,6 +93,10 @@ export function normalizeFields(kind, v) {
     out.loadType = v.loadType === 'grupaj' ? 'grupaj' : 'complet';
   }
   for (const k of Object.keys(out)) if (typeof out[k] === 'string') out[k] = out[k].trim();
+  // tipuri multiple: lista curată (fără duplicate), vehicleType = primul (compatibilitate cu anunțurile / feed-ul vechi)
+  out.vehicleTypes = vehicleTypesOf(v);
+  out.vehicleType = out.vehicleTypes[0] || '';
+  for (const k of ['fromPostalCode', 'toPostalCode', 'locPostalCode', 'destPostalCode']) if (k in out) out[k] = normalizePostalCode(out[k]);
   return out;
 }
 export const isExpired = (l) => (l.kind === 'load' ? l.loadDate : l.availDate) < todayISO() && !!(l.kind === 'load' ? l.loadDate : l.availDate);

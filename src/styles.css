@@ -186,6 +186,14 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 .field .error { color: var(--red); font-size: .75rem; }
 .field .hint { margin: 0; font-size: .7rem; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+/* tip vehicul: selecție multiplă cu butoane (chip-uri), pe mobil cu zonă de atingere de 44px */
+.chip-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 99px; background: var(--surface); color: var(--text-2); font: inherit; font-size: .875rem; font-weight: 500; cursor: pointer; touch-action: manipulation; }
+.chip-toggle:hover { border-color: var(--primary); }
+.chip-toggle:focus-visible { outline: none; box-shadow: var(--focus); }
+.chip-toggle.on { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-text); font-weight: 650; }
+.has-error .chip-toggle:not(.on) { border-color: var(--red-strong); }
+@media (max-width: 640px) { .chip-toggle { flex: 1 1 calc(50% - 8px); justify-content: center; } }
 .form-grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .form-grid > b, .form-grid > .alert, .form-grid > .hint, .form-grid > button, .form-grid > .type-pick, .field.wide { grid-column: 1 / -1; }
 .group { grid-column: 1 / -1; border: 1px solid var(--line); border-radius: var(--r); padding: 12px; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }

@@ -3,9 +3,10 @@ import { ArrowLeft, Building2, Info, Lock, LogIn, MessagesSquare, Send, ShieldAl
 import * as api from '../data/api';
 import { EmptyState, RouteText, Skeleton, fmtDateTime, timeAgo } from './ui';
 import { openOnClick } from '../utils';
+import { placeLabel } from '../data/constants';
 
 const MAX = 2000;
-const loadLabel = (l, loadId) => (l ? <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} /> : loadId ? <span className="muted small">Încărcare #{String(loadId).slice(0, 6)}</span> : null);
+const loadLabel = (l, loadId) => (l ? <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} /> : loadId ? <span className="muted small">Încărcare #{String(loadId).slice(0, 6)}</span> : null);
 
 // Mesaje = conversații private între firme (legate de o încărcare) + întrebările publice de pe curse (Q&A existent)
 export default function MessagesPage({ items, session, companies, go, param, dmTick = 0, onRead }) {
@@ -219,7 +220,7 @@ function LoadQA({ items, session, companies, go }) {
             {convs.map(({ l, list }) => (
               <div key={l.id} className="conv-item" role="button" {...openOnClick(() => go('load', l.id))}>
                 <div className="grow" style={{ display: 'grid', gap: 3, minWidth: 0 }}>
-                  <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} />
+                  <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} />
                   <span className="last"><b>{companies[list[0].companyId]?.name || 'Firmă'}:</b> {list[0].text}</span>
                 </div>
                 <div style={{ textAlign: 'right' }} className="small muted">{timeAgo(list[0].createdAt)}<br /><span className="badge">{list.length} mesaje</span></div>

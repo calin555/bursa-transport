@@ -5,6 +5,7 @@ import { emptyFor, validate, normalizeFields } from '../validation';
 import { estimateKm } from '../data/geo';
 import { laneInsights } from '../data/api';
 import { money } from './ui';
+import { vehicleTypesOf } from '../data/constants';
 
 const localDT = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
@@ -12,6 +13,9 @@ export default function ListingForm({ kind, initial, onSave, onCancel }) {
   const editing = !!initial;
   const [values, setValues] = useState(() => {
     const base = { ...emptyFor(kind), ...(initial || {}) };
+    // anunțuri vechi / din feed au doar vehicleType: îl transformăm în listă
+    base.vehicleTypes = vehicleTypesOf(initial || {});
+    base.vehicleType = base.vehicleTypes[0] || '';
     if (kind === 'load') {
       base.price = initial?.price == null ? '' : String(initial.price);
       base.bookNowPrice = initial?.bookNowPrice == null ? '' : String(initial.bookNowPrice);
@@ -44,7 +48,7 @@ export default function ListingForm({ kind, initial, onSave, onCancel }) {
     const errs = validate(kind, values);
     setErrors(errs);
     if (Object.keys(errs).length) {
-      requestAnimationFrame(() => document.querySelector('.has-error input, .has-error select')?.focus());
+      requestAnimationFrame(() => document.querySelector('.has-error input, .has-error select, .has-error button')?.focus());
       return;
     }
     const { _autoKm, ...clean } = values;

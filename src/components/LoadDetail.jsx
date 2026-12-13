@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, BadgeCheck, Bot, CalendarDays, Check, CheckCircle2, ExternalLink, Gauge, History, Lock, MapPin, MessageSquare, MessageCircle, MessagesSquare, Package, Phone, Radio, Route as RouteIcon, Star, TrendingDown, TrendingUp, Truck, User, Wallet, Weight, Zap } from 'lucide-react';
 import * as api from '../data/api';
-import { countryName, vehicleLabel } from '../data/constants';
+import { countryName, vehicleLabels, placeLabel } from '../data/constants';
 import { perKm, compareToMarket } from '../data/market';
 import { fmtDate, hasVal, orUnspec, telHref, waHref } from '../utils';
 import { Badges } from './ListingCard';
@@ -21,10 +21,10 @@ function GroupageTrucks({ l, go }) {
   return (
     <div className="card" data-testid="groupage-trucks">
       <div className="card-head"><Truck className="ico" aria-hidden /><h2>Camioane cu loc pentru grupaj</h2></div>
-      {list.length === 0 ? <p className="hint">Niciun camion liber potrivit acum (din {countryName(l.fromCountry) || 'nespecificat'}, tip {vehicleLabel(l.vehicleType)}).</p> : (
+      {list.length === 0 ? <p className="hint">Niciun camion liber potrivit acum (din {countryName(l.fromCountry) || 'nespecificat'}, tip {vehicleLabels(l)}).</p> : (
         <ul className="plain-list">
           {list.slice(0, 5).map((t) => (
-            <li key={t.id}><b>{t.locCity || 'nespecificat'}</b>{t.destCity || t.destCountry ? ` → ${t.destCity || countryName(t.destCountry)}` : ' → oriunde'} · {vehicleLabel(t.vehicleType)} · {truckFreePallets(t) != null ? `loc: ${t.freePallets ? `${t.freePallets} paleți` : `${t.freeLdm} m`}` : 'camion gol'}</li>
+            <li key={t.id}><b>{placeLabel(t.locCity, t.locPostalCode) || 'nespecificat'}</b>{t.destCity || t.destCountry ? ` → ${t.destCity ? placeLabel(t.destCity, t.destPostalCode) : countryName(t.destCountry)}` : ' → oriunde'} · {vehicleLabels(t)} · {truckFreePallets(t) != null ? `loc: ${t.freePallets ? `${t.freePallets} paleți` : `${t.freeLdm} m`}` : 'camion gol'}</li>
           ))}
         </ul>
       )}
@@ -34,7 +34,7 @@ function GroupageTrucks({ l, go }) {
 }
 
 const Row = ({ k, v }) => (v === '' || v == null ? null : <div className="drow"><dt>{k}</dt><dd>{v}</dd></div>);
-const place = (city, c) => { const n = orUnspec(city); return c ? `${n} (${countryName(c)})` : n; };
+const place = (city, c, postal) => { const n = postal ? placeLabel(orUnspec(city), postal) : orUnspec(city); return c ? (postal ? `${n}, ${countryName(c)}` : `${n} (${countryName(c)})`) : n; };
 const STEPS = ['activ', 'atribuit', 'in_tranzit', 'livrat'];
 const EVENT_LABEL = { placed: 'ofertă nouă', updated: 'a actualizat oferta', withdrawn: 'a retras oferta', countered: 'contraofertă expeditor', counter_declined: 'a refuzat contraoferta', accepted: 'acceptată', rejected: 'respinsă', book_now: 'Rezervă acum' };
 const CMP = { sub: 'sub media pieței', in: 'în media pieței', peste: 'peste media pieței' };
@@ -105,7 +105,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
       message: 'Rezervarea este fermă: încărcarea îți este atribuită imediat, iar datele de contact ale expeditorului devin vizibile.',
       details: (
         <>
-          <div><span>Rută</span><b>{orUnspec(l.fromCity)} → {orUnspec(l.toCity || (l.toCountry && countryName(l.toCountry)))}</b></div>
+          <div><span>Rută</span><b>{placeLabel(orUnspec(l.fromCity), l.fromPostalCode)} → {l.toCity ? placeLabel(l.toCity, l.toPostalCode) : orUnspec(l.toCountry && countryName(l.toCountry))}</b></div>
           {l.loadDate ? <div><span>Încărcare</span><b>{fmtDate(l.loadDate)}</b></div> : null}
           <div><span>Preț</span><b>{money(l.bookNowPrice)}</b></div>
           {km ? <div><span>€/km</span><b>{perKm(l.bookNowPrice, km).toFixed(2)}</b></div> : null}
@@ -150,14 +150,14 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
         <div className="grow">
           <div className="kind-tag">Încărcare {l.id.startsWith('demo') ? '' : `#${l.id.slice(0, 6)}`}</div>
           <h1 className="route-big">
-            <Flag code={l.fromCountry} />{orUnspec(l.fromCity)}
+            <Flag code={l.fromCountry} />{placeLabel(orUnspec(l.fromCity), l.fromPostalCode)}
             <ArrowRight className="ico faint" aria-label="către" />
-            <Flag code={l.toCountry} />{orUnspec(l.toCity || countryName(l.toCountry))}
+            <Flag code={l.toCountry} />{l.toCity ? placeLabel(l.toCity, l.toPostalCode) : orUnspec(countryName(l.toCountry))}
           </h1>
           <div className="meta big">
             <span><RouteIcon className="ico-sm" aria-hidden />{km ? `${km} km (estimat)` : 'distanță nespecificată'}</span>
             <span><CalendarDays className="ico-sm" aria-hidden />{fmtDate(l.loadDate)}{l.unloadDate ? ` → ${fmtDate(l.unloadDate)}` : ''}</span>
-            <span><Truck className="ico-sm" aria-hidden />{vehicleLabel(l.vehicleType)}</span>
+            <span><Truck className="ico-sm" aria-hidden />{vehicleLabels(l)}</span>
             <span><Weight className="ico-sm" aria-hidden />{hasVal(l.weight) ? `${l.weight} t` : 'nespecificat'}</span>
             {l.pallets ? <span><Package className="ico-sm" aria-hidden />{l.pallets} paleți</span> : null}
           </div>
@@ -205,14 +205,14 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
           <div className="card">
             <div className="card-head"><h2>Detalii încărcare</h2></div>
             <dl className="details">
-              <Row k="Încărcare" v={`${place(l.fromCity, l.fromCountry)} · ${fmtDate(l.loadDate)}${l.loadWindow ? ' · ' + l.loadWindow : ''}`} />
-              <Row k="Descărcare" v={`${place(l.toCity, l.toCountry)}${l.unloadDate ? ' · ' + fmtDate(l.unloadDate) : ''}${l.unloadWindow ? ' · ' + l.unloadWindow : ''}`} />
+              <Row k="Încărcare" v={`${place(l.fromCity, l.fromCountry, l.fromPostalCode)} · ${fmtDate(l.loadDate)}${l.loadWindow ? ' · ' + l.loadWindow : ''}`} />
+              <Row k="Descărcare" v={`${place(l.toCity, l.toCountry, l.toPostalCode)}${l.unloadDate ? ' · ' + fmtDate(l.unloadDate) : ''}${l.unloadWindow ? ' · ' + l.unloadWindow : ''}`} />
               <Row k="Tip încărcătură" v={isGroupage(l) ? 'Grupaj (LTL) – parțial' : 'Complet (FTL) – camion întreg'} />
               <Row k="Greutate" v={hasVal(l.weight) ? `${l.weight} t` : 'nespecificat'} />
               <Row k="Paleți" v={l.pallets} />
               {isGroupage(l) && <Row k="Metri de podea" v={l.ldm ? `${l.ldm} m din 13,6` : ''} />}
               <Row k="Volum" v={l.volume ? `${l.volume} m³` : ''} />
-              <Row k="Vehicul necesar" v={vehicleLabel(l.vehicleType)} />
+              <Row k="Vehicul necesar" v={vehicleLabels(l)} />
               <Row k={contactOnly ? 'Preț' : 'Buget orientativ'} v={l.price ? `${money(l.price)}${km ? ` · ${perKm(l.price, km).toFixed(2)} €/km` : ''}` : 'Negociabil'} />
               {!contactOnly && <Row k="Termen de plată" v={l.paymentTerms ? `${l.paymentTerms} zile de la CMR${Number(l.paymentTerms) <= 7 ? ' (plată rapidă)' : ''}` : 'nespecificat'} />}
               {isAuction && <Row k="Pas minim" v={money(l.minDecrement)} />}

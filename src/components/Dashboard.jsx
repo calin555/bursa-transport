@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Activity, ArrowRight, Clock, Euro, Gavel, HelpCircle, Inbox, Package, Plus, Sparkles, TrendingUp, Truck, User, Share2 } from 'lucide-react';
 import * as api from '../data/api';
 import { biddingOpen, canBookNow } from '../data/api';
-import { vehicleLabel } from '../data/constants';
+import { vehicleLabels, vehicleTypesOf, placeLabel } from '../data/constants';
 import { isExpired } from '../validation';
 import { currentPrice } from './ListingsPage';
 import { Countdown, DemoBadge, EmptyState, RouteText, money, timeAgo } from './ui';
@@ -44,9 +44,10 @@ export default function Dashboard({ items, session, go, onOpen }) {
     let recBasis = 'licitații deschise cu cele mai puține oferte';
     let rec;
     if (session.canBid && myTrucks.length) {
-      const vt = new Set(myTrucks.map((t) => t.vehicleType)), cs = new Set(myTrucks.map((t) => t.locCountry));
-      rec = loads.filter((l) => (biddingOpen(l) || canBookNow(l)) && (vt.has(l.vehicleType) || cs.has(l.fromCountry)))
-        .sort((a, b) => (vt.has(b.vehicleType) + cs.has(b.fromCountry)) - (vt.has(a.vehicleType) + cs.has(a.fromCountry)));
+      const vt = new Set(myTrucks.flatMap((t) => vehicleTypesOf(t))), cs = new Set(myTrucks.map((t) => t.locCountry));
+      const vMatch = (l) => vehicleTypesOf(l).some((x) => vt.has(x));
+      rec = loads.filter((l) => (biddingOpen(l) || canBookNow(l)) && (vMatch(l) || cs.has(l.fromCountry)))
+        .sort((a, b) => (vMatch(b) + cs.has(b.fromCountry)) - (vMatch(a) + cs.has(a.fromCountry)));
       recBasis = 'potrivite cu tipul și locația camioanelor tale';
     } else {
       rec = [...auctions].sort((a, b) => (a.bidCount || 0) - (b.bidCount || 0) || Date.parse(a.bidDeadline) - Date.parse(b.bidDeadline));
@@ -141,8 +142,8 @@ export default function Dashboard({ items, session, go, onOpen }) {
                 {d.soon.map((l) => { const p = currentPrice(l); return (
                   <li key={l.id} {...openOnClick(() => onOpen(l))}>
                     <div className="grow" style={{ display: 'grid', gap: 2 }}>
-                      <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} />
-                      <span className="muted small">{l.distanceKm ? `${l.distanceKm} km · ` : ''}{vehicleLabel(l.vehicleType)} · {l.bidCount || 0} oferte {l.demo && <DemoBadge />}</span>
+                      <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} />
+                      <span className="muted small">{l.distanceKm ? `${l.distanceKm} km · ` : ''}{vehicleLabels(l)} · {l.bidCount || 0} oferte {l.demo && <DemoBadge />}</span>
                     </div>
                     <div className="meta-r"><b>{p.sealed ? 'ascuns' : money(p.v)}</b><Countdown iso={l.bidDeadline} compact /></div>
                   </li>
@@ -158,8 +159,8 @@ export default function Dashboard({ items, session, go, onOpen }) {
                 {d.rec.map((l) => { const p = currentPrice(l); return (
                   <li key={l.id} {...openOnClick(() => onOpen(l))}>
                     <div className="grow" style={{ display: 'grid', gap: 2 }}>
-                      <RouteText from={l.fromCity} fromC={l.fromCountry} to={l.toCity} toC={l.toCountry} />
-                      <span className="muted small">{l.weight ? `${l.weight} t · ` : ''}{vehicleLabel(l.vehicleType)} · încărcare {l.loadDate ? l.loadDate.split('-').reverse().slice(0, 2).join('.') : '—'} {l.demo && <DemoBadge />}</span>
+                      <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} />
+                      <span className="muted small">{l.weight ? `${l.weight} t · ` : ''}{vehicleLabels(l)} · încărcare {l.loadDate ? l.loadDate.split('-').reverse().slice(0, 2).join('.') : '—'} {l.demo && <DemoBadge />}</span>
                     </div>
                     <div className="meta-r"><b>{p.sealed ? 'ascuns' : money(p.v)}</b><span className="muted">{p.v && l.distanceKm ? `${(p.v / l.distanceKm).toFixed(2)} €/km` : p.label}</span></div>
                   </li>
@@ -185,7 +186,7 @@ export default function Dashboard({ items, session, go, onOpen }) {
                   <li key={l.id} {...openOnClick(() => onOpen(l))} style={{ cursor: 'pointer' }}>
                     <span className="dot">{l.source === 'facebook' ? <Share2 className="ico-sm" aria-hidden /> : l.kind === 'load' ? <Package className="ico-sm" aria-hidden /> : <Truck className="ico-sm" aria-hidden />}</span>
                     <div className="grow">
-                      <div>{l.kind === 'load' ? 'Încărcare' : 'Camion liber'} {l.kind === 'load' ? `${l.fromCity || '?'} → ${l.toCity || l.toCountry || '?'}` : `${l.locCity || '?'} → ${l.destCity || 'oriunde'}`}</div>
+                      <div>{l.kind === 'load' ? 'Încărcare' : 'Camion liber'} {l.kind === 'load' ? `${placeLabel(l.fromCity, l.fromPostalCode) || '?'} → ${placeLabel(l.toCity, l.toPostalCode) || l.toCountry || '?'}` : `${placeLabel(l.locCity, l.locPostalCode) || '?'} → ${placeLabel(l.destCity, l.destPostalCode) || 'oriunde'}`}</div>
                       <div className="muted small">{timeAgo(l.createdAt)}{l.source === 'facebook' ? ' · Facebook' : ''}{l.demo ? ' · demonstrativ' : ''}</div>
                     </div>
                   </li>
