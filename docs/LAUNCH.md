@@ -86,6 +86,7 @@ Actualizat: 6 decembrie 2026. Marcaje:
   3. În SQL Editor: `update private.app_settings set value = '"resend"' where key = 'email_provider';` (sau `'"brevo"'`).
   4. În Vault (Database → Vault): secretul `email_flush_url` = `https://svvjzzumhnapeizgszdh.supabase.co/functions/v1/send-email-outbox` și `email_flush_secret` = aceeași valoare ca `EMAIL_FLUSH_SECRET`. Fără aceste două secrete, jobul `bursa-flush-email` nu face nimic (nu trimite emailuri false).
   5. Deploy-ul funcției edge `send-email-outbox` (dacă nu e deja pe proiect). Utilizatorii pot opri emailul din Contul meu → „Notificări pe email”.
+- [GATA ACUM] **Alertă admin la client nou** (13 decembrie 2026): la fiecare firmă nouă înregistrată (profilul primește `company_id`), toți administratorii (`profiles.is_admin`) primesc notificare în aplicație + email `CargoBursa: Client nou: <firmă>` prin `email_outbox` (migrația `20261213100000_admin_new_company_notification.sql`). Firma nouă nu primește nimic. Înainte nu exista această alertă.
 - [CALIN] **SMS (opțional la lansare):**
   - Twilio: cont + număr expeditor, aproximativ 0,05–0,08 $/SMS în RO.
   - Supabase → Authentication → Sign In / Providers → Phone: Account SID, Auth Token, Message Service SID. **[PANOU]**
