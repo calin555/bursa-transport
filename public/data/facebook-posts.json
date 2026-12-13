@@ -1,5 +1,35 @@
 [
   {
+    "id": "fb-240793850cbb",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29256838624017616/",
+    "postedAt": "2026-12-13T20:32:00+02:00",
+    "text": "Caut transport Germania -Romania mobila (2 canapele,1 pat,1 frigider,1 masina de spalat,1 congelator,1 comoda si vreo 10 cutii)incarcare pe 20.12.2026",
+    "type": "load",
+    "fromCity": "",
+    "fromCountry": "DE",
+    "toCity": "",
+    "toCountry": "RO",
+    "loadDate": "2026-12-20",
+    "unloadDate": "",
+    "weight": "",
+    "volume": "",
+    "pallets": "",
+    "vehicleType": "",
+    "price": null,
+    "notes": "Caut transport Germania -Romania mobila (2 canapele,1 pat,1 frigider,1 masina de spalat,1 congelator,1 comoda si vreo 10 cutii)incarcare pe 20.12.2026",
+    "confidence": 0.17,
+    "missing": [
+      "fromCity",
+      "toCity",
+      "weight",
+      "vehicleType",
+      "phone"
+    ],
+    "authorHash": "a2d9eab661"
+  },
+  {
     "id": "fb-8734eecae882",
     "groupName": "Toate firmele de transport Romania-Austria-Germania-Belgia-Olanda-UK",
     "groupUrl": "https://www.facebook.com/groups/211392345718256/",
