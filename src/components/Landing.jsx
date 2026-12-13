@@ -1,20 +1,14 @@
 import { useMemo } from 'react';
 import { ArrowRight, BadgeCheck, Building2, Gavel, Globe2, Mail, Package, Share2, ShieldCheck, Truck } from 'lucide-react';
-import { isExpired } from '../validation';
+import { realLoads } from '../data/landing';
 import { vehicleLabel } from '../data/constants';
 import { CONTACT_EMAIL, OPERATOR, mailtoHref, shown } from '../data/site-info';
 import { biddingOpen } from '../data/api';
 import { Logo, RouteText, timeAgo } from './ui';
 import { openOnClick } from '../utils';
 
-// Prima pagină pentru vizitatorii neautentificați (/). Doar date reale: anunțurile demonstrative nu apar,
-// iar numerele se afișează doar când sunt > 0 (fără „0 licitații” mari pe ecran).
-export function realLoads(items) {
-  return (items || [])
-    .filter((l) => l.kind === 'load' && !l.demo && l.status === 'activ' && !isExpired(l) && (l.fromCity || l.fromCountry) && (l.toCity || l.toCountry))
-    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-}
-
+// Prima pagină pentru vizitatorii neautentificați (/). Doar date reale (vezi realLoads în data/landing.js);
+// numerele se afișează doar când sunt > 0 (fără „0 licitații” mari pe ecran).
 export default function Landing({ items, go, onOpen }) {
   const loads = useMemo(() => realLoads(items), [items]);
   const preview = loads.slice(0, 6);

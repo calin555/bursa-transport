@@ -4,7 +4,7 @@ import { parseFacebookPost } from '../../src/parser/facebookParser.js';
 import { classifyPost } from '../../src/parser/relevance.js';
 import { parseFeed } from '../../src/data/feed.js';
 import { routePath, utmFrom, referrerHost, BOT_UA } from '../../src/data/route-path.js';
-import { realLoads } from '../../src/components/Landing.jsx';
+import { realLoads } from '../../src/data/landing.js';
 
 const route = (t) => { const r = parseFacebookPost(t, { kind: 'load' }).fields; return [r.fromCity || r.fromCountry, r.toCity || r.toCountry]; };
 
