@@ -1,4 +1,4 @@
-/* Bursa Transport – sistem de design enterprise (light / dark). Tokens → componente → pagini. */
+/* CargoBursa – sistem de design enterprise (light / dark). Tokens → componente → pagini. */
 
 :root {
   --font: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -751,4 +751,34 @@ section > h2 { margin: 20px 0 8px; } section > h2:first-of-type { margin-top: 4p
   .notif-item { padding: 12px 14px; }
   .notif-title { font-size: .875rem; }
   .notif-body { font-size: .8125rem; line-height: 1.4; }
+}
+
+/* ---------- prima pagină pentru vizitatori (Landing) ---------- */
+.landing { display: grid; gap: 16px; max-width: 1080px; margin-inline: auto; }
+.landing .card { margin: 0; }
+.lp-hero { text-align: center; padding: 32px 20px 24px; display: grid; justify-items: center; gap: 10px; background: linear-gradient(180deg, var(--primary-soft), var(--surface)); }
+.lp-hero h1 { font-size: clamp(1.45rem, 3.4vw, 2.15rem); line-height: 1.2; margin: 6px 0 0; letter-spacing: -.02em; max-width: 760px; }
+.lp-sub { margin: 0; max-width: 640px; color: var(--muted); font-size: 1.02rem; line-height: 1.5; }
+.lp-ctas { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+.lp-login { margin: 0; }
+.lp-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.lp-aud { display: grid; gap: 10px; align-content: start; }
+.lp-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; line-height: 1.45; }
+.lp-empty { display: grid; justify-items: start; gap: 10px; padding: 6px 2px; }
+.lp-empty p { margin: 0; color: var(--muted); }
+.lp-trust { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 18px; font-size: .86rem; }
+.lp-trust > div { display: flex; gap: 8px; align-items: flex-start; }
+.lp-trust .ico-sm { flex: none; margin-top: 2px; color: var(--primary-text); }
+.lp-logo .logo-dark, .lp-logo .logo-light { max-width: 82vw; height: auto; }
+@media (max-width: 760px) {
+  .lp-two { grid-template-columns: 1fr; }
+  .lp-hero { padding: 22px 14px 18px; }
+  .lp-ctas .btn { flex: 1 1 100%; }
+}
+/* bannerul de cookie pe mobil: o bară compactă deasupra navigării de jos, nu un card peste conținut */
+@media (max-width: 640px) {
+  .storage-notice { left: 0; right: 0; bottom: calc(var(--bottom) + env(safe-area-inset-bottom)); max-width: none; border-radius: 0; border-inline: 0; box-shadow: 0 -4px 14px rgba(0,0,0,.08); padding: 8px 10px; gap: 6px 8px; font-size: .75rem; line-height: 1.35; }
+  .analytics-notice p { flex-basis: 100%; }
+  .storage-notice .btns { display: flex; gap: 6px; width: 100%; }
+  .storage-notice .btns .btn, .storage-notice > .btn { flex: 1; min-height: 32px; padding: 4px 8px; }
 }

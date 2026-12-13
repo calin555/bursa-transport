@@ -11,7 +11,7 @@ const STEPS = [
 export default function HelpPage({ go }) {
   return (
     <section className="fade-in">
-      <div className="page-head"><div><h1>Ajutor</h1><p className="muted small">Cum funcționează Bursa Transport</p></div></div>
+      <div className="page-head"><div><h1>Ajutor</h1><p className="muted small">Cum funcționează CargoBursa</p></div></div>
       <div className="help-steps">
         {STEPS.map(([I, t, d], i) => (
           <div className="card" key={t}><div className="n"><I className="ico" aria-hidden /></div><h3>{i + 1}. {t}</h3><p className="muted small">{d}</p></div>

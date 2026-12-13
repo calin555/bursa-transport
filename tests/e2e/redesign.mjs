@@ -168,7 +168,7 @@ try {
     const m = await (await fetch(url)).json();
     const sizes = m.icons.map((i) => i.sizes + ':' + (i.purpose || 'any'));
     const icon = await fetch(new URL(m.icons[0].src, url).href);
-    return m.name === 'Bursa Transport' && m.start_url === './' && m.scope === './' && m.display === 'standalone' && sizes.includes('192x192:any') && sizes.includes('512x512:any') && sizes.includes('512x512:maskable') && icon.ok && url.startsWith(BASE);
+    return m.name === 'CargoBursa' && m.start_url === './' && m.scope === './' && m.display === 'standalone' && sizes.includes('192x192:any') && sizes.includes('512x512:any') && sizes.includes('512x512:maskable') && icon.ok && url.startsWith(BASE);
   });
   await step('PWA: service worker activ, cu scope = base path', async () => {
     const scope = await G.evaluate(async () => { const r = await Promise.race([navigator.serviceWorker.ready, new Promise((res) => setTimeout(() => res(null), 10000))]); return r && r.active ? r.scope : null; });

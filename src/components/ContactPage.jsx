@@ -9,7 +9,7 @@ export default function ContactPage({ go }) {
       <h1>Contact</h1>
       <section>
         <h2><Mail className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> Email</h2>
-        <p><a href={mailtoHref(CONTACT_EMAIL, 'Bursa Transport')} data-testid="contact-email">{CONTACT_EMAIL}</a></p>
+        <p><a href={mailtoHref(CONTACT_EMAIL, 'CargoBursa')} data-testid="contact-email">{CONTACT_EMAIL}</a></p>
         <p className="small muted">Pentru suport, verificarea firmei, raportarea unui anunț suspect și cereri privind datele personale (GDPR). Răspundem de regulă în 1–2 zile lucrătoare. Nu trimite parole sau coduri de autentificare pe email.</p>
       </section>
       {telHref(CONTACT_PHONE) && (

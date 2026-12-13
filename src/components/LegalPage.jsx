@@ -6,8 +6,8 @@ import { OPERATOR, CONTACT_EMAIL, CONTACT_PHONE, shown } from '../data/site-info
 const OP = `${shown(OPERATOR.name)} (CUI ${shown(OPERATOR.cui)}, Reg. Com. ${shown(OPERATOR.regCom)}, sediul: ${shown(OPERATOR.address)})`;
 
 const TERMS = [
-  ['Cine operează platforma', `Bursa Transport este operată de ${OP}. Contact: ${CONTACT_EMAIL}, telefon ${CONTACT_PHONE}.`],
-  ['Ce este Bursa Transport', 'O platformă online prin care expeditorii, transportatorii și casele de expediții publică încărcături și camioane libere și organizează licitații inverse. Platforma nu este parte în contractul de transport dintre utilizatori.'],
+  ['Cine operează platforma', `CargoBursa este operată de ${OP}. Contact: ${CONTACT_EMAIL}, telefon ${CONTACT_PHONE}.`],
+  ['Ce este CargoBursa', 'O platformă online prin care expeditorii, transportatorii și casele de expediții publică încărcături și camioane libere și organizează licitații inverse. Platforma nu este parte în contractul de transport dintre utilizatori.'],
   ['Contul', 'Contul este gratuit. Un cont aparține unei singure firme. Datele declarate la înregistrare trebuie să fie reale; folosirea identității altei firme duce la suspendarea contului.'],
   ['Activarea comercială', 'Publicarea, licitarea, rezervarea și contactarea altor firme sunt disponibile după verificarea firmei (registru oficial, identitatea și dreptul de reprezentare, licența și asigurarea CMR, unde sunt obligatorii). Putem cere verificări suplimentare sau suspenda conturile cu risc ridicat.'],
   ['Ofertele', 'Ofertele trimise sunt angajamente ferme până la expirarea licitației sau retragerea lor în condițiile afișate. Istoricul ofertelor se păstrează pentru transparență și audit.'],
@@ -24,6 +24,7 @@ const PRIVACY = [
   ['Unde sunt datele', 'Baza de date și fișierele sunt găzduite în Uniunea Europeană (Supabase, Frankfurt). Site-ul este servit prin GitHub Pages.'],
   ['Cât timp', 'Cât timp contul este activ și apoi atât cât cere legea (ex. evidențe contabile); documentele de verificare se șterg la închiderea contului, cu excepția celor necesare pentru dispute sau obligații legale.'],
   ['Stocare în browser și cookie-uri', 'Stocarea necesară în browser păstrează sesiunea de autentificare, tema, preferințele de afișare, favoritele și căutările salvate.'],
+  ...(analyticsEnabled ? [['Numărarea anonimă a vizitelor (fără cookies)', 'Numărăm vizitele pe pagini fără cookie-uri și fără identificatori: salvăm doar data, pagina vizitată (ex. /incarcaturi), parametrii de campanie din link (utm_source, utm_campaign) și domeniul site-ului de pe care ai venit, adunate ca total pe zi. Nu salvăm adresa IP, browserul sau alte date despre tine, deci nu te putem identifica.']] : []),
   ...(analyticsEnabled ? [['Statistici opționale de trafic', 'Cu acordul tău, folosim Google Analytics 4 pentru a măsura vizitele și sursele de trafic. Google primește date tehnice despre vizită, cum ar fi informații despre browser și sursa vizitei. Cookie-urile de analiză expiră după 180 de zile. Poți refuza sau retrage acordul oricând din „Preferințe cookie”, în subsolul site-ului.']] : []),
   ['Jurnal de erori', 'Când o pagină dă eroare, browserul trimite automat mesajul tehnic al erorii, pagina (fără parametri), tipul de browser și, dacă ești autentificat, identificatorul contului. Folosim aceste date doar pentru a repara problemele și le ștergem după 30 de zile.'],
   ['Drepturile tale', `Acces, rectificare, ștergere, restricționare, portabilitate și opoziție. Din „Cont → Datele mele” poți descărca datele tale și poți cere ștergerea contului; celelalte cereri le trimiți la ${CONTACT_EMAIL}. Ai dreptul să te adresezi ANSPDCP.`],

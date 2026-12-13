@@ -25,8 +25,8 @@ export default function DetailModal({ l, onClose, company, onCompany }) {
   const isLoad = l.kind === 'load';
   const place = (city, c) => { const name = orUnspec(city); return c ? `${name} (${countryName(c)})` : name; };
   const waText = isLoad
-    ? `Bună ziua, mă interesează încărcarea ${l.fromCity} → ${l.toCity || countryName(l.toCountry)} (Bursa Transport).`
-    : `Bună ziua, mă interesează camionul liber din ${l.locCity} (Bursa Transport).`;
+    ? `Bună ziua, mă interesează încărcarea ${l.fromCity} → ${l.toCity || countryName(l.toCountry)} (CargoBursa).`
+    : `Bună ziua, mă interesează camionul liber din ${l.locCity} (CargoBursa).`;
 
   return (
     <div className="overlay" onClick={onClose} role="presentation">

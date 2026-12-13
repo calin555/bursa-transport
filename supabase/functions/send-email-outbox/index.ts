@@ -14,7 +14,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const env = () => ({
   RESEND_API_KEY: Deno.env.get('RESEND_API_KEY') || '',
   BREVO_API_KEY: Deno.env.get('BREVO_API_KEY') || '',
-  EMAIL_FROM: Deno.env.get('EMAIL_FROM') || 'Bursa Transport <noreply@cargobursa.ro>',
+  EMAIL_FROM: Deno.env.get('EMAIL_FROM') || 'CargoBursa <noreply@cargobursa.ro>',
   EMAIL_FLUSH_SECRET: Deno.env.get('EMAIL_FLUSH_SECRET') || '',
   SUPABASE_URL: Deno.env.get('SUPABASE_URL') || '',
   SUPABASE_SERVICE_ROLE_KEY: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '',

@@ -292,7 +292,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                 <div className="contact-btns">
                   {hasVal(l.phone) ? (<>
                     <a className="btn primary" href={telHref(l.phone)}><Phone className="ico-sm" aria-hidden /> Sună</a>
-                    <a className="btn wa" href={waHref(l.phone, `Bună ziua, mă interesează încărcarea ${l.fromCity} → ${l.toCity} (Bursa Transport).`)} target="_blank" rel="noopener noreferrer"><MessageCircle className="ico-sm" aria-hidden /> WhatsApp</a>
+                    <a className="btn wa" href={waHref(l.phone, `Bună ziua, mă interesează încărcarea ${l.fromCity} → ${l.toCity} (CargoBursa).`)} target="_blank" rel="noopener noreferrer"><MessageCircle className="ico-sm" aria-hidden /> WhatsApp</a>
                   </>) : l.sourceUrl ? <a className="btn primary fb-contact" href={l.sourceUrl} target="_blank" rel="noopener noreferrer"><MessageCircle className="ico-sm" aria-hidden /> Contact prin Facebook</a> : <span className="muted">Telefon nespecificat</span>}
                 </div>
               </div>

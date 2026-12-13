@@ -1,4 +1,4 @@
-// Service worker Bursa Transport: cache doar pentru „shell”-ul aplicației (HTML/JS/CSS/icoane de pe același domeniu
+// Service worker CargoBursa: cache doar pentru „shell”-ul aplicației (HTML/JS/CSS/icoane de pe același domeniu
 // și sub același scope). NU cache-uiește niciodată Supabase (API, auth, realtime) sau tile-urile hărții.
 const VERSION = 'bt-shell-v2'; // v2: logo și iconițe noi
 const SCOPE = new URL(self.registration.scope);

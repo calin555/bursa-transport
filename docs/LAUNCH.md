@@ -1,4 +1,4 @@
-# Bursa Transport – lista de pregătire pentru lansare
+# CargoBursa – lista de pregătire pentru lansare
 
 Actualizat: 6 decembrie 2026. Marcaje:
 - **[GATA]** – făcut în etapele anterioare.
@@ -65,7 +65,7 @@ Actualizat: 6 decembrie 2026. Marcaje:
 - [GATA] Cont fără parolă (link pe email), confirmare email prin link, reautentificare (step-up) pentru IBAN și telefon.
 - [GATA ACUM] Clientul Supabase are activată opțiunea experimentală pentru passkeys (`auth.experimental.passkey`). Fără ea, butoanele de passkey nu ar fi mers nici după activarea din panou.
 - [PANOU] **Passkeys** (gratuit, beta): Authentication → Passkeys → Enable.
-  - Relying Party Display Name: „Bursa Transport”.
+  - Relying Party Display Name: „CargoBursa”.
   - RP ID: `calin555.github.io` (sau domeniul tău, dacă îl cumperi **înainte**).
   - Origins: `https://calin555.github.io`.
   - Passkey-urile sunt legate de RP ID: dacă schimbi domeniul după activare, utilizatorii trebuie să-și refacă passkey-ul. **Recomandare:** activează passkeys abia după ce ai domeniul.
@@ -81,7 +81,7 @@ Actualizat: 6 decembrie 2026. Marcaje:
   1. Cont la [Resend](https://resend.com) (gratuit până la 3.000/lună) sau [Brevo](https://www.brevo.com) (gratuit 300/zi). Verifică domeniul `cargobursa.ro` (sau, până atunci, folosește expeditorul de test al furnizorului).
   2. Supabase → Edge Functions → Secrets:
      - `RESEND_API_KEY` = cheia Resend **sau** `BREVO_API_KEY` = cheia Brevo;
-     - `EMAIL_FROM` = `Bursa Transport <noreply@cargobursa.ro>` (după verificarea domeniului);
+     - `EMAIL_FROM` = `CargoBursa <noreply@cargobursa.ro>` (după verificarea domeniului);
      - `EMAIL_FLUSH_SECRET` = un șir aleator (parolă lungă), folosit de jobul din bază ca să apeleze funcția.
   3. În SQL Editor: `update private.app_settings set value = '"resend"' where key = 'email_provider';` (sau `'"brevo"'`).
   4. În Vault (Database → Vault): secretul `email_flush_url` = `https://svvjzzumhnapeizgszdh.supabase.co/functions/v1/send-email-outbox` și `email_flush_secret` = aceeași valoare ca `EMAIL_FLUSH_SECRET`. Fără aceste două secrete, jobul `bursa-flush-email` nu face nimic (nu trimite emailuri false).

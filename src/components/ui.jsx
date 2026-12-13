@@ -102,15 +102,15 @@ export const BID_STATUS = { activa: 'Activă', contraoferta: 'Contraofertă', ac
 
 /* ---------- identitate vizuală ---------- */
 // Logo (imagini din public/brand, generate cu scripts/make-brand-assets.py):
-// variant = 'mark' („B”), 'wordmark' (camion + „Bursa Transport”), 'full' (cu slogan).
+// variant = 'mark' („B”), 'wordmark' (camion + „CargoBursa”), 'full' (cu slogan).
 // onDark = fundal mereu închis (bara laterală); altfel varianta se alege după tema curentă (CSS: .logo-light / .logo-dark).
-const LOGO_RATIO = { mark: 277 / 192, wordmark: 590 / 160, full: 803 / 240 };
+const LOGO_RATIO = { mark: 277 / 192, wordmark: 599 / 160, full: 898 / 240 };
 export function Logo({ variant = 'mark', height = 30, onDark = false, className = '' }) {
   const src = (dark) => `${import.meta.env.BASE_URL}brand/logo-${variant}${dark ? '-dark' : ''}.png`;
   const dims = { height, width: Math.round(height * LOGO_RATIO[variant]) };
-  if (onDark) return <img className={`logo ${className}`} src={src(true)} alt="Bursa Transport" {...dims} decoding="async" />;
+  if (onDark) return <img className={`logo ${className}`} src={src(true)} alt="CargoBursa" {...dims} decoding="async" />;
   return (
-    <span className={`logo ${className}`} role="img" aria-label="Bursa Transport">
+    <span className={`logo ${className}`} role="img" aria-label="CargoBursa">
       <img className="logo-light" src={src(false)} alt="" {...dims} decoding="async" />
       <img className="logo-dark" src={src(true)} alt="" {...dims} decoding="async" />
     </span>
