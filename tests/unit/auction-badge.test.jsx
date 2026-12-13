@@ -1,4 +1,6 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
+// CI rulează pe Node 20 (fără WebSocket nativ): nu încărcăm clientul Supabase doar pentru getCurrentUserId
+vi.mock('../../src/data/api.js', () => ({ getCurrentUserId: () => null }));
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Badges, AuctionButton } from '../../src/components/ListingCard.jsx';
 import ListingCard from '../../src/components/ListingCard.jsx';
