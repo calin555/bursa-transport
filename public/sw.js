@@ -16,6 +16,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return; // Supabase, OSM etc. → rețea directă
   if (url.pathname.includes('/data/')) return; // feed-ul Facebook: mereu proaspăt
+  if (url.pathname.startsWith(SCOPE.pathname + 'cargoextra/')) return; // pagina SEO statică CargoExtra nu e shell-ul aplicației
   // dev/ are propriul SW; SW-ul de pe / nu servește resursele preview-ului
   if (!SCOPE.pathname.endsWith('/dev/') && url.pathname.startsWith(SCOPE.pathname + 'dev/')) return;
   const isAsset = /\/assets\/.+\.[0-9a-zA-Z_-]{6,}\.(js|css|woff2?)$/.test(url.pathname);

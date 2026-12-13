@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { ShieldAlert, ClipboardList, Download, Gavel, HelpCircle, LayoutDashboard, Menu, MessagesSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck, Sun, Truck, UserCircle, X } from 'lucide-react';
+import { Package, ShieldAlert, ClipboardList, Download, Gavel, HelpCircle, LayoutDashboard, Menu, MessagesSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck, Sun, Truck, UserCircle, X } from 'lucide-react';
 import * as api from './data/api';
 import { applyTheme, getSidebarCollapsed, getThemePref, resolveTheme, setSidebarCollapsed, setThemePref } from './data/prefs';
 import Dashboard from './components/Dashboard';
@@ -33,12 +33,13 @@ const ActivationPage = lazy(() => import('./components/ActivationPage'));
 const LegalPage = lazy(() => import('./components/LegalPage'));
 const ContactPage = lazy(() => import('./components/ContactPage'));
 const IncidentsPage = lazy(() => import('./components/IncidentsPage'));
+const ExtraApp = lazy(() => import('./components/extra/ExtraApp'));
 
 const ROUTES = {
   dashboard: 'panou', loads: 'incarcaturi', trucks: 'camioane', mine: 'activitatea-mea',
   'add-load': 'adauga-incarcare', 'add-truck': 'adauga-camion', import: 'import-facebook',
   load: 'incarcare', company: 'firma', account: 'cont', admin: 'admin', messages: 'mesaje', help: 'ajutor',
-  activation: 'activare', signup: 'inregistrare', terms: 'termeni', privacy: 'confidentialitate', contact: 'contact', incidents: 'incidente',
+  activation: 'activare', signup: 'inregistrare', terms: 'termeni', privacy: 'confidentialitate', contact: 'contact', incidents: 'incidente', extra: 'extra',
 };
 const BY_HASH = Object.fromEntries(Object.entries(ROUTES).map(([k, v]) => [v, k]));
 BY_HASH['anunturile-mele'] = 'mine';
@@ -50,13 +51,15 @@ function badPath() {
 }
 function parseHash() {
   if (badPath()) return { page: 'notfound', param: null };
-  const [seg, param] = location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
+  const [seg, ...rest] = location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
   if (seg && !BY_HASH[seg]) return { page: 'notfound', param: null };
+  // CargoExtra are sub-rute (#/extra/colet/<id>); celelalte pagini au cel mult un parametru
+  const param = seg === 'extra' ? rest.join('/') : rest[0];
   let p = null;
   try { p = param ? decodeURIComponent(param) : null; } catch { return { page: 'notfound', param: null }; }
   return { page: BY_HASH[seg] || 'dashboard', param: p };
 }
-const TITLES = { dashboard: 'Panou', loads: 'Licitații', trucks: 'Camioane libere', mine: 'Cursele mele', 'add-load': 'Încărcare nouă', 'add-truck': 'Camion liber nou', import: 'Import Facebook', load: 'Licitație', company: 'Profil firmă', account: 'Cont', admin: 'Administrare', messages: 'Mesaje', incidents: 'Centrul de incidente', help: 'Ajutor', activation: 'Activare cont', signup: 'Cont nou', terms: 'Termeni și condiții', privacy: 'Confidențialitate', notfound: 'Pagină inexistentă' };
+const TITLES = { dashboard: 'Panou', loads: 'Licitații', trucks: 'Camioane libere', mine: 'Cursele mele', 'add-load': 'Încărcare nouă', 'add-truck': 'Camion liber nou', import: 'Import Facebook', load: 'Licitație', company: 'Profil firmă', account: 'Cont', admin: 'Administrare', messages: 'Mesaje', incidents: 'Centrul de incidente', extra: 'CargoExtra – colete pe traseu', help: 'Ajutor', activation: 'Activare cont', signup: 'Cont nou', terms: 'Termeni și condiții', privacy: 'Confidențialitate', notfound: 'Pagină inexistentă' };
 
 export default function App() {
   return <ToastProvider><DialogProvider><Shell /></DialogProvider></ToastProvider>;
@@ -79,7 +82,10 @@ function Shell() {
   const [collapsed, setCollapsed] = useState(getSidebarCollapsed);
   const [theme, setTheme] = useState(() => resolveTheme(getThemePref()));
   const [storageSettingsOpen, setStorageSettingsOpen] = useState(false);
+  const [extraCfg, setExtraCfg] = useState(null);
   const page = route.page;
+  useEffect(() => { api.extraConfig().then(setExtraCfg).catch(() => {}); }, []);
+  const extraOn = api.extraVisible(extraCfg, session);
 
   useEffect(() => {
     applyTheme();
@@ -211,6 +217,7 @@ function Shell() {
       ['messages', 'Mesaje', MessagesSquare, unread],
       ...(session.loggedIn ? [['incidents', 'Incidente', ShieldAlert]] : []),
     ]],
+    ...(extraOn ? [['CargoExtra', [['extra', 'Colete pe traseu', Package]]]] : []),
     ['Instrumente', [
       ...(session.loggedIn ? [['add-load', 'Publică marfă', Plus], ['add-truck', 'Publică camion', Plus]] : []),
       // instrumente interne: doar pentru administratori
@@ -305,6 +312,7 @@ function Shell() {
               {page === 'messages' && <MessagesPage key={session.companyId || 'x'} items={items} session={session} companies={companies} go={go} param={route.param} dmTick={dmTick} onRead={refreshUnread} />}
               {page === 'help' && <HelpPage go={go} />}
               {page === 'contact' && <ContactPage go={go} />}
+              {page === 'extra' && <ExtraApp key={String(route.param || '').split('/')[0]} session={session} go={go} say={say} param={route.param} />}
               {page === 'incidents' && <IncidentsPage key={route.param || 'list'} session={session} go={go} say={say} param={route.param} companies={companies} />}
               {page === 'admin' && (session.isAdmin ? <AdminPage key={route.param || 'admin'} param={route.param} go={go} say={say} companies={companies} onChanged={refresh} /> : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Pagină disponibilă doar administratorilor" /></div>)}
               </Suspense>

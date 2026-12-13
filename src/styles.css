@@ -817,3 +817,46 @@ section > h2 { margin: 20px 0 8px; } section > h2:first-of-type { margin-top: 4p
   body.printing-notice .notice-table th { background: #eee !important; }
   .no-print { display: none !important; }
 }
+
+/* ---------- CargoExtra – colete pe traseu ---------- */
+.cx { display: grid; gap: 16px; }
+.cx > .card, .cx > section { margin: 0; }
+.cx-top { justify-content: space-between; flex-wrap: wrap; }
+.cx-top .tabs { margin-bottom: 0; }
+.cx-hero { text-align: center; padding: 28px 20px; background: linear-gradient(135deg, var(--primary-soft), var(--surface)); }
+.cx-hero h1 { margin: 6px 0; font-size: clamp(1.4rem, 4vw, 2rem); }
+.cx-brand { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: var(--primary-text); margin: 0; }
+.cx-big-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 720px; margin: 18px auto 0; }
+.cx-big { height: auto; min-height: 64px; font-size: 1rem; white-space: normal; padding: 12px 16px; }
+.cx-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.cx-item { width: 100%; display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+button.cx-item:hover { background: var(--surface-3); }
+.cx-item.static { cursor: default; }
+.cx-item-main { display: grid; gap: 3px; min-width: 0; }
+.cx-item-side { display: grid; gap: 3px; justify-items: end; text-align: right; flex-shrink: 0; }
+.cx-price { font-size: 1.35rem; display: block; }
+.cx-price-in { width: 90px; }
+.cx-result { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.cx-result > div:first-child { display: grid; gap: 2px; }
+.cx-split > div { display: flex; justify-content: space-between; gap: 8px; }
+.cx-steps { padding-left: 1.2rem; display: grid; gap: 4px; }
+.cx-actions { margin-top: 12px; gap: 8px; }
+.cx-box { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px; margin-top: 12px; }
+.cx-box h3 { margin: 0 0 4px; }
+.cx-wp-label { width: 78px; flex-shrink: 0; }
+.cx-timeline { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; padding: 0; margin: 8px 0 12px; }
+.cx-timeline li { font-size: .6875rem; padding: 3px 8px; border-radius: 99px; background: var(--surface-3); color: var(--muted); }
+.cx-timeline li.done { background: var(--green-soft); color: var(--green); }
+.cx-timeline li.now { background: var(--primary); color: var(--on-primary); font-weight: 650; }
+.cx-secrets b { font-variant-numeric: tabular-nums; }
+.cx-pin { font-size: 1.6rem; letter-spacing: .2em; }
+.cx-msgs { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; max-height: 340px; overflow: auto; }
+.cx-msgs li { display: grid; gap: 2px; max-width: 80%; padding: 8px 10px; border-radius: 10px; background: var(--surface-3); overflow-wrap: anywhere; }
+.cx-msgs li.me { margin-left: auto; background: var(--primary-soft); }
+.cx .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .75rem; }
+@media (max-width: 720px) {
+  .cx-big-btns, .cx-result, .cx-tools { grid-template-columns: 1fr; }
+  .cx-item { flex-direction: column; }
+  .cx-item-side { justify-items: start; text-align: left; }
+  .cx .row:not(.cx-top) { flex-wrap: wrap; }
+}

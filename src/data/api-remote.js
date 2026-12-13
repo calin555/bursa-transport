@@ -14,6 +14,7 @@ import { safeSourceUrl } from '../utils';
 
 import { captchaToken } from './captcha';
 import { capabilities, companyTypeLabel } from './permissions';
+import { camel, snake } from './extra/rows';
 const URL_ = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 // previzualizarea dev își ține sesiunea separat de site-ul principal (aceeași origine pe GitHub Pages)
@@ -1054,3 +1055,67 @@ export async function adminListSanctions() {
 export async function adminDecideSanction(id, approve, note) { requireAdmin(); return rowToSanction(await run(sb.rpc('admin_decide_sanction', { p_sanction: id, p_approve: !!approve, p_note: note }))); }
 export async function adminAddSanction(companyId, level, reason, incidentId = null) { requireAdmin(); return rowToSanction(await run(sb.rpc('admin_add_sanction', { p_company: companyId, p_level: level, p_reason: reason, p_incident: incidentId }))); }
 export async function adminLiftSanction(id, note) { requireAdmin(); return rowToSanction(await run(sb.rpc('admin_lift_sanction', { p_sanction: id, p_note: note }))); }
+
+// ---------------- CargoExtra – colete pe traseu (docs/CARGOEXTRA.md) ----------------
+// Totul trece prin RPC-urile extra_* (SECURITY DEFINER). Citirile publice: view-urile extra_routes_public / extra_parcels_public.
+const requireUser = () => { if (!S.loggedIn) fail('Intră în cont ca să continui. Contul este gratuit.'); };
+const featureEnv = import.meta.env.VITE_FEATURE_CARGOEXTRA === '1';
+let extraCfgCache = null;
+export async function extraConfig(force = false) {
+  if (extraCfgCache && !force) return extraCfgCache;
+  let c = null;
+  try { c = camel(await run(sb.rpc('extra_config'))); } catch { c = null; }
+  extraCfgCache = { enabled: false, commissionPct: 10, commissionPctFirma: 10, commissionMinEur: 1, promoZeroUntil: null, tariffs: null, requireVerifiedDriver: true, cancelFreeHours: 24, ...(c || {}), available: !!c };
+  return extraCfgCache;
+}
+// secțiunea e vizibilă: flag de build (previzualizare) SAU activată pe server SAU administrator
+export const extraVisible = (cfg, session) => featureEnv || !!cfg?.enabled || !!session?.isAdmin;
+export const extraCommission = (cfg) => ({ pct: cfg?.commissionPct, pctFirma: cfg?.commissionPctFirma, minEur: cfg?.commissionMinEur, promoZeroUntil: cfg?.promoZeroUntil });
+
+export async function extraListRoutes() { return camel(await run(sb.from('extra_routes_public').select('*').order('depart_at').limit(500))); }
+export async function extraListParcels() { return camel(await run(sb.from('extra_parcels_public').select('*').order('created_at', { ascending: false }).limit(500))); }
+export async function extraMyActivity() { if (!S.loggedIn) return null; return camel(await run(sb.rpc('extra_my_activity'))); }
+export async function extraParcelDetail(id) { if (!UUID.test(String(id || ''))) return null; return camel(await run(sb.rpc('extra_parcel_detail', { p_parcel: id }))); }
+export async function extraUserRating(userId) { return camel(await run(sb.rpc('extra_user_rating', { p_user: userId }))); }
+export async function extraTrack(token) { return camel(await run(sb.rpc('extra_track', { p_token: String(token || '').trim() }))); }
+
+export async function extraUpsertProfile(role, displayName) { requireUser(); return camel(await run(sb.rpc('extra_upsert_profile', { p_role: role, p_display_name: String(displayName || '').trim() }))); }
+export async function extraRequestVerification(note) { requireUser(); return camel(await run(sb.rpc('extra_request_verification', { p_note: nn(note) }))); }
+
+export async function extraPublishRoute(d) { requireUser(); return camel(await run(sb.rpc('extra_publish_route', { p: snake(d) }))); }
+export async function extraUpdateRouteStatus(id, status) { requireUser(); await run(sb.rpc('extra_update_route_status', { p_route: id, p_status: status })); }
+export async function extraSetRouteFavorite(id, on) { requireUser(); await run(sb.rpc('extra_set_route_favorite', { p_route: id, p_on: !!on })); }
+export async function extraRepublishRoute(id, departAt, arriveAt) { requireUser(); return camel(await run(sb.rpc('extra_republish_route', { p_route: id, p_depart: departAt, p_arrive: arriveAt }))); }
+
+export async function extraPublishParcel(d) { requireUser(); return camel(await run(sb.rpc('extra_publish_parcel', { p: snake(d) }))); }
+export async function extraCancelParcel(id) { requireUser(); await run(sb.rpc('extra_cancel_parcel', { p_parcel: id })); }
+
+export async function extraMakeOffer(parcelId, routeId, price, message) { requireUser(); return camel(await run(sb.rpc('extra_make_offer', { p_parcel: parcelId, p_route: routeId, p_price: Number(price), p_message: nn(message) }))); }
+export async function extraRequestTransport(routeId, parcelId, price, message) { requireUser(); return camel(await run(sb.rpc('extra_request_transport', { p_route: routeId, p_parcel: parcelId, p_price: Number(price), p_message: nn(message) }))); }
+export async function extraCounterOffer(id, price) { requireUser(); return camel(await run(sb.rpc('extra_counter_offer', { p_offer: id, p_price: Number(price) }))); }
+export async function extraDeclineOffer(id) { requireUser(); await run(sb.rpc('extra_decline_offer', { p_offer: id })); }
+export async function extraWithdrawOffer(id) { requireUser(); await run(sb.rpc('extra_withdraw_offer', { p_offer: id })); }
+export async function extraAcceptOffer(id) { requireUser(); return camel(await run(sb.rpc('extra_accept_offer', { p_offer: id }))); }
+
+export async function extraConfirmOrder(id) { requireUser(); return camel(await run(sb.rpc('extra_confirm_order', { p_order: id }))); }
+export async function extraAdvanceOrder(id, status) { requireUser(); return camel(await run(sb.rpc('extra_advance_order', { p_order: id, p_status: status }))); }
+export async function extraConfirmPickup(id, pin, weightKg, contentOk) { requireUser(); return camel(await run(sb.rpc('extra_confirm_pickup', { p_order: id, p_pin: String(pin || '').trim(), p_weight_kg: numOrNull(weightKg), p_content_ok: !!contentOk }))); }
+export async function extraConfirmDelivery(id, pin) { requireUser(); return camel(await run(sb.rpc('extra_confirm_delivery', { p_order: id, p_pin: String(pin || '').trim() }))); }
+export async function extraCancelOrder(id, reason) { requireUser(); return camel(await run(sb.rpc('extra_cancel_order', { p_order: id, p_reason: String(reason || '').trim() }))); }
+
+export async function extraThread(parcelId, driverUser) { requireUser(); return camel(await run(sb.rpc('extra_thread', { p_parcel: parcelId, p_driver: driverUser }))); }
+export async function extraSendMessage(parcelId, driverUser, body) { requireUser(); return camel(await run(sb.rpc('extra_send_message', { p_parcel: parcelId, p_driver: driverUser, p_body: String(body || '').trim() }))); }
+export async function extraMarkThreadRead(parcelId, driverUser) { if (S.loggedIn) await run(sb.rpc('extra_mark_thread_read', { p_parcel: parcelId, p_driver: driverUser })); }
+
+export async function extraRate(orderId, stars, criteria, comment) { requireUser(); return camel(await run(sb.rpc('extra_rate', { p_order: orderId, p_stars: Number(stars), p_criteria: criteria || {}, p_comment: nn(comment) }))); }
+export async function extraDisputeRating(id, reason) { requireUser(); await run(sb.rpc('extra_dispute_rating', { p_rating: id, p_reason: String(reason || '').trim() })); }
+export async function extraReportIncident(orderId, kind, description) { requireUser(); return camel(await run(sb.rpc('extra_report_incident', { p_order: orderId, p_kind: kind, p_description: String(description || '').trim() }))); }
+export async function extraRespondIncident(id, response) { requireUser(); await run(sb.rpc('extra_respond_incident', { p_incident: id, p_response: String(response || '').trim() })); }
+
+export async function adminExtraStats() { requireAdmin(); return camel(await run(sb.rpc('admin_extra_stats'))); }
+export async function adminExtraQueue() { requireAdmin(); return camel(await run(sb.rpc('admin_extra_queue'))); }
+export async function adminExtraSettings(p) { requireAdmin(); const r = camel(await run(sb.rpc('admin_extra_settings', { p }))); extraCfgCache = null; return r; }
+export async function adminExtraVerifyProfile(userId, status, employerAuthorized, note) { requireAdmin(); await run(sb.rpc('admin_extra_verify_profile', { p_user: userId, p_status: status, p_employer_authorized: !!employerAuthorized, p_note: nn(note) })); }
+export async function adminExtraModerate(kind, id, hide, reason) { requireAdmin(); await run(sb.rpc('admin_extra_moderate', { p_kind: kind, p_id: id, p_hide: !!hide, p_reason: nn(reason) })); }
+export async function adminExtraDecideIncident(id, status, note) { requireAdmin(); await run(sb.rpc('admin_extra_decide_incident', { p_incident: id, p_status: status, p_note: nn(note) })); }
+export async function adminExtraResolveRating(id, hide, note) { requireAdmin(); await run(sb.rpc('admin_extra_resolve_rating', { p_rating: id, p_hide: !!hide, p_note: nn(note) })); }

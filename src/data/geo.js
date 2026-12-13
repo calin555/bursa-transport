@@ -37,6 +37,8 @@ const C = {
 const ROAD_FACTOR = 1.22;
 
 export const hasCoords = (city) => !!C[city];
+// orașele cu coordonate cunoscute (CargoExtra: matching geografic doar pe acestea)
+export const KNOWN_CITIES = Object.keys(C);
 
 export function estimateKm(fromCity, toCity) {
   const a = C[fromCity], b = C[toCity];

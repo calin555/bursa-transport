@@ -31,6 +31,9 @@ Testele (lint, unitare, SQL) rulează automat în GitHub Actions înainte de pub
 - `src/parser/relevance.js` – clasifică dacă o postare e încărcare, camion liber, sau în afara domeniului (de exclus).
 - `src/components/FacebookImport.jsx` – import manual (lipești una sau mai multe postări, verifici, salvezi).
 
+## CargoExtra – colete pe traseu (modul nou, sub feature flag)
+Marketplace de colete transportate de șoferi care fac deja o cursă (rută `#/extra`, pagină SEO statică `/cargoextra/`). Același cont, dar anunțuri, comenzi, ratinguri și statistici separate. Oprit implicit (`cargoextra_enabled = false` pe server; previzualizare cu `VITE_FEATURE_CARGOEXTRA=1`). Contract, model de date, RPC, matching, tarife și faze: [`docs/CARGOEXTRA.md`](docs/CARGOEXTRA.md).
+
 ## Feed Facebook (colector automat)
 Aplicația citește la încărcare `public/data/facebook-posts.json` (array) și îl unește, read-only, cu anunțurile din localStorage (deduplicare după `id`/`postUrl`). Anunțurile apar cu „Preluat din Facebook” și „Vezi postarea originală”. Câmpurile pe care parserul nu le-a găsit se afișează „nespecificat” (nu sunt completate cu valori inventate). Telefonul nu se publică; butonul este „Contact prin Facebook” (link către postare, acceptat doar `https://…facebook.com/`).
 
