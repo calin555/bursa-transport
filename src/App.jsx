@@ -22,6 +22,7 @@ import { routePath } from './data/route-path';
 import { countVisit } from './data/visits';
 import { EmptyState, Logo, Skeleton, ToastProvider, useToast } from './components/ui';
 import NotificationBell from './components/NotificationBell';
+import { rememberContact, contactScope } from './data/contact-prefill';
 
 // pagini folosite rar: încărcate la cerere (bundle inițial mai mic)
 const FacebookImport = lazy(() => import('./components/FacebookImport'));
@@ -162,12 +163,13 @@ function Shell() {
   const saveNew = (kind) => async (data) => {
     try {
       const item = await api.createListing({ kind, ...data });
+      rememberContact(contactScope(session), data);
       await refresh(); say('Anunțul a fost publicat', 'ok');
       if (kind === 'load') go('load', item.id); else go('mine');
     } catch (e) { say(e.message, 'err'); }
   };
   const saveEdit = async (data) => {
-    try { await api.updateListing(editing.id, data); await refresh(); say('Modificările au fost salvate', 'ok'); go(editing.kind === 'load' ? 'load' : 'mine', editing.kind === 'load' ? editing.id : undefined); }
+    try { await api.updateListing(editing.id, data); rememberContact(contactScope(session), data); await refresh(); say('Modificările au fost salvate', 'ok'); go(editing.kind === 'load' ? 'load' : 'mine', editing.kind === 'load' ? editing.id : undefined); }
     catch (e) { say(e.message, 'err'); }
   };
   const startEdit = (l) => { setEditing(l); setRoute({ page: l.kind === 'load' ? 'add-load' : 'add-truck', param: null }); window.scrollTo(0, 0); };

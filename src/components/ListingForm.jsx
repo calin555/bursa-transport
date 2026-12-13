@@ -1,9 +1,10 @@
 import { TrendingUp } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ListingFields from './ListingFields';
 import { emptyFor, validate, normalizeFields } from '../validation';
 import { estimateKm } from '../data/geo';
-import { laneInsights } from '../data/api';
+import { laneInsights, getContactDefaults, getListingContact } from '../data/api';
+import { fillEmptyContacts } from '../data/contact-prefill';
 import { money } from './ui';
 import { vehicleTypesOf } from '../data/constants';
 
@@ -31,6 +32,34 @@ export default function ListingForm({ kind, initial, onSave, onCancel }) {
   });
   const [errors, setErrors] = useState({});
   const [ins, setIns] = useState(null);
+  const [contactHint, setContactHint] = useState('');
+  const touched = useRef({});   // câmpurile de contact în care utilizatorul a scris / șters: nu le mai precompletăm
+
+  // Contact precompletat: formular nou = profilul firmei → ultimele date salvate → ultimul anunț publicat.
+  // Editare = contactul salvat al anunțului (listele nu îl includ la încărcări); doar câmpurile goale, niciodată suprascrise.
+  useEffect(() => {
+    let alive = true;
+    const apply = (c, hint) => {
+      if (!alive || !c) return;
+      setValues((v) => {
+        const next = fillEmptyContacts(v, c, touched.current);
+        if (next !== v && hint) setContactHint(hint);
+        return next;
+      });
+    };
+    if (editing) {
+      if (!String(initial?.contactName || '').trim() || !String(initial?.phone || '').trim()) {
+        getListingContact(initial).then((c) => apply(c, '')).catch(() => {});
+      }
+    } else {
+      getContactDefaults().then((c) => apply(c, 'Precompletat automat din profilul companiei (poți modifica dacă e nevoie)')).catch(() => {});
+    }
+    return () => { alive = false; };
+  }, []); // eslint-disable-line
+  const change = (v) => {
+    for (const k of ['contactName', 'phone']) if (v[k] !== values[k]) touched.current[k] = true;
+    setValues({ ...v, _autoKm: v.distanceKm !== values.distanceKm ? false : values._autoKm });
+  };
 
   // distanța estimată + tariful mediu pe rută
   useEffect(() => {
@@ -68,7 +97,7 @@ export default function ListingForm({ kind, initial, onSave, onCancel }) {
       <h2>{title}</h2>
       {kind === 'load' && <p className="muted">Publici marfa ta (orice firmă poate publica încărcări): transportatorii verificați trimit oferte până la termen sau rezervă instant la prețul fix.</p>}
       {Object.keys(errors).length > 0 && <div className="alert error-alert">Verifică câmpurile marcate cu roșu.</div>}
-      <ListingFields kind={kind} values={values} errors={errors} onChange={(v) => setValues({ ...v, _autoKm: v.distanceKm !== values.distanceKm ? false : values._autoKm })} auction={kind === 'load'} auctionExtra={insightBox} />
+      <ListingFields kind={kind} values={values} errors={errors} onChange={change} auction={kind === 'load'} auctionExtra={insightBox} contactHint={editing ? '' : contactHint} />
       <div className="form-actions">
         <button type="button" className="btn" onClick={onCancel}>Anulează</button>
         <button type="submit" className="btn primary">{editing ? 'Salvează modificările' : 'Publică anunțul'}</button>

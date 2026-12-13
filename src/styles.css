@@ -791,3 +791,4 @@ section > h2 { margin: 20px 0 8px; } section > h2:first-of-type { margin-top: 4p
   .storage-notice .btns .btn, .storage-notice > .btn { flex: 1; min-height: 32px; padding: 4px 8px; }
 }
 .lp-demo-note { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 8px; }
+.contact-prefill-hint { grid-column: 1 / -1; margin: 0; }

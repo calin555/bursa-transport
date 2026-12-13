@@ -646,6 +646,7 @@ export const TERMS_VERSION = '2026-12-05';
 export { roCuiValid, ibanValid, formatIban } from './ids';
 import { roCuiValid, ibanValid } from './ids';
 import { vehicleTypesOf, normalizePostalCode } from './constants';
+import { contactScope, readLastContact, pickContactDefaults } from './contact-prefill';
 
 // amprentă ușoară a dispozitivului (hash SHA-256 local; nu se trimite nimic din care să se refacă datele)
 export async function deviceFingerprint() {
@@ -878,3 +879,64 @@ export async function recordSiteVisit({ path, utmSource, utmCampaign, referrerHo
 }
 export async function adminSiteTraffic(days = 30) { requireAdmin(); return (await run(sb.rpc('admin_site_traffic', { p_days: days }))) || []; }
 export async function adminClientErrors(limit = 100) { return run(sb.rpc('admin_client_errors', { p_limit: limit })); }
+
+// ---------------- precompletare contact la publicare ----------------
+/**
+ * Datele de contact implicite ale utilizatorului conectat, pentru formularele de publicare:
+ * profilul firmei (my_deal_contacts întoarce și contactul propriei firme), numele din profilul utilizatorului,
+ * ultimele date salvate local și, dacă tot lipsește ceva, contactul din ultimul anunț publicat de firmă.
+ */
+export async function getContactDefaults() {
+  const session = getSession();
+  if (!session.loggedIn || !session.companyId) return { contactName: '', phone: '', sources: {} };
+  const scope = contactScope(session);
+  const profile = { contactName: '', phone: '' };
+  try {
+    const rows = await run(sb.rpc('my_deal_contacts'));
+    const own = (rows || []).find((r) => r.company_id === session.companyId && r.load_id == null) || (rows || []).find((r) => r.company_id === session.companyId);
+    if (own) { profile.contactName = own.contact_name || ''; profile.phone = own.phone || ''; }
+  } catch { /* fără profil: trecem la sursele următoare */ }
+  if (!profile.contactName && session.uid) {
+    try {
+      const p = await run(sb.from('profiles').select('first_name, last_name, full_name').eq('id', session.uid).maybeSingle());
+      const full = [p?.first_name, p?.last_name].map((x) => String(x || '').trim()).filter(Boolean).join(' ') || String(p?.full_name || '').trim();
+      if (full && !full.includes('@')) profile.contactName = full;   // full_name poate fi adresa de email
+    } catch { /* ignorat */ }
+  }
+  const last = readLastContact(scope);
+  let previous = {};
+  const merged = pickContactDefaults({ profile, last });
+  if (!merged.contactName || !merged.phone) {
+    previous = await lastPublishedContact(session).catch(() => ({}));
+  }
+  return pickContactDefaults({ profile, last, previous });
+}
+
+async function lastPublishedContact(session) {
+  const [loads, trucks] = await Promise.all([
+    run(sb.from('loads_public').select('id, created_at').eq('shipper_company_id', session.companyId).order('created_at', { ascending: false }).limit(3)).catch(() => []),
+    run(sb.from('trucks').select('id, created_at').eq('carrier_company_id', session.companyId).order('created_at', { ascending: false }).limit(3)).catch(() => []),
+  ]);
+  const cand = [...(loads || []).map((r) => ({ ...r, kind: 'load' })), ...(trucks || []).map((r) => ({ ...r, kind: 'truck' }))]
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const out = { contactName: '', phone: '' };
+  for (const c of cand) {
+    let row = null;
+    if (c.kind === 'load') row = (await run(sb.rpc('load_contact', { p_load_id: c.id })).catch(() => []))?.[0];
+    else row = (await run(sb.rpc('truck_contacts', { p_ids: [c.id] })).catch(() => []))?.[0];
+    if (!out.contactName && row?.contact_name) out.contactName = row.contact_name;
+    if (!out.phone && row?.phone) out.phone = row.phone;
+    if (out.contactName && out.phone) break;
+  }
+  return out;
+}
+
+/** La editare: contactul salvat al anunțului (listele nu îl includ pentru încărcări). */
+export async function getListingContact(l) {
+  if (!l?.id || !S.loggedIn) return null;
+  try {
+    if (l.kind === 'truck') { const r = (await run(sb.rpc('truck_contacts', { p_ids: [l.id] })))?.[0]; return r ? { contactName: r.contact_name || '', phone: r.phone || '' } : null; }
+    const r = (await run(sb.rpc('load_contact', { p_load_id: l.id })))?.[0];
+    return r ? { contactName: r.contact_name || '', phone: r.phone || '' } : null;
+  } catch { return null; }
+}

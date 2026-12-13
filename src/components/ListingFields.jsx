@@ -52,7 +52,7 @@ const CountrySelect = ({ value, onChange, allowEmpty }) => (
 );
 
 /** Câmpurile formularului, folosite atât în „Adaugă”, cât și în importul din Facebook. */
-export default function ListingFields({ kind, values: v, errors = {}, onChange, auction = false, auctionExtra = null }) {
+export default function ListingFields({ kind, values: v, errors = {}, onChange, auction = false, auctionExtra = null, contactHint = '' }) {
   const set = (k) => (e) => onChange({ ...v, [k]: e && e.target ? e.target.value : e });
   const text = (k, props = {}) => <input value={v[k] ?? ''} onChange={set(k)} {...props} />;
   // Oraș cunoscut → țara se completează automat (utilizatorul o poate schimba după, dar validarea verifică potrivirea).
@@ -72,6 +72,7 @@ export default function ListingFields({ kind, values: v, errors = {}, onChange, 
     <>
       <Field label="Persoană de contact" required error={errors.contactName}>{text('contactName', { autoComplete: 'name' })}</Field>
       <Field label="Telefon" required error={errors.phone}>{text('phone', { type: 'tel', placeholder: '+40 7xx xxx xxx', autoComplete: 'tel' })}</Field>
+      {contactHint && (v.contactName || v.phone) && <p className="hint wide contact-prefill-hint" data-testid="contact-prefill-hint">{contactHint}</p>}
     </>
   );
   const notes = (
