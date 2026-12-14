@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { estimateDurationMin, fmtDuration } from '../../src/data/extra/geometry';
-import { LANGUAGES, isParcelExpired, languageLabel, validateRepost } from '../../src/data/extra/constants';
+import { DATE_PRESETS, LANGUAGES, SIZE_PRESETS, addDays, datePreset, defaultDeliverBy, firstStepOfErrors, sizePresetOf, isParcelExpired, languageLabel, validateRepost } from '../../src/data/extra/constants';
 
 describe('estimateDurationMin', () => {
   it('70 km/h fără pauză sub 4,5 h', () => {
@@ -46,5 +46,27 @@ describe('repostare', () => {
     expect(isParcelExpired({ status: 'publicat', deliverBy: '2026-12-10' }, today)).toBe(true);
     expect(isParcelExpired({ status: 'publicat', deliverBy: '2026-12-14' }, today)).toBe(false);
     expect(isParcelExpired({ status: 'rezervat', deliverBy: '2026-12-10' }, today)).toBe(false);
+  });
+});
+
+describe('asistent colet', () => {
+  it('date prestabilite', () => {
+    expect(datePreset('asap', '2026-12-14')).toBe('2026-12-14');
+    expect(datePreset('maine', '2026-12-31')).toBe('2027-01-01');
+    expect(datePreset('alta', '2026-12-14')).toBeNull();
+    expect(addDays('2026-12-14', 7)).toBe('2026-12-21');
+    expect(defaultDeliverBy('2026-12-14')).toBe('2026-12-21');
+    expect(defaultDeliverBy('')).toBe('');
+    expect(DATE_PRESETS).toHaveLength(3);
+  });
+  it('dimensiuni prestabilite', () => {
+    expect(sizePresetOf({ lengthCm: '60', widthCm: 40, heightCm: '40' }).id).toBe('mediu');
+    expect(sizePresetOf({ lengthCm: '61', widthCm: 40, heightCm: 40 })).toBeNull();
+    expect(sizePresetOf({ lengthCm: '', widthCm: '', heightCm: '' })).toBeNull();
+    expect(SIZE_PRESETS.map((x) => x.id)).toEqual(['plic', 'mic', 'mediu', 'mare']);
+  });
+  it('pasul cu erori', () => {
+    expect(firstStepOfErrors({ toCity: 'x', weightKg: 'y' })).toBe(1);
+    expect(firstStepOfErrors({ weightKg: 'y' })).toBe(2);
   });
 });

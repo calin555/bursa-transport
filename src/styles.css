@@ -917,3 +917,42 @@ button.cx-pp-chip.tog:disabled { opacity: .5; cursor: not-allowed; }
 .cx-expired { border-color: var(--amber); background: var(--amber-soft); }
 .cx-round { width: 40px; height: 40px; border-radius: 50%; padding: 0; display: grid; place-items: center; }
 .cx-by { display: block; padding: 2px 12px 0; }
+
+/* CargoExtra – asistent „Trimite un colet” */
+.cx-wiz { display: grid; gap: 12px; max-width: 560px; margin: 0 auto; }
+.cx-wiz h2, .cx-wiz h3 { margin: 0; }
+.cx-wiz-step { margin: 0; }
+.cx-wiz-bar { display: flex; align-items: center; gap: 10px; }
+.cx-wiz-back { width: 48px; height: 48px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--text); display: grid; place-items: center; cursor: pointer; }
+.cx-wiz-places { display: grid; gap: 0; }
+.cx-wiz-place { display: flex; gap: 12px; align-items: flex-start; }
+.cx-wiz-place-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.cx-wiz-place-main input { min-height: 48px; }
+.cx-wiz-dot { width: 14px; height: 14px; margin-top: 30px; flex-shrink: 0; background: var(--primary); border-radius: 50%; }
+.cx-wiz-dot.to { background: var(--amber); border-radius: 3px; }
+.cx-wiz-divider { position: relative; height: 32px; display: flex; align-items: center; }
+.cx-wiz-line { position: absolute; left: 6px; top: -22px; bottom: -22px; border-left: 2px dotted var(--line-2); }
+.cx-wiz-swap { position: relative; margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--surface); color: var(--primary-text); display: grid; place-items: center; cursor: pointer; box-shadow: var(--shadow); }
+.cx-wiz-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.cx-wiz-tile { display: grid; justify-items: center; gap: 6px; min-height: 84px; padding: 12px 6px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--text-2); font: inherit; font-size: .875rem; font-weight: 600; cursor: pointer; text-align: center; }
+.cx-wiz-tile svg { width: 24px; height: 24px; }
+.cx-wiz-tile.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-text); box-shadow: inset 0 0 0 1px var(--primary); }
+.cx-wiz-cta { width: 100%; min-height: 52px; justify-content: center; font-size: 1.0625rem; }
+.cx-wiz-note { display: flex; align-items: flex-start; gap: 6px; justify-content: center; text-align: center; margin: 0; }
+.cx-wiz-cards { display: grid; gap: 8px; margin-top: 8px; }
+.cx-wiz-opt { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--surface); color: var(--text); cursor: pointer; font: inherit; text-align: left; width: 100%; }
+.cx-wiz-opt > svg { width: 24px; height: 24px; flex-shrink: 0; color: var(--primary-text); }
+.cx-wiz-opt > span { display: grid; }
+.cx-wiz-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.cx-wiz-opt.on { border-color: var(--primary); background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+.cx-wiz-opt:focus-within { box-shadow: var(--focus); }
+.cx-wiz-opt.more { justify-content: center; color: var(--primary-text); }
+.cx-wiz-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 4px; border: 1px solid var(--line-2); border-radius: var(--r); overflow: hidden; }
+.cx-wiz-seg button { min-height: 48px; padding: 6px 8px; border: 0; background: var(--surface); color: var(--text-2); font: inherit; font-size: .875rem; cursor: pointer; }
+.cx-wiz-seg button + button { border-left: 1px solid var(--line-2); }
+.cx-wiz-seg button.on { background: var(--primary-soft); color: var(--primary-text); font-weight: 650; }
+.cx-wiz-summary { display: grid; gap: 10px; }
+.cx-wiz-summary .row { justify-content: space-between; }
+.cx-wiz-rec summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; gap: 6px; }
+.cx-wiz .has-error .field-label, .cx-wiz .has-error > .error { color: var(--red); }
+.cx-wiz input[type='date'], .cx-wiz input[type='number'], .cx-wiz input[type='tel'] { min-height: 48px; }

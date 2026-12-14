@@ -164,3 +164,35 @@ export function validateRepost(availableFrom, deliverBy, today = new Date().toIS
 }
 // cererea a expirat: expeditorul, colet încă deschis și termenul depășit
 export const isParcelExpired = (p, today = new Date().toISOString().slice(0, 10)) => !!p?.deliverBy && ['publicat', 'oferta_primita'].includes(p.status) && String(p.deliverBy).slice(0, 10) < today;
+
+// ---- Asistentul „Trimite un colet” (helperi puri) ----
+export const addDays = (iso, n) => new Date(+new Date(iso + 'T12:00:00') + n * 86400e3).toISOString().slice(0, 10);
+export const todayIso = () => new Date().toISOString().slice(0, 10);
+// „Când trebuie trimis?”: asap = azi, maine = mâine, alta = alegere manuală (null → nu se schimbă data)
+export const DATE_PRESETS = [['asap', 'Cât mai curând'], ['maine', 'Mâine'], ['alta', 'Altă dată']];
+export function datePreset(id, today = todayIso()) {
+  if (id === 'asap') return today;
+  if (id === 'maine') return addDays(today, 1);
+  return null;
+}
+export const DEFAULT_DELIVERY_DAYS = 7;
+export const defaultDeliverBy = (availableFrom) => (availableFrom ? addDays(availableFrom, DEFAULT_DELIVERY_DAYS) : '');
+
+export const SIZE_PRESETS = [
+  { id: 'plic', label: 'Plic', l: 35, w: 25, h: 2, hint: '≤ 1 kg' },
+  { id: 'mic', label: 'Mic', l: 40, w: 30, h: 20, hint: '40×30×20 cm' },
+  { id: 'mediu', label: 'Mediu', l: 60, w: 40, h: 40, hint: '60×40×40 cm' },
+  { id: 'mare', label: 'Mare', l: 80, w: 60, h: 60, hint: '80×60×60 cm' },
+];
+// presetul care corespunde exact dimensiunilor; null dacă nu e niciunul
+export const sizePresetOf = (f) => SIZE_PRESETS.find((x) => +f.lengthCm === x.l && +f.widthCm === x.w && +f.heightCm === x.h) || null;
+
+export const CATEGORY_HINTS = {
+  documente: 'Acte, contracte, plicuri', haine: 'Îmbrăcăminte și încălțăminte', bagaje: 'Valize, genți, rucsacuri', colete_personale: 'Cutii cu lucruri personale',
+  cadouri: 'Cadouri ambalate', piese_auto: 'Piese și accesorii auto', biciclete: 'Biciclete și trotinete', electronice: 'Telefoane, laptopuri, aparate',
+  scule: 'Scule și unelte', obiecte_mici: 'Obiecte mici și ușoare', altele_permise: 'Alte bunuri permise',
+};
+export const CATEGORIES_PRIMARY = 5; // câte categorii se văd înainte de „Alte tipuri”
+// câmpurile din pasul 1 (restul sunt în pasul 2)
+export const WIZARD_STEP1_FIELDS = ['fromCity', 'toCity', 'availableFrom'];
+export const firstStepOfErrors = (errors) => (Object.keys(errors || {}).some((k) => WIZARD_STEP1_FIELDS.includes(k)) ? 1 : 2);

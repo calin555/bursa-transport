@@ -45,7 +45,7 @@ export function rememberPlace(place) {
   if (!place?.name || !/^[A-Z]{2}$/.test(place.country || '') || !Number.isFinite(+place.lat) || !Number.isFinite(+place.lon)) return;
   const m = load(), k = normName(place.name);
   m.delete(k);
-  m.set(k, { name: place.name, country: place.country, lat: +place.lat, lon: +place.lon });
+  m.set(k, { name: place.name, country: place.country, region: place.region || '', lat: +place.lat, lon: +place.lon });
   while (m.size > MAX) m.delete(m.keys().next().value);
   try { globalThis.localStorage?.setItem(KEY, JSON.stringify([...m])); } catch { /* ignorat */ }
 }

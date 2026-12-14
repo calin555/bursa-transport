@@ -17,7 +17,7 @@ export function placeOf(name) {
   const country = countryOfCity(n);
   if (c?.exact && country) return { name: n, country, lat: c.pos[0], lon: c.pos[1] };
   const k = lookupPlace(n);
-  return k ? { name: n, country: k.country, lat: k.lat, lon: k.lon } : null;
+  return k ? { name: n, country: k.country, region: k.region || '', lat: k.lat, lon: k.lon } : null;
 }
 
 export function Field({ label, error, children, required, hint, wide }) {

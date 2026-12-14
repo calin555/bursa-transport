@@ -1,10 +1,10 @@
 // CargoExtra – formulare: profil, publicare traseu (șofer), publicare colet (client).
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpDown, Bike, Briefcase, Calendar, CalendarDays, Check, ChevronDown, ChevronUp, FileText, Gift, Hammer, Package, Plus, Shirt, ShieldCheck, Smartphone, Sun, Trash2, Wrench, Zap } from 'lucide-react';
 import * as api from '../../data/api';
 import { money } from '../ui';
 import { CityInput, Field, LegalNote, PriceSplit, nav, placeOf } from './bits';
-import { CATEGORIES, CATEGORY_IDS, DETOUR_OPTIONS, EXTRA_VEHICLES, LANGUAGES, MAX_LANGUAGES, ROLES, VERIFICATION, forbiddenTerms, isDriverRole, validateParcel, validateRoute, volumeL } from '../../data/extra/constants';
+import { CATEGORIES, CATEGORIES_PRIMARY, CATEGORY_HINTS, CATEGORY_IDS, DATE_PRESETS, SIZE_PRESETS, datePreset, defaultDeliverBy, firstStepOfErrors, sizePresetOf, todayIso, DETOUR_OPTIONS, EXTRA_VEHICLES, LANGUAGES, MAX_LANGUAGES, ROLES, VERIFICATION, forbiddenTerms, isDriverRole, validateParcel, validateRoute, volumeL } from '../../data/extra/constants';
 import { estimatePrice, splitPrice } from '../../data/extra/pricing';
 import { buildRoutePath, routingConfigured } from '../../data/extra/routing';
 import { densify, haversineKm, ROAD_FACTOR } from '../../data/extra/geometry';
@@ -189,24 +189,73 @@ export function RouteForm({ say, reload }) {
 }
 
 const emptyParcel = () => {
-  const d = (n) => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10);
+  const today = todayIso();
   return {
-    fromCity: '', toCity: '', pickupAddress: '', deliveryAddress: '', availableFrom: d(1), deliverBy: d(10), category: 'colete_personale', description: '',
+    fromCity: '', toCity: '', pickupAddress: '', deliveryAddress: '', availableFrom: today, deliverBy: defaultDeliverBy(today), category: 'colete_personale', description: '',
     weightKg: '', lengthCm: '', widthCm: '', heightCm: '', declaredValueEur: '', fragile: false, budgetEur: '', recipientName: '', recipientPhone: '',
     pickupMode: 'parcare', deliveryMode: 'parcare', meetingFlexible: true, contentDeclared: false,
   };
 };
 
-export function ParcelForm({ say, reload, cfg }) {
+const CAT_ICON = { documente: FileText, haine: Shirt, bagaje: Briefcase, cadouri: Gift, piese_auto: Wrench, biciclete: Bike, electronice: Smartphone, scule: Hammer };
+const DATE_ICON = { asap: Zap, maine: Sun, alta: CalendarDays };
+const placeNote = (pl) => (pl ? [pl.region, pl.country].filter(Boolean).join(' · ') : '');
+const fmtLong = (iso) => (iso ? new Date(iso + 'T12:00:00').toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' }) : 'nespecificat');
+
+function RouteDots({ from, to, fromNote, toNote }) {
+  return (
+    <ol className="cx-ph-route" aria-label="Traseul coletului">
+      <li><b>{from || 'nespecificat'}</b>{fromNote && <span className="muted small">{fromNote}</span>}</li>
+      <li><b>{to || 'nespecificat'}</b>{toNote && <span className="muted small">{toNote}</span>}</li>
+    </ol>
+  );
+}
+
+export function ParcelForm({ say, reload, cfg, go }) {
   const [f, setF] = useState(emptyParcel);
+  const [step, setStep] = useState(1);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const [dateMode, setDateMode] = useState('asap');
+  const [deliverTouched, setDeliverTouched] = useState(false);
+  const [sizeOther, setSizeOther] = useState(false);
+  const [moreCats, setMoreCats] = useState(false);
+  const [recOpen, setRecOpen] = useState(false);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e?.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e }));
   const a = placeOf(f.fromCity), b = placeOf(f.toCity);
   const km = a && b ? Math.round(haversineKm([a.lat, a.lon], [b.lat, b.lon]) * ROAD_FACTOR) : null;
   const est = f.weightKg ? estimatePrice(f, { km, tariffs: cfg?.tariffs || undefined }) : null;
   const split = +f.budgetEur > 0 ? splitPrice(+f.budgetEur, api.extraCommission(cfg), { isCompany: false }) : null;
   const bad = forbiddenTerms(f.description);
+  const preset = sizePresetOf(f);
+  const showDims = sizeOther || (!preset && !!(f.lengthCm || f.widthCm || f.heightCm));
+  const catIdx = CATEGORY_IDS.indexOf(f.category);
+  const catsOpen = moreCats || catIdx >= CATEGORIES_PRIMARY;
+  const goStep = (n) => { setStep(n); window.scrollTo?.({ top: 0 }); };
+
+  const pickDate = (id) => {
+    setDateMode(id);
+    const d = datePreset(id);
+    if (d) setF((s) => ({ ...s, availableFrom: d, deliverBy: deliverTouched ? s.deliverBy : defaultDeliverBy(d) }));
+  };
+  const setAvail = (e) => { const v = e.target.value; setF((s) => ({ ...s, availableFrom: v, deliverBy: deliverTouched ? s.deliverBy : defaultDeliverBy(v) })); };
+  const swap = () => setF((s) => ({ ...s, fromCity: s.toCity, toCity: s.fromCity }));
+  const pickSize = (x) => { setSizeOther(false); setF((s) => ({ ...s, lengthCm: String(x.l), widthCm: String(x.w), heightCm: String(x.h) })); };
+
+  const step1Errors = () => {
+    const e = {};
+    if (!f.fromCity || !a) e.fromCity = f.fromCity ? 'Alege o localitate din listă.' : 'Alege localitatea de preluare.';
+    if (!f.toCity || !b) e.toCity = f.toCity ? 'Alege o localitate din listă.' : 'Alege localitatea de destinație.';
+    if (a && b && a.name === b.name && a.country === b.country) e.toCity = 'Destinația trebuie să difere de locul de preluare.';
+    if (!f.availableFrom) e.availableFrom = 'Alege data.';
+    return e;
+  };
+  const next = () => {
+    const e = step1Errors();
+    setErrors(e);
+    if (Object.keys(e).length) { focusError(); return; }
+    goStep(2);
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -214,7 +263,12 @@ export function ParcelForm({ say, reload, cfg }) {
     if (f.fromCity && !a) errs.fromCity = 'Alege o localitate din listă.';
     if (f.toCity && !b) errs.toCity = 'Alege o localitate din listă.';
     setErrors(errs);
-    if (Object.keys(errs).length) { focusError(); return; }
+    if (Object.keys(errs).length) {
+      if (firstStepOfErrors(errs) === 1) goStep(1);
+      if (errs.recipientName || errs.recipientPhone) setRecOpen(true);
+      focusError();
+      return;
+    }
     setBusy(true);
     try {
       const p = await api.extraPublishParcel({
@@ -231,50 +285,148 @@ export function ParcelForm({ say, reload, cfg }) {
     setBusy(false);
   };
 
+  const errCount = Object.keys(errors).length;
+  const segment = (key, opts) => (
+    <div className="cx-wiz-seg" role="radiogroup">
+      {opts.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f[key] === v} className={f[key] === v ? 'on' : ''} onClick={() => setF((s) => ({ ...s, [key]: v }))}>{l}</button>)}
+    </div>
+  );
+
+  if (step === 1) {
+    return (
+      <form className="cx-wiz" onSubmit={(e) => { e.preventDefault(); next(); }} noValidate>
+        <p className="cx-wiz-step muted small">Pasul 1 din 2</p>
+        <h2>Trimite un colet</h2>
+        {errCount > 0 && <div className="alert error-alert">Verifică câmpurile marcate cu roșu.</div>}
+        <section className="card cx-wiz-places">
+          <div className={`cx-wiz-place${errors.fromCity ? ' has-error' : ''}`}>
+            <span className="cx-wiz-dot from" aria-hidden />
+            <div className="cx-wiz-place-main"><label className="field-label" htmlFor="cx-from">De la</label>
+              <CityInput id="cx-from" value={f.fromCity} onChange={set('fromCity')} placeholder="Localitatea de preluare" />
+              {a && <span className="muted small">{placeNote(a)}</span>}{errors.fromCity && <span className="error">{errors.fromCity}</span>}</div>
+          </div>
+          <div className="cx-wiz-divider"><span className="cx-wiz-line" aria-hidden /><button type="button" className="cx-wiz-swap" onClick={swap} aria-label="Inversează localitățile"><ArrowUpDown className="ico-sm" aria-hidden /></button></div>
+          <div className={`cx-wiz-place${errors.toCity ? ' has-error' : ''}`}>
+            <span className="cx-wiz-dot to" aria-hidden />
+            <div className="cx-wiz-place-main"><label className="field-label" htmlFor="cx-to">Până la</label>
+              <CityInput id="cx-to" value={f.toCity} onChange={set('toCity')} placeholder="Localitatea de destinație" />
+              {b && <span className="muted small">{placeNote(b)}</span>}{errors.toCity && <span className="error">{errors.toCity}</span>}</div>
+          </div>
+        </section>
+
+        <section className="card">
+          <h3>Când trebuie trimis?</h3>
+          <div className="cx-wiz-tiles" role="radiogroup" aria-label="Când trebuie trimis?">
+            {DATE_PRESETS.map(([id, label]) => {
+              const Icon = DATE_ICON[id] || Calendar;
+              return <button key={id} type="button" role="radio" aria-checked={dateMode === id} className={`cx-wiz-tile${dateMode === id ? ' on' : ''}`} onClick={() => pickDate(id)}><Icon aria-hidden /><span>{label}</span></button>;
+            })}
+          </div>
+          {dateMode === 'alta' && <Field label="Disponibil de la" required error={errors.availableFrom}><input type="date" min={todayIso()} value={f.availableFrom} onChange={setAvail} /></Field>}
+        </section>
+
+        <button type="submit" className="btn primary cx-wiz-cta">Continuă <ArrowRight className="ico-sm" aria-hidden /></button>
+        <p className="cx-wiz-note small muted"><ShieldCheck className="ico-sm" aria-hidden /> Cerere gratuită. Adresele și datele destinatarului le vede doar șoferul cu care confirmi comanda.</p>
+        <div className="form-actions"><button type="button" className="btn" onClick={() => nav('')}>Anulează</button></div>
+      </form>
+    );
+  }
+
+  const visibleCats = catsOpen ? CATEGORIES : CATEGORIES.slice(0, CATEGORIES_PRIMARY);
   return (
-    <form className="card form-card" onSubmit={submit} noValidate>
-      <h2>Trimite un colet</h2>
-      <p className="muted">Formular simplu: unde, când, ce trimiți. Adresele și datele destinatarului le vede doar șoferul cu care confirmi comanda.</p>
-      {Object.keys(errors).length > 0 && <div className="alert error-alert">Verifică câmpurile marcate cu roșu.</div>}
-      <div className="form-grid">
-        <Field label="Localitatea de preluare" required error={errors.fromCity}><CityInput value={f.fromCity} onChange={set('fromCity')} /></Field>
-        <Field label="Localitatea de destinație" required error={errors.toCity}><CityInput value={f.toCity} onChange={set('toCity')} /></Field>
-        <Field label="Preluare" required error={errors.pickupMode}><select value={f.pickupMode} onChange={set('pickupMode')}><option value="parcare">Mă întâlnesc cu șoferul (parcare, benzinărie)</option><option value="adresa">De la adresa mea</option></select></Field>
-        <Field label="Livrare" required error={errors.deliveryMode}><select value={f.deliveryMode} onChange={set('deliveryMode')}><option value="parcare">Destinatarul se întâlnește cu șoferul</option><option value="adresa">La adresa destinatarului</option></select></Field>
-        {f.pickupMode === 'adresa' && <Field label="Adresa de preluare" required error={errors.pickupAddress} hint="Privată – vizibilă doar șoferului după confirmare."><input value={f.pickupAddress} maxLength={300} onChange={set('pickupAddress')} autoComplete="street-address" /></Field>}
-        {f.deliveryMode === 'adresa' && <Field label="Adresa de livrare" required error={errors.deliveryAddress} hint="Privată – vizibilă doar șoferului după confirmare."><input value={f.deliveryAddress} maxLength={300} onChange={set('deliveryAddress')} /></Field>}
-        <label className="row small field wide"><input type="checkbox" checked={f.meetingFlexible} onChange={set('meetingFlexible')} /> Sunt flexibil(ă) privind locul de întâlnire (pot veni la un punct sigur de pe traseul șoferului)</label>
-        <Field label="Disponibil de la" required error={errors.availableFrom}><input type="date" value={f.availableFrom} onChange={set('availableFrom')} /></Field>
-        <Field label="Termen maxim de livrare" required error={errors.deliverBy}><input type="date" value={f.deliverBy} onChange={set('deliverBy')} /></Field>
-        <Field label="Tipul obiectului" required error={errors.category}><select value={f.category} onChange={set('category')}>{CATEGORIES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+    <form className="cx-wiz" onSubmit={submit} noValidate>
+      <div className="cx-wiz-bar">
+        <button type="button" className="cx-wiz-back" onClick={() => goStep(1)} aria-label="Înapoi la pasul 1"><ArrowLeft aria-hidden /></button>
+        <div><h2>Detaliile coletului</h2><p className="cx-wiz-step muted small">Pasul 2 din 2</p></div>
+      </div>
+      {errCount > 0 && <div className="alert error-alert">Verifică câmpurile marcate cu roșu.</div>}
+
+      <section className="card cx-wiz-summary">
+        <RouteDots from={a?.name || f.fromCity} to={b?.name || f.toCity} fromNote={placeNote(a)} toNote={placeNote(b)} />
+        <div className="row"><span className="cx-pp-chip"><Calendar className="ico-sm" aria-hidden /> {fmtLong(f.availableFrom)}</span>
+          <button type="button" className="link" onClick={() => goStep(1)}>Modifică</button></div>
+      </section>
+
+      <section className={`card${errors.category ? ' has-error' : ''}`}>
+        <h3>Ce trimiți?</h3>
+        <div className="cx-wiz-cards" role="radiogroup" aria-label="Ce trimiți?">
+          {visibleCats.map(([k, l]) => {
+            const Icon = CAT_ICON[k] || Package;
+            return (
+              <label key={k} className={`cx-wiz-opt${f.category === k ? ' on' : ''}`}>
+                <input type="radio" name="cx-category" value={k} checked={f.category === k} onChange={set('category')} />
+                <Icon aria-hidden /><span><b>{l}</b><span className="muted small">{CATEGORY_HINTS[k]}</span></span>
+              </label>
+            );
+          })}
+          {CATEGORIES.length > CATEGORIES_PRIMARY && (
+            <button type="button" className="cx-wiz-opt more" aria-expanded={catsOpen} onClick={() => setMoreCats((v) => !v)}>
+              {catsOpen ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}<span><b>{catsOpen ? 'Mai puține tipuri' : 'Alte tipuri'}</b></span>
+            </button>
+          )}
+        </div>
+        {errors.category && <span className="error">{errors.category}</span>}
+      </section>
+
+      <section className="card stack">
+        <h3>Cât de mare este?</h3>
+        <div className="cx-pp-chips" role="radiogroup" aria-label="Dimensiune">
+          {SIZE_PRESETS.map((x) => <button key={x.id} type="button" role="radio" aria-checked={!showDims && preset?.id === x.id} className={`cx-pp-chip tog${!showDims && preset?.id === x.id ? ' on' : ''}`} onClick={() => pickSize(x)}>{x.label} <span className="muted small">{x.hint}</span></button>)}
+          <button type="button" role="radio" aria-checked={showDims} className={`cx-pp-chip tog${showDims ? ' on' : ''}`} onClick={() => setSizeOther(true)}>Altă dimensiune</button>
+        </div>
+        {(errors.lengthCm || errors.widthCm || errors.heightCm) && !showDims && <span className="error">{errors.lengthCm || errors.widthCm || errors.heightCm}</span>}
+        {showDims && (
+          <Field label="Dimensiuni L × l × h (cm)" required error={errors.lengthCm || errors.widthCm || errors.heightCm} hint={f.lengthCm && f.widthCm && f.heightCm ? `Volum: ${volumeL(+f.lengthCm, +f.widthCm, +f.heightCm)} litri` : ''}>
+            <div className="row"><input aria-label="Lungime" type="number" min="1" value={f.lengthCm} onChange={set('lengthCm')} /><input aria-label="Lățime" type="number" min="1" value={f.widthCm} onChange={set('widthCm')} /><input aria-label="Înălțime" type="number" min="1" value={f.heightCm} onChange={set('heightCm')} /></div>
+          </Field>
+        )}
         <Field label="Greutate (kg)" required error={errors.weightKg}><input type="number" min="0.05" step="0.1" inputMode="decimal" value={f.weightKg} onChange={set('weightKg')} /></Field>
+        <label className="row small"><input type="checkbox" checked={f.fragile} onChange={set('fragile')} /> Fragil</label>
+      </section>
+
+      <section className="card stack">
         <Field label="Descrierea exactă a conținutului" required error={errors.description} wide hint="ex. „2 geci de iarnă și o pereche de ghete, în cutie de carton”. Fără date personale.">
           <textarea rows={3} maxLength={1000} value={f.description} onChange={set('description')} />
         </Field>
         {bad.length > 0 && !errors.description && <div className="alert error-alert">Conținut nepermis prin CargoExtra: {bad.join(', ')}.</div>}
-        <Field label="Dimensiuni L × l × h (cm)" required error={errors.lengthCm || errors.widthCm || errors.heightCm} hint={f.lengthCm && f.widthCm && f.heightCm ? `Volum: ${volumeL(+f.lengthCm, +f.widthCm, +f.heightCm)} litri` : ''}>
-          <div className="row"><input aria-label="Lungime" type="number" min="1" value={f.lengthCm} onChange={set('lengthCm')} /><input aria-label="Lățime" type="number" min="1" value={f.widthCm} onChange={set('widthCm')} /><input aria-label="Înălțime" type="number" min="1" value={f.heightCm} onChange={set('heightCm')} /></div>
-        </Field>
         <Field label="Valoare declarată (€)" error={errors.declaredValueEur} hint="Nu este asigurare. Asigurările prin parteneri vor veni ulterior."><input type="number" min="0" value={f.declaredValueEur} onChange={set('declaredValueEur')} /></Field>
-        <label className="row small"><input type="checkbox" checked={f.fragile} onChange={set('fragile')} /> Fragil</label>
         <Field label="Bugetul oferit (€)" required error={errors.budgetEur} hint={est ? `Tarif orientativ: ${money(est.min)} – ${money(est.max)}` : 'Completează greutatea pentru un tarif orientativ.'}>
-          <div className="row"><input type="number" min="1" inputMode="decimal" value={f.budgetEur} onChange={set('budgetEur')} />{est && <button type="button" className="btn small" onClick={() => setF((s) => ({ ...s, budgetEur: String(est.recommended) }))}>Folosește {money(est.recommended)}</button>}</div>
+          <div className="row"><input type="number" min="1" inputMode="decimal" value={f.budgetEur} onChange={set('budgetEur')} />{est && <button type="button" className="btn small" onClick={() => setF((s) => ({ ...s, budgetEur: String(est.recommended) }))}>Folosește estimarea ({money(est.recommended)})</button>}</div>
         </Field>
         {split && <PriceSplit split={split} label="Bugetul tău" />}
-        <Field label="Numele destinatarului" required error={errors.recipientName} hint="Privat – vizibil doar șoferului după confirmare."><input value={f.recipientName} maxLength={80} onChange={set('recipientName')} autoComplete="off" /></Field>
-        <Field label="Telefonul destinatarului" required error={errors.recipientPhone}><input type="tel" value={f.recipientPhone} maxLength={20} onChange={set('recipientPhone')} autoComplete="off" /></Field>
-        <p className="hint field wide">Fotografiile coletului vor putea fi adăugate în curând (faza 2). Șoferul fotografiază coletul la preluare.</p>
-        <label className={`row small field wide${errors.contentDeclared ? ' has-error' : ''}`}>
+      </section>
+
+      <section className="card stack">
+        <div className={errors.pickupMode ? 'has-error' : ''}><span className="field-label">Preluare</span>
+          {segment('pickupMode', [['parcare', 'Mă întâlnesc cu șoferul'], ['adresa', 'De la adresa mea']])}</div>
+        {f.pickupMode === 'adresa' && <Field label="Adresa de preluare" required error={errors.pickupAddress} hint="Privată – vizibilă doar șoferului după confirmare."><input value={f.pickupAddress} maxLength={300} onChange={set('pickupAddress')} autoComplete="street-address" /></Field>}
+        <div className={errors.deliveryMode ? 'has-error' : ''}><span className="field-label">Livrare</span>
+          {segment('deliveryMode', [['parcare', 'Destinatarul se întâlnește cu șoferul'], ['adresa', 'La adresa destinatarului']])}</div>
+        {f.deliveryMode === 'adresa' && <Field label="Adresa de livrare" required error={errors.deliveryAddress} hint="Privată – vizibilă doar șoferului după confirmare."><input value={f.deliveryAddress} maxLength={300} onChange={set('deliveryAddress')} /></Field>}
+        <label className="row small"><input type="checkbox" checked={f.meetingFlexible} onChange={set('meetingFlexible')} /> Sunt flexibil(ă) privind locul de întâlnire (pot veni la un punct sigur de pe traseul șoferului)</label>
+      </section>
+
+      <details className="card cx-wiz-rec" open={recOpen || !!(errors.recipientName || errors.recipientPhone)} onToggle={(e) => setRecOpen(e.currentTarget.open)}>
+        <summary><b>Destinatar</b> <span className="muted small">(obligatoriu)</span></summary>
+        <div className="stack">
+          <Field label="Numele destinatarului" required error={errors.recipientName} hint="Privat – vizibil doar șoferului după confirmare."><input value={f.recipientName} maxLength={80} onChange={set('recipientName')} autoComplete="off" /></Field>
+          <Field label="Telefonul destinatarului" required error={errors.recipientPhone}><input type="tel" value={f.recipientPhone} maxLength={20} onChange={set('recipientPhone')} autoComplete="off" /></Field>
+        </div>
+      </details>
+
+      <section className="card stack">
+        <Field label="Termen maxim de livrare" required error={errors.deliverBy}><input type="date" value={f.deliverBy} min={f.availableFrom || undefined} onChange={(e) => { setDeliverTouched(true); set('deliverBy')(e); }} /></Field>
+        <label className={`row small${errors.contentDeclared ? ' has-error' : ''}`}>
           <input type="checkbox" checked={f.contentDeclared} onChange={set('contentDeclared')} />
           <span>Declar că am descris exact conținutul și că nu trimit bunuri interzise (droguri, arme, explozivi, artificii, mărfuri periculoase, bunuri furate, numerar, conținut necunoscut). Șoferul poate verifica și refuza coletul.</span>
         </label>
-        {errors.contentDeclared && <span className="error field wide">{errors.contentDeclared}</span>}
-      </div>
-      <LegalNote />
-      <div className="form-actions">
-        <button type="button" className="btn" onClick={() => nav('')}>Anulează</button>
-        <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Se publică…' : 'Publică coletul'}</button>
-      </div>
+        {errors.contentDeclared && <span className="error">{errors.contentDeclared}</span>}
+        <LegalNote />
+      </section>
+
+      <button type="submit" className="btn primary cx-wiz-cta" disabled={busy}>{busy ? 'Se publică…' : <>Publică cererea <ArrowRight className="ico-sm" aria-hidden /></>}</button>
+      <p className="cx-wiz-note small muted">Primești oferte de la șoferii care merg pe direcția ta. Alegi doar dacă îți convine.</p>
+      <p className="cx-wiz-note small"><button type="button" className="link" onClick={() => (go ? go('extra', 'activitate') : nav('activitate'))}>Vezi coletele mele →</button></p>
     </form>
   );
 }
