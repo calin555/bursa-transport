@@ -1077,6 +1077,8 @@ export async function extraListParcels() { return camel(await run(sb.from('extra
 export async function extraMyActivity() { if (!S.loggedIn) return null; return camel(await run(sb.rpc('extra_my_activity'))); }
 export async function extraParcelDetail(id) { if (!UUID.test(String(id || ''))) return null; return camel(await run(sb.rpc('extra_parcel_detail', { p_parcel: id }))); }
 export async function extraUserRating(userId) { return camel(await run(sb.rpc('extra_user_rating', { p_user: userId }))); }
+export async function extraPublicProfile(userId) { requireUser(); return camel(await run(sb.rpc('extra_public_profile', { p_user: userId }))); }
+export async function extraSetLanguages(langs) { requireUser(); return camel(await run(sb.rpc('extra_set_languages', { p_langs: Array.isArray(langs) ? langs : [] }))); }
 export async function extraTrack(token) { return camel(await run(sb.rpc('extra_track', { p_token: String(token || '').trim() }))); }
 
 export async function extraUpsertProfile(role, displayName) { requireUser(); return camel(await run(sb.rpc('extra_upsert_profile', { p_role: role, p_display_name: String(displayName || '').trim() }))); }
@@ -1089,6 +1091,8 @@ export async function extraRepublishRoute(id, departAt, arriveAt) { requireUser(
 
 export async function extraPublishParcel(d) { requireUser(); return camel(await run(sb.rpc('extra_publish_parcel', { p: snake(d) }))); }
 export async function extraCancelParcel(id) { requireUser(); await run(sb.rpc('extra_cancel_parcel', { p_parcel: id })); }
+
+export async function extraRepostParcel(id, availableFrom, deliverBy) { requireUser(); return camel(await run(sb.rpc('extra_repost_parcel', { p_parcel: id, p_available_from: availableFrom, p_deliver_by: deliverBy }))); }
 
 export async function extraMakeOffer(parcelId, routeId, price, message) { requireUser(); return camel(await run(sb.rpc('extra_make_offer', { p_parcel: parcelId, p_route: routeId, p_price: Number(price), p_message: nn(message) }))); }
 export async function extraRequestTransport(routeId, parcelId, price, message) { requireUser(); return camel(await run(sb.rpc('extra_request_transport', { p_route: routeId, p_parcel: parcelId, p_price: Number(price), p_message: nn(message) }))); }

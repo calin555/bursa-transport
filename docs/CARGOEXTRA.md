@@ -16,6 +16,8 @@ Același cont și aceeași autentificare ca CargoBursa, dar **anunțuri, comenzi
 
 **Activarea comercială (prod) necesită validare juridică** – vezi §9.
 
+**Geocodare:** localitățile care nu sunt în lista locală (`src/data/geo.js`) se caută prin Photon (`photon.komoot.io`, date OpenStreetMap, © OpenStreetMap contributors); `src/data/extra/geocode.js`, rezultatele alese se țin minte local (max. 200). CSP `connect-src` include `https://photon.komoot.io`.
+
 ## 1. Arhitectură
 
 - Frontend: `src/components/extra/*.jsx` (rută `#/extra/...`), logică pură în `src/data/extra/*.js` (matching, tarif, statusuri, validare) cu teste în `tests/unit/extra-*.test.js`.
@@ -135,6 +137,13 @@ Gardă comună `private.extra_guard()`: utilizator autentificat; `cargoextra_ena
 - `extra_upsert_profile`: `display_name` fără cifre, `@`, `http`, `www`; schimbarea numelui unui profil verificat îl readuce la `neverificat`. `extra_make_offer` cere profil verificat când `cargoextra_require_verified_driver` e activ.
 - `waypoints` se reconstruiesc pe server (`name`, `country` de 2 litere majuscule, `lat`, `lon`; chei lipsă = eroare). Coordonatele coletului se rotunjesc la 2 zecimale.
 - GDPR: ștergerea contului nu e blocată; referințele către utilizator devin `null` (`ON DELETE SET NULL`), adresele/destinatarul expeditorului șters se șterg, iar actorul din `extra_order_events` se anonimizează. Retenție: `private.extra_purge_private()` (pg_cron zilnic) șterge adresele și destinatarul coletelor `livrat/anulat/ascuns` mai vechi de 90 de zile.
+
+**Profil public și repostare (migrația `20261215090000_cargoextra_public_profile.sql`, teste `19_cargoextra_public_profile.sql`):**
+- `extra_profiles.languages text[]` (implicit `{}`, max. 8 coduri ISO din: ro, en, de, it, es, fr, hu, pl, bg, uk, ru, pt, nl, tr, el, cs, sk, sr, hr, sv, da, no, fi; verificat prin `private.extra_langs_ok`).
+- `extra_set_languages(p_langs text[]) → extra_profiles` (auth, profil propriu): deduplică, litere mici, validează.
+- `extra_public_profile(p_user uuid) → jsonb` (doar auth, modul activ sau admin; anon → 42501; `null` fără profil): `{user_id, display_name, role, kind, member_since, verified, languages, code, rating_avg, rating_count, delivered_as_driver, active_routes}`; fără email, telefon, CUI, note de verificare.
+- `extra_repost_parcel(p_parcel uuid, p_available_from date, p_deliver_by date) → extra_parcels` (expeditor; colet `publicat/oferta_primita`; `p_available_from ≥ azi`, `p_deliver_by ≤ azi + 120`; ofertele rămân; rate limit 30/zi).
+- `extra_send_message`: expeditorul poate porni un fir nou cu un șofer care are cel puțin un traseu `activ`, cât timp coletul e `publicat/oferta_primita`.
 
 ### View-uri publice (fără date personale; `grant select` anon + authenticated)
 - `extra_routes_public`: traseele `activ` cu `depart_at > now() - 1 day`: id, orașe/țări, waypoints, path, route_km, route_source, depart_at, arrive_at, vehicle_type, capacitatea **rămasă** pe cel mai încărcat segment (`free_weight_kg`, `free_volume_l`), dimensiuni max, categorii, max_detour_km, opțiuni de predare, min_price_eur, recurrence, `driver_user` (uuid, pentru rating), `driver_name` (display_name), `driver_verified`.

@@ -75,3 +75,17 @@ function segDist(p, a, b) {
   const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
 }
+
+// Durată estimată de condus: 70 km/h în medie + 45 min pauză la fiecare 4,5 h complete de condus. null dacă km invalid.
+export const AVG_DRIVE_KMH = 70;
+export function estimateDurationMin(km) {
+  const k = Number(km);
+  if (km == null || km === '' || !Number.isFinite(k) || k < 0) return null;
+  const drive = (k / AVG_DRIVE_KMH) * 60;
+  return Math.round(drive + Math.floor(drive / 270) * 45);
+}
+export function fmtDuration(min) {
+  if (min == null || !Number.isFinite(+min) || +min < 0) return 'nespecificat';
+  const m = Math.round(+min), h = Math.floor(m / 60), r = m % 60;
+  return h ? `~${h} h ${r} min` : `~${r} min`;
+}

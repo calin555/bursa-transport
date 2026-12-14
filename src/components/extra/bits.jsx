@@ -1,6 +1,8 @@
 // CargoExtra – componente mici comune (câmpuri, statusuri, prețuri, alegerea localității).
 import { KNOWN_CITIES, coordsOf, countryOfCity } from '../../data/geo';
+import { useEffect, useRef, useState } from 'react';
 import { money } from '../ui';
+import { lookupPlace, rememberPlace, searchPlaces } from '../../data/extra/geocode';
 import { PARCEL_STATUS, ORDER_STATUS } from '../../data/extra/status';
 
 export const CX_CITY_LIST = 'cx-cities';
@@ -13,8 +15,9 @@ export function placeOf(name) {
   const n = String(name || '').trim();
   const c = coordsOf(n);
   const country = countryOfCity(n);
-  if (!c?.exact || !country) return null;
-  return { name: n, country, lat: c.pos[0], lon: c.pos[1] };
+  if (c?.exact && country) return { name: n, country, lat: c.pos[0], lon: c.pos[1] };
+  const k = lookupPlace(n);
+  return k ? { name: n, country: k.country, lat: k.lat, lon: k.lon } : null;
 }
 
 export function Field({ label, error, children, required, hint, wide }) {
@@ -30,10 +33,53 @@ export function Field({ label, error, children, required, hint, wide }) {
 
 export function CityInput({ value, onChange, ...rest }) {
   const known = !value || !!placeOf(value);
+  const [state, setState] = useState({ q: '', status: 'idle', items: [] }); // idle | loading | ok | error
+  const [open, setOpen] = useState(false);
+  const [hi, setHi] = useState(-1);
+  const ctl = useRef(null);
+  useEffect(() => {
+    const q = String(value || '').trim();
+    ctl.current?.abort();
+    if (q.length < 3 || placeOf(q)) { setState({ q, status: 'idle', items: [] }); return undefined; }
+    setState({ q, status: 'loading', items: [] });
+    const c = new AbortController(); ctl.current = c;
+    const t = setTimeout(async () => {
+      try { const items = await searchPlaces(q, { signal: c.signal }); if (!c.signal.aborted) { setState({ q, status: 'ok', items }); setHi(-1); } }
+      catch (e) { if (!c.signal.aborted) setState({ q, status: 'error', items: [] }); }
+    }, 400);
+    return () => { clearTimeout(t); c.abort(); };
+  }, [value]);
+  const pick = (pl) => { rememberPlace(pl); onChange(pl.name); setOpen(false); };
+  const showList = !known && open && state.q === String(value || '').trim();
+  const onKey = (e) => {
+    if (!showList || state.status !== 'ok' || !state.items.length) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); setHi((h) => (h + 1) % state.items.length); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => (h <= 0 ? state.items.length - 1 : h - 1)); }
+    else if (e.key === 'Enter' && hi >= 0) { e.preventDefault(); pick(state.items[hi]); }
+    else if (e.key === 'Escape') setOpen(false);
+  };
   return (
     <>
-      <input list={CX_CITY_LIST} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" {...rest} />
-      {!known && <span className="hint">Alege o localitate din listă (avem nevoie de coordonate pentru potrivirea pe traseu).</span>}
+      <input list={CX_CITY_LIST} value={value} onChange={(e) => { onChange(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onKeyDown={onKey}
+        autoComplete="off" role="combobox" aria-expanded={showList && state.items.length > 0} aria-autocomplete="list" {...rest} />
+      {!known && showList && (
+        <div className="cx-suggest">
+          {state.status === 'loading' && <span className="hint" role="status">Se caută…</span>}
+          {state.status === 'error' && <span className="hint" role="alert">Nu am putut căuta localitatea. Încearcă un oraș apropiat din listă.</span>}
+          {state.status === 'ok' && !state.items.length && <span className="hint">Nicio localitate găsită. Încearcă un oraș apropiat din listă.</span>}
+          {state.items.length > 0 && (
+            <ul role="listbox" aria-label="Localități găsite">
+              {state.items.map((pl, i) => (
+                <li key={`${pl.name}${pl.country}${pl.region}`} role="option" aria-selected={i === hi}>
+                  <button type="button" className={i === hi ? 'on' : ''} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(pl)}>{pl.name} — {pl.region ? `${pl.region}, ` : ''}{pl.country}</button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {state.status !== 'idle' && <span className="hint small">Căutare: © OpenStreetMap</span>}
+        </div>
+      )}
+      {!known && !showList && <span className="hint">Alege o localitate din listă (avem nevoie de coordonate pentru potrivirea pe traseu).</span>}
     </>
   );
 }
@@ -70,3 +116,10 @@ export const DemoNote = () => <span className="badge demo" title="Date demonstra
 export const LegalNote = () => (
   <p className="hint">Model provizoriu de comandă – necesită validare juridică înainte de activarea comercială. Plata prin platformă nu este încă activă.</p>
 );
+
+// nume de șofer → profilul public (doar când avem id-ul utilizatorului, adică pentru utilizatori autentificați)
+export function ProfileLink({ userId, name, className = 'link' }) {
+  const label = name || 'Șofer';
+  if (!userId) return <>{label}</>;
+  return <button type="button" className={className} onClick={() => nav('utilizator/' + userId)}>{label}</button>;
+}

@@ -1,4 +1,4 @@
-// CargoExtra – colete pe traseu. Rute: #/extra[/traseu-nou|colet-nou|traseu/<id>|colet/<id>|comanda/<id>|activitate|profil|urmarire/<token>|admin|trasee|colete]
+// CargoExtra – colete pe traseu. Rute: #/extra[/traseu-nou|colet-nou|traseu/<id>|colet/<id>|comanda/<id>|utilizator/<id>|activitate|profil|urmarire/<token>|admin|trasee|colete]
 // Modul încărcat la cerere; vizibil doar cu feature flag (server `cargoextra_enabled`, build `VITE_FEATURE_CARGOEXTRA=1`) sau pentru administratori.
 import { useCallback, useEffect, useState } from 'react';
 import { Package } from 'lucide-react';
@@ -10,6 +10,7 @@ import { ParcelForm, ProfileForm, RouteForm } from './ExtraForms';
 import ExtraRoute from './ExtraRoute';
 import ExtraParcel from './ExtraParcel';
 import ExtraDashboard from './ExtraDashboard';
+import ExtraPublicProfile from './ExtraPublicProfile';
 import ExtraTrack from './ExtraTrack';
 import ExtraAdmin from './ExtraAdmin';
 import { isDriverRole } from '../../data/extra/constants';
@@ -67,6 +68,7 @@ export default function ExtraApp({ session, go, say, param }) {
       body = o ? <ExtraParcel key={o.parcelId} id={o.parcelId} {...ctx} /> : needLogin ? loginGate : !act ? <div className="card"><Skeleton rows={4} /></div> : <div className="card narrow"><EmptyState icon={Package} title="Comanda nu a fost găsită în contul tău." /></div>;
       break;
     }
+    case 'utilizator': body = needLogin ? loginGate : <ExtraPublicProfile key={id} userId={id} {...ctx} />; break;
     case 'activitate': body = needLogin ? loginGate : <ExtraDashboard {...ctx} />; break;
     case 'profil': body = needLogin ? loginGate : <ProfileForm {...ctx} onDone={reload} />; break;
     case 'admin': body = session.isAdmin ? <ExtraAdmin {...ctx} /> : <div className="card narrow"><EmptyState icon={Package} title="Pagină disponibilă doar administratorilor" /></div>; break;

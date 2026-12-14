@@ -4,7 +4,7 @@ import { Check, Plus, Trash2 } from 'lucide-react';
 import * as api from '../../data/api';
 import { money } from '../ui';
 import { CityInput, Field, LegalNote, PriceSplit, nav, placeOf } from './bits';
-import { CATEGORIES, CATEGORY_IDS, DETOUR_OPTIONS, EXTRA_VEHICLES, ROLES, VERIFICATION, forbiddenTerms, isDriverRole, validateParcel, validateRoute, volumeL } from '../../data/extra/constants';
+import { CATEGORIES, CATEGORY_IDS, DETOUR_OPTIONS, EXTRA_VEHICLES, LANGUAGES, MAX_LANGUAGES, ROLES, VERIFICATION, forbiddenTerms, isDriverRole, validateParcel, validateRoute, volumeL } from '../../data/extra/constants';
 import { estimatePrice, splitPrice } from '../../data/extra/pricing';
 import { buildRoutePath, routingConfigured } from '../../data/extra/routing';
 import { densify, haversineKm, ROAD_FACTOR } from '../../data/extra/geometry';
@@ -17,12 +17,18 @@ export function ProfileForm({ profile, session, say, reason, onDone }) {
   const [role, setRole] = useState(profile?.role || (session.companyId ? 'firma_expeditor' : 'persoana_expeditor'));
   const [name, setName] = useState(profile?.displayName || '');
   const [note, setNote] = useState('');
+  const initialLangs = useMemo(() => (Array.isArray(profile?.languages) ? profile.languages : []), [profile?.languages]);
+  const [langs, setLangs] = useState(initialLangs);
   const [busy, setBusy] = useState(false);
+  const toggleLang = (code) => setLangs((cur) => (cur.includes(code) ? cur.filter((c) => c !== code) : cur.length >= MAX_LANGUAGES ? cur : [...cur, code]));
   const save = async (e) => {
     e.preventDefault();
     if (String(name).trim().length < 2) { say('Scrie numele afișat (ex. Andrei P.).', 'err'); return; }
     setBusy(true);
-    try { await api.extraUpsertProfile(role, name); say('Profil CargoExtra salvat', 'ok'); await onDone?.(); } catch (er) { say(er.message, 'err'); }
+    try {
+      await api.extraUpsertProfile(role, name);
+      if (langs.length !== initialLangs.length || langs.some((c) => !initialLangs.includes(c))) await api.extraSetLanguages(langs);
+      say('Profil CargoExtra salvat', 'ok'); await onDone?.(); } catch (er) { say(er.message, 'err'); }
     setBusy(false);
   };
   const verify = async () => {
@@ -42,6 +48,16 @@ export function ProfileForm({ profile, session, say, reason, onDone }) {
         <Field label="Nume afișat" required hint="Prenume și inițiala numelui (ex. Andrei P.), fără cifre, e-mail sau linkuri. Nu afișăm telefonul sau numele complet." wide>
           <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} autoComplete="nickname" />
         </Field>
+        <div className="field wide">
+          <span className="field-label" id="cx-langs-l">Limbi vorbite <span className="muted small">({langs.length}/{MAX_LANGUAGES})</span></span>
+          <div className="cx-pp-chips" role="group" aria-labelledby="cx-langs-l">
+            {LANGUAGES.map(([code, label, flag]) => {
+              const on = langs.includes(code);
+              return <button key={code} type="button" className={`cx-pp-chip tog${on ? ' on' : ''}`} aria-pressed={on} disabled={!on && langs.length >= MAX_LANGUAGES} onClick={() => toggleLang(code)}><span aria-hidden>{flag}</span> {label}</button>;
+            })}
+          </div>
+          <span className="hint">Opțional – apar pe profilul tău public, ca să te poți înțelege ușor cu clienții.</span>
+        </div>
         {profile?.verification === 'verificat' && name.trim() !== profile.displayName && <div className="alert">Dacă schimbi numele afișat, profilul trebuie verificat din nou.</div>}
       </div>
       {role === 'sofer_angajat' && <p className="hint">Șoferii angajați au nevoie de autorizarea scrisă a firmei care exploatează vehiculul. Trimite-o la verificare; un administrator o confirmă.</p>}

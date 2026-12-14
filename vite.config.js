@@ -51,7 +51,7 @@ function csp(mode) {
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob: https://tile.openstreetmap.org" + (sb ? ` ${sb}` : '') + (ANALYTICS ? ' https://*.google-analytics.com https://*.googletagmanager.com' : ''),
           "font-src 'self' data:",
-          `connect-src 'self'${sb ? ` ${sb} ${sbWs}` : ''} https://cdn.jsdelivr.net https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://*.ingest.us.sentry.io https://challenges.cloudflare.com${ANALYTICS ? ' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com' : ''}`,
+          `connect-src 'self'${sb ? ` ${sb} ${sbWs}` : ''} https://cdn.jsdelivr.net https://*.ingest.sentry.io https://*.ingest.de.sentry.io https://*.ingest.us.sentry.io https://challenges.cloudflare.com https://photon.komoot.io${ANALYTICS ? ' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com' : ''}`,
           "worker-src 'self' blob:",
           'frame-src https://challenges.cloudflare.com',
           "object-src 'none'",

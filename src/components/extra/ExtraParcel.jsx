@@ -1,18 +1,20 @@
 // CargoExtra – detaliul unui colet: negociere (ofertă, contraofertă, acceptare, refuz), comanda de transport
 // (confirmare, PIN la preluare/livrare, anulare, incident, rating) și mesageria cu șoferul.
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { Copy, MapPin, Package, Send } from 'lucide-react';
+import { Bike, Briefcase, Calendar, Clock, Copy, FileText, Gift, Hammer, MapPin, MessageCircle, Package, Route as RouteIcon, Send, Shirt, Smartphone, Wrench } from 'lucide-react';
 import * as api from '../../data/api';
 import { EmptyState, Skeleton, money, timeAgo } from '../ui';
 import { useDialog } from '../Dialog';
-import { Field, LegalNote, OrderStatus, ParcelStatus, PriceSplit, fmtDate, fmtDT, nav, parcelLabel, routeLabel } from './bits';
-import { CLIENT_CRITERIA, DRIVER_CRITERIA, INCIDENT_KINDS, TERMS_LABELS, categoryLabel, handoverCombo, handoverLabel, incidentKindLabel, incidentStatusLabel } from '../../data/extra/constants';
+import { Field, LegalNote, OrderStatus, ParcelStatus, PriceSplit, ProfileLink, fmtDate, fmtDT, nav, parcelLabel, routeLabel } from './bits';
+import { CLIENT_CRITERIA, DRIVER_CRITERIA, INCIDENT_KINDS, TERMS_LABELS, categoryLabel, handoverCombo, handoverLabel, incidentKindLabel, incidentStatusLabel, isParcelExpired, validateRepost } from '../../data/extra/constants';
 import { CANCEL_POLICY, OFFER_STATUS, TIMELINE, offerActions, offerPrice, orderActions, orderStatusLabel } from '../../data/extra/status';
 import { splitPrice } from '../../data/extra/pricing';
+import { ROAD_FACTOR, estimateDurationMin, fmtDuration, haversineKm } from '../../data/extra/geometry';
+import { matchRoutes } from '../../data/extra/matching';
 
 const ExtraMap = lazy(() => import('./ExtraMap'));
 
-export default function ExtraParcel({ id, session, act, cfg, say, parcels, reload: reloadAll }) {
+export default function ExtraParcel({ id, session, act, cfg, say, parcels, routes, reload: reloadAll }) {
   const [d, setD] = useState(null);
   const [err, setErr] = useState('');
   const load = useCallback(async () => {
@@ -41,6 +43,8 @@ export default function ExtraParcel({ id, session, act, cfg, say, parcels, reloa
 
   return (
     <>
+      <ParcelHeader p={p} isSender={isSender} />
+      {isSender && isParcelExpired(p) && <ExpiredBanner p={p} say={say} refresh={refresh} />}
       <section className="card">
         <div className="card-head"><h2>{parcelLabel(p)}</h2><span className="right"><span className="badge">{p.code || 'cod nespecificat'}</span><ParcelStatus s={p.status} /></span></div>
         <div className="stat-rows">
@@ -65,11 +69,103 @@ export default function ExtraParcel({ id, session, act, cfg, say, parcels, reloa
       </section>
 
       {order && (isSender || isDriver || session.isAdmin) && <OrderPanel {...ctx} order={orderView} incidents={incidents} received={ratings.filter((r) => r.rateeUser === uid)} role={isDriver ? 'sofer' : 'client'} secrets={isSender ? secrets : null} />}
+      {isSender && !order && ['publicat', 'oferta_primita'].includes(p.status) && !offers.length && <NoOffersYet p={p} routes={routes} session={session} cfg={cfg} say={say} />}
       {isSender && !order && <SenderOffers offers={offers} {...ctx} />}
       {!isSender && !order && session.loggedIn && <DriverOffer myOffer={myOffer} act={act} {...ctx} />}
       {!session.loggedIn && <section className="card"><EmptyState icon={Package} title="Intră în cont ca să trimiți o ofertă pentru acest colet." /></section>}
       {session.loggedIn && (isSender || myOffer || isDriver) && <Threads p={p} isSender={isSender} offers={offers} order={order} session={session} say={say} />}
     </>
+  );
+}
+
+const CAT_ICON = { documente: FileText, haine: Shirt, bagaje: Briefcase, cadouri: Gift, piese_auto: Wrench, biciclete: Bike, electronice: Smartphone, scule: Hammer };
+
+function ParcelHeader({ p, isSender }) {
+  const Icon = CAT_ICON[p.category] || Package;
+  const hasCoords = [p.fromLat, p.fromLon, p.toLat, p.toLon].every((v) => v != null && Number.isFinite(+v));
+  const km = hasCoords ? Math.round(haversineKm([+p.fromLat, +p.fromLon], [+p.toLat, +p.toLon]) * ROAD_FACTOR) : null;
+  const dur = estimateDurationMin(km);
+  return (
+    <section className="card cx-ph">
+      <div className="cx-ph-top">
+        <span className="cx-ph-ico" aria-hidden><Icon /></span>
+        <span className="cx-ph-title"><b>{categoryLabel(p.category)}</b><span className="muted small">1 colet · {p.weightKg != null ? `${+p.weightKg} kg` : 'greutate nespecificată'}</span></span>
+        <span className={`badge ${isSender ? 'mine' : ''}`}>{isSender ? 'Client' : 'Șofer'}</span>
+      </div>
+      <ol className="cx-ph-route" aria-label="Traseul coletului">
+        <li><b>{p.fromCity || 'nespecificat'}</b><span className="muted small">{p.fromCountry || 'nespecificat'}</span></li>
+        <li><b>{p.toCity || 'nespecificat'}</b><span className="muted small">{p.toCountry || 'nespecificat'}</span></li>
+      </ol>
+      <div className="cx-ph-chips">
+        <span className="cx-pp-chip"><Calendar className="ico-sm" aria-hidden /> {fmtDate(p.availableFrom)} – {fmtDate(p.deliverBy)}</span>
+        <span className="cx-pp-chip"><RouteIcon className="ico-sm" aria-hidden /> {km != null ? `~${km} km` : 'nespecificat'} Distanță</span>
+        <span className="cx-pp-chip"><Clock className="ico-sm" aria-hidden /> {fmtDuration(dur)} Durată estimată</span>
+      </div>
+    </section>
+  );
+}
+
+function ExpiredBanner({ p, say, refresh }) {
+  const dialog = useDialog();
+  const [open, setOpen] = useState(false);
+  const [from, setFrom] = useState(new Date().toISOString().slice(0, 10));
+  const [by, setBy] = useState('');
+  const [busy, setBusy] = useState(false);
+  const repost = async () => {
+    const e = validateRepost(from, by);
+    if (e) { say(e, 'err'); return; }
+    setBusy(true);
+    try { await api.extraRepostParcel(p.id, from, by); say('Cererea a fost repostată', 'ok'); setOpen(false); await refresh(); } catch (er) { say(er.message, 'err'); }
+    setBusy(false);
+  };
+  const solved = async () => {
+    if (!(await dialog.confirm({ title: 'Marchezi cererea ca rezolvată?', message: 'Cererea nu va mai apărea în căutări, iar ofertele deschise expiră.', confirmLabel: 'Am rezolvat' }))) return;
+    setBusy(true);
+    try { await api.extraCancelParcel(p.id); say('Cererea a fost marcată ca rezolvată', 'ok'); await refresh(); } catch (er) { say(er.message, 'err'); }
+    setBusy(false);
+  };
+  return (
+    <section className="card cx-expired" role="alert">
+      <h2>Mai este valabilă cererea ta?</h2>
+      <p>Data cerută a trecut. Dacă încă ai nevoie de transport, repostează cu noile date; dacă nu, marchează cererea ca rezolvată.</p>
+      {open && (
+        <div className="form-grid">
+          <Field label="Disponibil de la"><input type="date" value={from} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setFrom(e.target.value)} /></Field>
+          <Field label="Termen de livrare"><input type="date" value={by} min={from} onChange={(e) => setBy(e.target.value)} /></Field>
+        </div>
+      )}
+      <div className="row wrap cx-actions">
+        {open
+          ? <><button className="btn primary" disabled={busy} onClick={repost}>Repostează cu aceste date</button><button className="btn" disabled={busy} onClick={() => setOpen(false)}>Renunță</button></>
+          : <button className="btn primary" disabled={busy} onClick={() => setOpen(true)}>Repostează</button>}
+        <button className="btn" disabled={busy} onClick={solved}>Am rezolvat</button>
+      </div>
+    </section>
+  );
+}
+
+function NoOffersYet({ p, routes, session, cfg, say }) {
+  const [chat, setChat] = useState(null); // userId-ul șoferului cu firul deschis
+  const rows = useMemo(() => {
+    const active = (routes || []).filter((r) => r.driverUser && r.driverUser !== session.uid && (!r.status || r.status === 'activ'));
+    return matchRoutes(p, active, { commission: api.extraCommission(cfg) }).slice(0, 10);
+  }, [p, routes, session.uid, cfg]);
+  if (!rows.length) return null;
+  return (
+    <section className="card">
+      <div className="card-head"><h2>Încă nu ai primit oferte</h2><span className="right"><span className="badge">{rows.length}</span></span></div>
+      <p className="muted small">Nu mai aștepta: scrie direct șoferilor care au trasee active pe direcția ta.</p>
+      <ul className="cx-list">{rows.map(({ route: r, m }) => (
+        <li key={r.id} className="cx-item static">
+          <span className="cx-item-main">
+            <b><ProfileLink userId={r.driverUser} name={r.driverName} /></b>
+            <span className="small">Traseu {r.fromCity || 'nespecificat'} → {r.toCity || 'nespecificat'} · abatere ~{Math.round(m.detourKm ?? 0)} km</span>
+          </span>
+          <span className="cx-item-side"><button className="btn small cx-round" aria-label={`Scrie șoferului ${r.driverName || ''}`} onClick={() => setChat(chat === r.driverUser ? null : r.driverUser)}><MessageCircle className="ico-sm" aria-hidden /></button></span>
+        </li>
+      ))}</ul>
+      {chat && <Thread key={chat} parcelId={p.id} driver={chat} session={session} say={say} />}
+    </section>
   );
 }
 
@@ -115,7 +211,7 @@ function SenderOffers({ offers, p, say, refresh, cfg }) {
           return (
             <li key={o.id} className="cx-item static">
               <span className="cx-item-main">
-                <b>{o.driverName || 'Șofer'}{o.driverVerified ? ' · verificat' : ''} · {money(offerPrice(o))}</b>
+                <b>{o.driverUser ? <ProfileLink userId={o.driverUser} name={o.driverName} /> : (o.driverName || 'Șofer')}{o.driverVerified ? ' · verificat' : ''} · {money(offerPrice(o))}</b>
                 {!o.driverVerified && cfg?.requireVerifiedDriver !== false && <span className="small">Șoferul nu este încă verificat: comanda poate fi confirmată după verificarea lui de către un administrator.</span>}
                 <span className="muted small">{o.direction === 'client_cerere' ? 'Cererea ta' : 'Oferta șoferului'}{o.status === 'contraoferta' ? ` · contraofertă (${o.counteredBy === 'client' ? 'a ta' : 'a șoferului'}) față de ${money(o.priceEur)}` : ''} · {OFFER_STATUS[o.status] || o.status} · {timeAgo(o.updatedAt || o.createdAt)}</span>
                 {o.route && <span className="small">Traseu: <button className="link" onClick={() => nav('traseu/' + o.route.id)}>{routeLabel(o.route)}</button>{o.route.departAt ? ` · pleacă ${fmtDT(o.route.departAt)}` : ''}</span>}
@@ -313,7 +409,7 @@ function Threads({ p, isSender, offers, order, session, say }) {
   );
 }
 
-function Thread({ parcelId, driver, session, say }) {
+export function Thread({ parcelId, driver, session, say }) {
   const [msgs, setMsgs] = useState(null);
   const [text, setText] = useState('');
   const [pick, setPick] = useState(null);

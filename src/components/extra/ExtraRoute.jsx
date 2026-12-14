@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { Star, Truck } from 'lucide-react';
 import * as api from '../../data/api';
 import { EmptyState, money } from '../ui';
-import { ScoreChip, fmtDT, nav, parcelLabel, routeLabel } from './bits';
+import { ProfileLink, ScoreChip, fmtDT, nav, parcelLabel, routeLabel } from './bits';
 import { categoryLabel, extraVehicleLabel, handoverCombo, routeStatusLabel, weeklyOccurrences } from '../../data/extra/constants';
 import { bestCombination, evaluateMatch, matchParcels, routeSummaryText } from '../../data/extra/matching';
 import { reservationsOf } from '../../data/extra/rows';
@@ -33,7 +33,7 @@ export default function ExtraRoute({ id, routes, parcels, act, session, cfg, say
           <div><span>Abatere max.</span><b>{route.maxDetourKm} km</b></div>
           <div><span>Predare</span><b>{[route.pickupAtAddress && 'preia de la adresă', route.deliveryAtAddress && 'livrează la adresă', route.meetAtParking && 'întâlnire în parcări/benzinării'].filter(Boolean).join(', ') || 'nespecificat'}</b></div>
           <div><span>Tarif minim</span><b>{+route.minPriceEur > 0 ? money(route.minPriceEur) : 'negociabil'}</b></div>
-          <div><span>Șofer</span><b>{route.driverName || 'nespecificat'}{route.driverVerified ? ' · verificat' : ''}{(rating?.count || route.ratingCount) ? <> · <Star className="ico-sm" aria-hidden /> {Number(rating?.avg ?? route.ratingAvg).toFixed(1)} ({rating?.count ?? route.ratingCount})</> : ''}</b></div>
+          <div><span>Șofer</span><b>{session.loggedIn && route.driverUser && route.driverName ? <ProfileLink userId={route.driverUser} name={route.driverName} /> : (route.driverName || 'nespecificat')}{route.driverVerified ? ' · verificat' : ''}{(rating?.count || route.ratingCount) ? <> · <Star className="ico-sm" aria-hidden /> {Number(rating?.avg ?? route.ratingAvg).toFixed(1)} ({rating?.count ?? route.ratingCount})</> : ''}</b></div>
           <div><span>Distanță</span><b>~{Math.round(route.routeKm || 0)} km{route.routeSource !== 'osrm' ? ' (estimat)' : ''}</b></div>
         </div>
         <p className="hint">Categorii acceptate: {(route.acceptedCategories || []).map(categoryLabel).join(', ') || 'nespecificat'}. Poziția exactă a șoferului nu este publică.</p>

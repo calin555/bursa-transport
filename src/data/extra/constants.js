@@ -141,3 +141,26 @@ export function weeklyOccurrences(departAt, arriveAt, n = 4, until = null) {
   }
   return out;
 }
+
+// Limbi vorbite (coduri acceptate de server, max. 8 per profil)
+export const MAX_LANGUAGES = 8;
+export const LANGUAGES = [
+  ['ro', 'Română', '🇷🇴'], ['en', 'Engleză', '🇬🇧'], ['de', 'Germană', '🇩🇪'], ['it', 'Italiană', '🇮🇹'], ['es', 'Spaniolă', '🇪🇸'],
+  ['fr', 'Franceză', '🇫🇷'], ['hu', 'Maghiară', '🇭🇺'], ['pl', 'Poloneză', '🇵🇱'], ['bg', 'Bulgară', '🇧🇬'], ['uk', 'Ucraineană', '🇺🇦'],
+  ['ru', 'Rusă', '🇷🇺'], ['pt', 'Portugheză', '🇵🇹'], ['nl', 'Olandeză', '🇳🇱'], ['tr', 'Turcă', '🇹🇷'], ['el', 'Greacă', '🇬🇷'],
+  ['cs', 'Cehă', '🇨🇿'], ['sk', 'Slovacă', '🇸🇰'], ['sr', 'Sârbă', '🇷🇸'], ['hr', 'Croată', '🇭🇷'], ['sv', 'Suedeză', '🇸🇪'],
+  ['da', 'Daneză', '🇩🇰'], ['no', 'Norvegiană', '🇳🇴'], ['fi', 'Finlandeză', '🇫🇮'],
+];
+export const languageLabel = (code) => LANGUAGES.find((l) => l[0] === code)?.[1] || 'nespecificat';
+export const languageFlag = (code) => LANGUAGES.find((l) => l[0] === code)?.[2] || '';
+
+// Repostare colet expirat: datele noi (AAAA-LL-ZZ) → mesaj de eroare sau null
+export function validateRepost(availableFrom, deliverBy, today = new Date().toISOString().slice(0, 10)) {
+  const ok = (d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || '')) && !Number.isNaN(+new Date(d + 'T12:00:00'));
+  if (!ok(availableFrom) || !ok(deliverBy)) return 'Alege ambele date.';
+  if (availableFrom < today) return 'Data de disponibilitate nu poate fi în trecut.';
+  if (deliverBy < availableFrom) return 'Termenul nu poate fi înainte de disponibilitate.';
+  return null;
+}
+// cererea a expirat: expeditorul, colet încă deschis și termenul depășit
+export const isParcelExpired = (p, today = new Date().toISOString().slice(0, 10)) => !!p?.deliverBy && ['publicat', 'oferta_primita'].includes(p.status) && String(p.deliverBy).slice(0, 10) < today;

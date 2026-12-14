@@ -3,7 +3,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { Calculator, MapPin, Package, Search, ShieldCheck, Truck } from 'lucide-react';
 import { EmptyState, money } from '../ui';
-import { CityInput, Field, ParcelStatus, PriceSplit, fmtDate, fmtDT, nav, parcelLabel, placeOf, routeLabel } from './bits';
+import { CityInput, Field, ParcelStatus, ProfileLink, PriceSplit, fmtDate, fmtDT, nav, parcelLabel, placeOf, routeLabel } from './bits';
 import { CATEGORIES, categoryLabel, extraVehicleLabel, handoverCombo } from '../../data/extra/constants';
 import { estimatePrice, simulateIncome, splitPrice } from '../../data/extra/pricing';
 import { haversineKm, projectOnPath, ROAD_FACTOR } from '../../data/extra/geometry';
@@ -85,7 +85,7 @@ export default function ExtraHome({ routes, parcels, cfg, session, initialTab = 
           </div>
         </div>
         {(tab === 'routes' ? fr : fp).length > 0 && <Suspense fallback={<div className="map" />}><ExtraMap routes={mapRoutes} parcels={mapParcels} onSelect={(k, id) => nav((k === 'route' ? 'traseu/' : 'colet/') + id)} /></Suspense>}
-        {tab === 'routes' && (fr.length ? <ul className="cx-list">{fr.map((r) => <RouteItem key={r.id} r={r} />)}</ul>
+        {tab === 'routes' && (fr.length ? <ul className="cx-list">{fr.map((r) => <RouteItem key={r.id} r={r} canLink={session.loggedIn} />)}</ul>
           : <EmptyState icon={Truck} title="Niciun traseu publicat pentru această căutare">Șoferii își publică traseele cu spațiul liber disponibil. Publică un colet și vei fi anunțat când apare un șofer pe ruta ta.</EmptyState>)}
         {tab === 'parcels' && (fp.length ? <ul className="cx-list">{fp.map((p) => <ParcelItem key={p.id} p={p} />)}</ul>
           : <EmptyState icon={Package} title="Niciun colet publicat pentru această căutare">Publică-ți traseul: te anunțăm când apare un colet compatibil.</EmptyState>)}
@@ -111,14 +111,15 @@ export default function ExtraHome({ routes, parcels, cfg, session, initialTab = 
   );
 }
 
-function RouteItem({ r }) {
+function RouteItem({ r, canLink }) {
   return (
     <li><button className="cx-item" onClick={() => nav('traseu/' + r.id)}>
       <span className="cx-item-main"><b>{routeLabel(r)}</b>
         <span className="muted small">{fmtDT(r.departAt)} → {fmtDT(r.arriveAt)} · {extraVehicleLabel(r.vehicleType)} · abatere max. {r.maxDetourKm} km{r.recurrence === 'weekly' ? ' · săptămânal' : ''}</span></span>
       <span className="cx-item-side"><b>{r.freeWeightKg != null ? `${Math.round(r.freeWeightKg)} kg liberi` : `${Math.round(r.maxWeightKg)} kg`}</b>
-        <span className="muted small">{+r.minPriceEur > 0 ? `de la ${money(r.minPriceEur)}` : 'tarif negociabil'}{r.driverName ? ` · ${r.driverName}` : ''}{r.driverVerified ? ' ✓' : ''}</span></span>
-    </button></li>
+        <span className="muted small">{+r.minPriceEur > 0 ? `de la ${money(r.minPriceEur)}` : 'tarif negociabil'}{r.driverName && !(canLink && r.driverUser) ? ` · ${r.driverName}` : ''}{r.driverVerified ? ' ✓' : ''}</span></span>
+    </button>
+    {canLink && r.driverUser && r.driverName && <span className="small cx-by">Șofer: <ProfileLink userId={r.driverUser} name={r.driverName} /></span>}</li>
   );
 }
 function ParcelItem({ p }) {
