@@ -450,26 +450,26 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
   );
 }
 
-// Expeditorul în timpul licitației: reputația da, identitatea și contactul nu (le dă serverul doar după atribuire).
+// Expeditorul în timpul licitației: reputația (rating, curse atribuite și finalizate) se vede; numele și contactul apar după atribuire.
+const nr = (v, one, many) => (v == null ? 'nespecificat' : `${v} ${v === 1 ? one : many}`);
 function AnonymousShipperCard({ l }) {
+  const rating = l.shipperRatingExact ?? l.shipperRatingAvg;
+  const ratings = l.shipperRatingCount;
   return (
     <div className="card company-mini" data-testid="anonymous-shipper">
       <div className="kind-tag">Expeditor</div>
-      <div className="row"><Lock className="ico-sm" aria-hidden /><b>Identitate ascunsă până la atribuire</b></div>
-      {l.shipperReputationShown ? (<>
-        <div>{l.shipperRatingBand !== '0' && l.shipperRatingAvg != null ? <span className="row" style={{ gap: 6 }}><Stars value={l.shipperRatingAvg} /> <span className="muted small">{l.shipperRatingBand} evaluări</span></span> : <span className="muted small">Fără evaluări încă</span>}</div>
-        <div className="mini-stats">
-          {l.shipperVerified && <span><BadgeCheck className="ico-sm" aria-hidden /> Firmă verificată (ANAF / VIES)</span>}
-          <span><CheckCircle2 className="ico-sm" aria-hidden /> {l.shipperCompletedBand === '0' ? 'Nicio cursă finalizată încă' : `${l.shipperCompletedBand} curse finalizate`}</span>
-          <span><Wallet className="ico-sm" aria-hidden /> Termen de plată: <b>{l.paymentTerms ? `${l.paymentTerms} zile` : 'nespecificat'}</b></span>
-        </div>
-      </>) : (
-        <div className="mini-stats">
-          <span className="muted small">Reputația nu se afișează: profilul acestui expeditor ar fi ușor de recunoscut.</span>
-          <span><Wallet className="ico-sm" aria-hidden /> Termen de plată: <b>{l.paymentTerms ? `${l.paymentTerms} zile` : 'nespecificat'}</b></span>
-        </div>
-      )}
-      <p className="hint" style={{ margin: 0 }}>Numele firmei și datele de contact se văd după ce expeditorul îți acceptă oferta. Ratingul și numărul de curse sunt rotunjite, ca să nu poată fi recunoscut expeditorul.</p>
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+        {rating != null && ratings > 0
+          ? <><Stars value={rating} /> <b>{String(rating).replace('.', ',')}</b> <span className="muted small">din {nr(ratings, 'evaluare', 'evaluări')}</span></>
+          : <span className="muted">Fără evaluări încă</span>}
+      </div>
+      <div className="mini-stats">
+        <span><CheckCircle2 className="ico-sm" aria-hidden /> Curse atribuite: <b>{l.shipperAwardedCount ?? 'nespecificat'}</b></span>
+        <span><CheckCircle2 className="ico-sm" aria-hidden /> Curse finalizate: <b>{l.shipperCompletedCount ?? 'nespecificat'}</b></span>
+        {l.shipperVerified && <span><BadgeCheck className="ico-sm" aria-hidden /> Firmă verificată (ANAF / VIES)</span>}
+        <span><Wallet className="ico-sm" aria-hidden /> Termen de plată: <b>{l.paymentTerms ? `${l.paymentTerms} zile` : 'nespecificat'}</b></span>
+      </div>
+      <p className="hint" style={{ margin: 0 }}><Lock className="ico-sm" aria-hidden /> Numele firmei și datele de contact apar după ce expeditorul îți acceptă oferta.</p>
     </div>
   );
 }
