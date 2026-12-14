@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { estimateDurationMin, fmtDuration } from '../../src/data/extra/geometry';
-import { DATE_PRESETS, LANGUAGES, SIZE_PRESETS, addDays, datePreset, defaultDeliverBy, firstStepOfErrors, sizePresetOf, isParcelExpired, languageLabel, validateRepost } from '../../src/data/extra/constants';
+import { EXTRA_VEHICLES, VEHICLE_PRESETS, applyVehiclePreset, categoryHue, departPreset, firstStepOfRouteErrors, joinDepart, localDT, nextFullHour, splitDepart, validateRoute, vehiclePresetOf, DATE_PRESETS, LANGUAGES, SIZE_PRESETS, addDays, datePreset, defaultDeliverBy, firstStepOfErrors, sizePresetOf, isParcelExpired, languageLabel, validateRepost } from '../../src/data/extra/constants';
 
 describe('estimateDurationMin', () => {
   it('70 km/h fără pauză sub 4,5 h', () => {
@@ -68,5 +68,36 @@ describe('asistent colet', () => {
   it('pasul cu erori', () => {
     expect(firstStepOfErrors({ toCity: 'x', weightKg: 'y' })).toBe(1);
     expect(firstStepOfErrors({ weightKg: 'y' })).toBe(2);
+  });
+});
+
+describe('asistent traseu', () => {
+  const now = new Date(2026, 11, 14, 10, 25); // 14 dec 2026, 10:25 local
+  it('ora de plecare', () => {
+    expect(departPreset('azi', now)).toBe('2026-12-14T11:00');
+    expect(departPreset('azi', now, '15:30')).toBe('2026-12-14T15:30');
+    expect(departPreset('maine', now)).toBe('2026-12-15T08:00');
+    expect(departPreset('maine', now, '06:15')).toBe('2026-12-15T06:15');
+    expect(departPreset('alta', now)).toBeNull();
+    expect(localDT(nextFullHour(new Date(2026, 11, 14, 23, 10)))).toBe('2026-12-15T00:00');
+    expect(splitDepart('2026-12-14T11:00')).toEqual({ date: '2026-12-14', time: '11:00' });
+    expect(joinDepart('2026-12-20', '')).toBe('2026-12-20T08:00');
+    expect(joinDepart('', '10:00')).toBe('');
+  });
+  it('capacitățile prestabilite sunt valide pentru server', () => {
+    expect(Object.keys(VEHICLE_PRESETS).sort()).toEqual(EXTRA_VEHICLES.map((v) => v[0]).sort());
+    for (const [vehicleType, list] of Object.entries(VEHICLE_PRESETS)) {
+      for (const x of list) {
+        const f = { vehicleType, ...applyVehiclePreset(x), maxDetourKm: 10, acceptedCategories: ['documente'], pickupAtAddress: true, waypoints: [{ name: 'A', lat: 1, lon: 1 }, { name: 'B', lat: 2, lon: 2 }], departAt: '2099-01-01T08:00', arriveAt: '2099-01-01T12:00' };
+        expect(validateRoute(f), `${vehicleType}/${x.id}`).toEqual({});
+        expect(vehiclePresetOf(f)?.id).toBe(x.id);
+      }
+    }
+  });
+  it('pasul cu erori și culori', () => {
+    expect(firstStepOfRouteErrors({ departAt: 'x', maxWeightKg: 'y' })).toBe(1);
+    expect(firstStepOfRouteErrors({ arriveAt: 'x' })).toBe(2);
+    expect(categoryHue('documente')).not.toBe(categoryHue('haine'));
+    expect(categoryHue('necunoscut')).toBe(215);
   });
 });

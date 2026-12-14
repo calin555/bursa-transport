@@ -1,16 +1,16 @@
 // CargoExtra – pagina principală: slogan, cele două butoane mari, căutare rapidă, filtre, trasee și colete, hartă,
 // calculator de tarif și simulator de venit.
-import { lazy, Suspense, useMemo, useState } from 'react';
-import { Calculator, MapPin, Package, Search, ShieldCheck, Truck } from 'lucide-react';
-import { EmptyState, money } from '../ui';
-import { CityInput, Field, ParcelStatus, ProfileLink, PriceSplit, fmtDate, fmtDT, nav, parcelLabel, placeOf, routeLabel } from './bits';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Calculator, LocateFixed, MapPin, Package, Search, ShieldCheck, Truck, X } from 'lucide-react';
+import { EmptyState, Skeleton, money } from '../ui';
+import { CatBadge, CityInput, Field, ParcelStatus, ProfileLink, PriceSplit, fmtDate, fmtDT, nav, parcelLabel, placeOf, routeLabel } from './bits';
 import { CATEGORIES, categoryLabel, extraVehicleLabel, handoverCombo } from '../../data/extra/constants';
 import { estimatePrice, simulateIncome, splitPrice } from '../../data/extra/pricing';
 import { haversineKm, projectOnPath, ROAD_FACTOR } from '../../data/extra/geometry';
 import { DETOUR_TOLERANCE_KM } from '../../data/extra/matching';
 import { extraCommission } from '../../data/api';
 
-const ExtraMap = lazy(() => import('./ExtraMap'));
+const ExtraBigMap = lazy(() => import('./ExtraBigMap'));
 
 // direcția: export (din RO), import (spre RO), intern (în aceeași țară), internațional (fără RO)
 const direction = (fc, tc) => (fc === tc ? 'intern' : fc === 'RO' ? 'export' : tc === 'RO' ? 'import' : 'international');
@@ -27,11 +27,28 @@ function routeServes(r, a, b) {
 }
 const near = (lat, lon, p, km = 60) => !p || haversineKm([+lat, +lon], [p.lat, p.lon]) <= km;
 
-export default function ExtraHome({ routes, parcels, cfg, session, initialTab = 'routes' }) {
-  const [tab, setTab] = useState(initialTab);
+// țările acoperite de traseele și coletele publice
+const countriesOf = (routes, parcels) => new Set([
+  ...routes.flatMap((r) => [r.fromCountry, r.toCountry, ...(r.waypoints || []).map((w) => w.country)]),
+  ...parcels.flatMap((p) => [p.fromCountry, p.toCountry]),
+].filter(Boolean));
+const PARCEL_CLUSTER_LIMIT = 150; // peste atâtea colete se afișează doar cele din zona vizibilă a hărții
+const inBounds = (b, lat, lon) => !b || (+lat >= b.s && +lat <= b.n && +lon >= b.w && +lon <= b.e);
+const GEO_ERR = {
+  1: 'Nu avem acces la locația ta. Permite locația în browser sau caută o localitate în căutarea rapidă.',
+  2: 'Locația nu este disponibilă acum. Încearcă din nou sau caută o localitate.',
+  3: 'Nu am putut afla locația la timp. Încearcă din nou.',
+};
+
+export default function ExtraHome({ routes, parcels, cfg, session, act, loaded = true, initialTab = 'routes' }) {
+  const [filter, setFilter] = useState(initialTab === 'parcels' ? 'parcels' : 'all');
   const [q, setQ] = useState({ from: '', to: '', date: '', country: '', dir: '', maxKg: '', maxPrice: '' });
+  const [sel, setSel] = useState(null); // { kind, id }
+  const [bounds, setBounds] = useState(null);
+  const [geo, setGeo] = useState({ msg: '', pos: null, focus: null, busy: false });
   const set = (k) => (v) => setQ((s) => ({ ...s, [k]: typeof v === 'object' && v?.target ? v.target.value : v }));
   const a = placeOf(q.from), b = placeOf(q.to);
+  const showRoutes = filter !== 'parcels', showParcels = filter !== 'routes';
 
   const fr = useMemo(() => routes.filter((r) => routeServes(r, a, b)
     && (!q.date || String(r.departAt).slice(0, 10) >= q.date)
@@ -46,20 +63,92 @@ export default function ExtraHome({ routes, parcels, cfg, session, initialTab = 
     && (!q.maxKg || +p.weightKg <= +q.maxKg)
     && (!q.maxPrice || +p.budgetEur <= +q.maxPrice)), [parcels, a, b, q]);
   const countries = [...new Set([...routes.flatMap((r) => [r.fromCountry, r.toCountry]), ...parcels.flatMap((p) => [p.fromCountry, p.toCountry])].filter(Boolean))].sort();
+  const coverage = useMemo(() => countriesOf(routes, parcels).size, [routes, parcels]);
 
-  const mapRoutes = useMemo(() => (tab === 'routes' ? fr.slice(0, 60).map((r) => ({ id: r.id, path: r.path, label: routeLabel(r), estimated: r.routeSource !== 'osrm' })) : []), [fr, tab]);
-  const mapParcels = useMemo(() => (tab === 'parcels' ? fp.slice(0, 150).map((p) => ({ id: p.id, from: [+p.fromLat, +p.fromLon], to: [+p.toLat, +p.toLon], label: parcelLabel(p) })) : []), [fp, tab]);
+  // lângă mine: sortare după distanță (poziția rămâne doar în memorie)
+  const byDist = (lat, lon) => (geo.pos ? haversineKm(geo.pos, [+lat, +lon]) : 0);
+  const clustered = fp.length > PARCEL_CLUSTER_LIMIT;
+  const mapParcels = useMemo(() => {
+    if (!showParcels) return [];
+    const list = clustered ? fp.filter((p) => inBounds(bounds, p.fromLat, p.fromLon)) : fp;
+    return list.slice(0, 300);
+  }, [fp, showParcels, clustered, bounds]);
+  const mapRoutes = useMemo(() => (showRoutes ? fr.slice(0, 100) : []), [fr, showRoutes]);
+  const fitPoints = useMemo(() => [
+    ...(showRoutes ? fr : []).flatMap((r) => (r.path?.length > 1 ? [r.path[0], r.path.at(-1)] : [])),
+    ...(showParcels ? fp : []).map((p) => [+p.fromLat, +p.fromLon]),
+  ].filter((p) => Number.isFinite(p[0]) && Number.isFinite(p[1])), [fr, fp, showRoutes, showParcels]);
+  const fitKey = `${filter}:${routes.length + parcels.length > 0}`;
+
+  const cards = useMemo(() => {
+    const rc = mapRoutes.map((r) => ({ kind: 'route', id: r.id, item: r, d: byDist(r.path?.[0]?.[0], r.path?.[0]?.[1]) }));
+    const pc = mapParcels.map((p) => ({ kind: 'parcel', id: p.id, item: p, d: byDist(p.fromLat, p.fromLon) }));
+    const all = [...rc, ...pc];
+    if (geo.pos) all.sort((x, y) => x.d - y.d);
+    return all.slice(0, 40);
+  }, [mapRoutes, mapParcels, geo.pos]); // eslint-disable-line
+  const selItem = sel && (sel.kind === 'route' ? routes : parcels).find((x) => x.id === sel.id);
+  const cardRefs = useRef({});
+  const strip = useRef(null);
+  useEffect(() => {
+    const c = cardRefs.current[sel?.id], box = strip.current;
+    if (c && box) box.scrollTo({ left: c.offsetLeft - (box.clientWidth - c.clientWidth) / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [sel]);
+  const select = useCallback((kind, id) => setSel({ kind, id }), []);
+
+  const locate = () => {
+    if (!navigator.geolocation) { setGeo((g) => ({ ...g, msg: 'Browserul tău nu oferă localizare. Caută o localitate în căutarea rapidă.' })); return; }
+    setGeo((g) => ({ ...g, busy: true, msg: 'Se caută locația ta…' }));
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setGeo({ busy: false, msg: 'Poziția ta rămâne doar pe ecranul tău: nu o salvăm și nu o trimitem nicăieri.', pos: [pos.coords.latitude, pos.coords.longitude], focus: { lat: pos.coords.latitude, lon: pos.coords.longitude, ts: Date.now() } }),
+      (err) => setGeo((g) => ({ ...g, busy: false, msg: GEO_ERR[err.code] || GEO_ERR[2] })),
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+    );
+  };
+  const chips = [['all', 'Toate', null], ['parcels', 'Colete', fp.length], ['routes', 'Șoferi', fr.length]];
 
   return (
     <>
       <section className="card cx-hero">
         <p className="cx-brand"><Package className="ico" aria-hidden /> CargoExtra · colete pe traseu</p>
         <h1>Oricum mergi într-acolo. Câștigă în plus.</h1>
-        <p className="muted">Trimite colete cu șoferii care merg deja în direcția ta – în România și în Europa.</p>
+        <p>Trimite colete cu șoferii care merg deja în direcția ta – în România și în Europa.</p>
         <div className="cx-big-btns">
-          <button className="btn primary lg cx-big" onClick={() => nav('colet-nou')}><Package className="ico" aria-hidden /> Vreau să trimit un colet</button>
-          <button className="btn lg cx-big" onClick={() => nav('traseu-nou')}><Truck className="ico" aria-hidden /> Sunt șofer și am spațiu disponibil</button>
+          <button className="btn lg cx-big send" onClick={() => nav('colet-nou')}><Package className="ico" aria-hidden /> Vreau să trimit un colet</button>
+          <button className="btn lg cx-big drive" onClick={() => nav('traseu-nou')}><Truck className="ico" aria-hidden /> Sunt șofer și am spațiu</button>
         </div>
+        <dl className="cx-counters" aria-label="CargoExtra în cifre">
+          <div><dt>Colete deschise</dt><dd>{parcels.length}</dd></div>
+          <div><dt>Trasee active</dt><dd>{routes.length}</dd></div>
+          <div><dt>Țări acoperite</dt><dd>{coverage}</dd></div>
+        </dl>
+      </section>
+
+      <section className="cx-bigmap-wrap" aria-label="Harta coletelor și a șoferilor">
+        <div className="cx-bigmap">
+          <Suspense fallback={<div className="cx-bigmap-canvas sk" />}>
+            <ExtraBigMap routes={mapRoutes} parcels={mapParcels} selected={sel} onSelect={select} onBounds={setBounds} focus={geo.focus} userPos={geo.pos} fitPoints={fitPoints} fitKey={fitKey} />
+          </Suspense>
+          <div className="cx-mapchips" role="group" aria-label="Ce afișăm pe hartă">
+            {chips.map(([k, l, n]) => <button key={k} type="button" className={`cx-mapchip${filter === k ? ' on' : ''}`} aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}{n != null ? ` (${n})` : ''}</button>)}
+            <button type="button" className="cx-mapchip locate" onClick={locate} disabled={geo.busy}><LocateFixed className="ico-sm" aria-hidden /> Lângă mine</button>
+          </div>
+          {geo.msg && <p className="cx-mapmsg" role="status">{geo.msg}</p>}
+          {showParcels && clustered && <span className="cx-mapbadge">{mapParcels.length} din {fp.length} colete în zona vizibilă – apropie harta pentru mai multe</span>}
+          {selItem && <MapSheet kind={sel.kind} item={selItem} session={session} canOffer={(act?.routes || []).some((r) => r.status === 'activ')} onClose={() => setSel(null)} />}
+        </div>
+        {!loaded ? <Skeleton rows={2} /> : cards.length > 0 ? (
+          <div className="cx-cards" ref={strip} role="list" aria-label="Rezultate de pe hartă">
+            {cards.map(({ kind, id, item }) => (
+              <button key={kind + id} type="button" role="listitem" ref={(el) => { if (el) cardRefs.current[id] = el; }} className={`cx-mcard${sel?.id === id ? ' on' : ''}`} onClick={() => select(kind, id)} aria-pressed={sel?.id === id}>
+                {kind === 'parcel' ? <CatBadge category={item.category} size={36} /> : <span className="cx-cat cx-cat-route" aria-hidden><Truck /></span>}
+                <span className="cx-mcard-main"><b>{kind === 'parcel' ? parcelLabel(item) : `${item.fromCity || 'nespecificat'} → ${item.toCity || 'nespecificat'}`}</b>
+                  <span className="muted small">{kind === 'parcel' ? `${categoryLabel(item.category)} · ${+item.weightKg} kg` : `${item.freeWeightKg != null ? `${Math.round(item.freeWeightKg)} kg liberi` : `${Math.round(item.maxWeightKg)} kg`} · ${fmtDate(item.departAt)}`}</span>
+                  <span className="small"><b>{kind === 'parcel' ? money(item.budgetEur) : +item.minPriceEur > 0 ? `de la ${money(item.minPriceEur)}` : 'tarif negociabil'}</b></span></span>
+              </button>
+            ))}
+          </div>
+        ) : <p className="muted small cx-cards-empty">Nimic de afișat pe hartă pentru filtrele alese.</p>}
       </section>
 
       <section className="card" aria-labelledby="cx-search">
@@ -71,25 +160,27 @@ export default function ExtraHome({ routes, parcels, cfg, session, initialTab = 
           <Field label="Țară"><select value={q.country} onChange={set('country')}><option value="">Toate</option>{countries.map((c) => <option key={c}>{c}</option>)}</select></Field>
           <Field label="Direcție"><select value={q.dir} onChange={set('dir')}>{DIRS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
           <div className="two-col">
-            <Field label={tab === 'routes' ? 'Spațiu liber min. (kg)' : 'Greutate max. (kg)'}><input type="number" min="0" inputMode="decimal" value={q.maxKg} onChange={set('maxKg')} /></Field>
-            <Field label={tab === 'routes' ? 'Tarif minim ≤ (€)' : 'Buget ≤ (€)'}><input type="number" min="0" inputMode="decimal" value={q.maxPrice} onChange={set('maxPrice')} /></Field>
+            <Field label={showParcels && !showRoutes ? 'Greutate max. (kg)' : 'Spațiu liber min. (kg)'}><input type="number" min="0" inputMode="decimal" value={q.maxKg} onChange={set('maxKg')} /></Field>
+            <Field label={showParcels && !showRoutes ? 'Buget ≤ (€)' : 'Tarif minim ≤ (€)'}><input type="number" min="0" inputMode="decimal" value={q.maxPrice} onChange={set('maxPrice')} /></Field>
           </div>
         </div>
       </section>
 
-      <section className="card">
-        <div className="card-head">
-          <div className="tabs" role="tablist">
-            <button role="tab" aria-selected={tab === 'routes'} className={tab === 'routes' ? 'on' : ''} onClick={() => setTab('routes')}>Trasee disponibile ({fr.length})</button>
-            <button role="tab" aria-selected={tab === 'parcels'} className={tab === 'parcels' ? 'on' : ''} onClick={() => setTab('parcels')}>Colete disponibile ({fp.length})</button>
-          </div>
-        </div>
-        {(tab === 'routes' ? fr : fp).length > 0 && <Suspense fallback={<div className="map" />}><ExtraMap routes={mapRoutes} parcels={mapParcels} onSelect={(k, id) => nav((k === 'route' ? 'traseu/' : 'colet/') + id)} /></Suspense>}
-        {tab === 'routes' && (fr.length ? <ul className="cx-list">{fr.map((r) => <RouteItem key={r.id} r={r} canLink={session.loggedIn} />)}</ul>
-          : <EmptyState icon={Truck} title="Niciun traseu publicat pentru această căutare">Șoferii își publică traseele cu spațiul liber disponibil. Publică un colet și vei fi anunțat când apare un șofer pe ruta ta.</EmptyState>)}
-        {tab === 'parcels' && (fp.length ? <ul className="cx-list">{fp.map((p) => <ParcelItem key={p.id} p={p} />)}</ul>
-          : <EmptyState icon={Package} title="Niciun colet publicat pentru această căutare">Publică-ți traseul: te anunțăm când apare un colet compatibil.</EmptyState>)}
-      </section>
+      {showRoutes && (
+        <section className="card">
+          <h2 className="row"><Truck className="ico" aria-hidden /> Trasee disponibile ({fr.length})</h2>
+          {!loaded ? <Skeleton rows={3} /> : fr.length ? <ul className="cx-list cx-in">{fr.map((r) => <RouteItem key={r.id} r={r} canLink={session.loggedIn} />)}</ul>
+            : <EmptyState icon={Truck} title="Fii primul șofer pe această rută" action={<button className="btn primary" onClick={() => nav('traseu-nou')}>Publică traseul tău</button>}>Șoferii își publică traseele cu spațiul liber disponibil. Publică un colet și vei fi anunțat când apare un șofer pe ruta ta.</EmptyState>}
+        </section>
+      )}
+      {showParcels && (
+        <section className="card">
+          <h2 className="row"><Package className="ico" aria-hidden /> Colete disponibile ({fp.length})</h2>
+          {!loaded ? <Skeleton rows={3} /> : fp.length ? <ul className="cx-list cx-in">{fp.slice(0, 100).map((p) => <ParcelItem key={p.id} p={p} />)}</ul>
+            : <EmptyState icon={Package} title="Niciun colet pe această direcție încă" action={<button className="btn primary" onClick={() => nav('colet-nou')}>Trimite un colet</button>}>Publică-ți traseul: te anunțăm când apare un colet compatibil.</EmptyState>}
+          {fp.length > 100 && <p className="hint">Se afișează primele 100 de colete; restrânge căutarea ca să vezi restul.</p>}
+        </section>
+      )}
 
       <div className="two-col cx-tools">
         <PriceCalculator cfg={cfg} isCompany={!!session.companyId} />
@@ -111,6 +202,38 @@ export default function ExtraHome({ routes, parcels, cfg, session, initialTab = 
   );
 }
 
+// card „bottom sheet” peste hartă: rezumatul elementului ales
+function MapSheet({ kind, item: it, session, canOffer, onClose }) {
+  const isParcel = kind === 'parcel';
+  return (
+    <div className="cx-sheet" role="dialog" aria-label={isParcel ? 'Colet selectat' : 'Traseu selectat'} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
+      <button type="button" className="cx-sheet-x" onClick={onClose} aria-label="Închide"><X className="ico-sm" aria-hidden /></button>
+      <div className="cx-sheet-head">
+        {isParcel ? <CatBadge category={it.category} /> : <span className="cx-cat cx-cat-route" aria-hidden><Truck /></span>}
+        <span className="cx-sheet-title"><b>{isParcel ? parcelLabel(it) : routeLabel(it)}</b>
+          <span className="muted small">{isParcel ? `${categoryLabel(it.category)}${it.fragile ? ' · fragil' : ''}` : `${extraVehicleLabel(it.vehicleType)}${it.routeSource !== 'osrm' ? ' · traseu estimat' : ''}`}</span></span>
+      </div>
+      <div className="cx-ph-chips">
+        {isParcel ? <>
+          <span className="cx-pp-chip">{fmtDate(it.availableFrom)} – {fmtDate(it.deliverBy)}</span>
+          <span className="cx-pp-chip">{+it.weightKg} kg</span>
+          <span className="cx-pp-chip">Buget {money(it.budgetEur)}</span>
+        </> : <>
+          <span className="cx-pp-chip">{fmtDT(it.departAt)}</span>
+          <span className="cx-pp-chip">{it.freeWeightKg != null ? `${Math.round(it.freeWeightKg)} kg liberi` : `${Math.round(it.maxWeightKg)} kg`}</span>
+          <span className="cx-pp-chip">{+it.minPriceEur > 0 ? `de la ${money(it.minPriceEur)}` : 'tarif negociabil'}</span>
+        </>}
+      </div>
+      {!isParcel && session.loggedIn && it.driverUser && it.driverName && <p className="small">Șofer: <ProfileLink userId={it.driverUser} name={it.driverName} />{it.driverVerified ? ' ✓' : ''}</p>}
+      <div className="row wrap">
+        <button type="button" className="btn primary" onClick={() => nav((isParcel ? 'colet/' : 'traseu/') + it.id)}>Vezi detalii</button>
+        {isParcel && session.loggedIn && canOffer && it.senderUser !== session.uid && <button type="button" className="btn" onClick={() => nav('colet/' + it.id)}>Fă o ofertă</button>}
+        {!isParcel && it.driverUser !== session.uid && <button type="button" className="btn" onClick={() => nav('colet-nou')}>Trimite colet cu acest șofer</button>}
+      </div>
+    </div>
+  );
+}
+
 function RouteItem({ r, canLink }) {
   return (
     <li><button className="cx-item" onClick={() => nav('traseu/' + r.id)}>
@@ -125,6 +248,7 @@ function RouteItem({ r, canLink }) {
 function ParcelItem({ p }) {
   return (
     <li><button className="cx-item" onClick={() => nav('colet/' + p.id)}>
+      <CatBadge category={p.category} />
       <span className="cx-item-main"><b>{parcelLabel(p)}</b>
         <span className="muted small">{categoryLabel(p.category)} · {+p.weightKg} kg · {p.lengthCm}×{p.widthCm}×{p.heightCm} cm{p.fragile ? ' · fragil' : ''} · {handoverCombo(p.pickupMode, p.deliveryMode)}</span></span>
       <span className="cx-item-side"><b>{money(p.budgetEur)}</b><span className="muted small">{fmtDate(p.availableFrom)} – {fmtDate(p.deliverBy)} <ParcelStatus s={p.status} /></span></span>

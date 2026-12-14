@@ -1,9 +1,11 @@
 // CargoExtra – componente mici comune (câmpuri, statusuri, prețuri, alegerea localității).
 import { KNOWN_CITIES, coordsOf, countryOfCity } from '../../data/geo';
 import { useEffect, useRef, useState } from 'react';
+import { Bike, Briefcase, CircleCheck, FileText, Gift, Hammer, Package, Shirt, Smartphone, Wrench } from 'lucide-react';
 import { money } from '../ui';
 import { lookupPlace, rememberPlace, searchPlaces } from '../../data/extra/geocode';
 import { PARCEL_STATUS, ORDER_STATUS } from '../../data/extra/status';
+import { categoryHue } from '../../data/extra/constants';
 
 export const CX_CITY_LIST = 'cx-cities';
 const CITY_OPTIONS = KNOWN_CITIES.filter((c) => countryOfCity(c));
@@ -84,7 +86,7 @@ export function CityInput({ value, onChange, ...rest }) {
   );
 }
 
-const TONE = { ok: 'good', warn: 'mid', danger: 'bad', info: '', muted: '' };
+const TONE = { ok: 'good', warn: 'mid', danger: 'bad', info: 'info', muted: '' };
 export function ParcelStatus({ s }) {
   const st = PARCEL_STATUS[s];
   return <span className={`chip ${TONE[st?.tone] || ''}`}>{st?.label || 'nespecificat'}</span>;
@@ -122,4 +124,23 @@ export function ProfileLink({ userId, name, className = 'link' }) {
   const label = name || 'Șofer';
   if (!userId) return <>{label}</>;
   return <button type="button" className={className} onClick={() => nav('utilizator/' + userId)}>{label}</button>;
+}
+
+const CAT_ICONS = { documente: FileText, haine: Shirt, bagaje: Briefcase, cadouri: Gift, piese_auto: Wrench, biciclete: Bike, electronice: Smartphone, scule: Hammer };
+// insignă rotundă colorată cu iconița categoriei
+export function CatBadge({ category, size = 40 }) {
+  const Icon = CAT_ICONS[category] || Package;
+  return <span className="cx-cat" style={{ '--cc': `hsl(${categoryHue(category)} 62% 46%)`, width: size, height: size }} aria-hidden><Icon /></span>;
+}
+
+// ecran de succes după publicare
+export function PublishedScreen({ title, text, actions }) {
+  return (
+    <section className="card cx-done" role="status">
+      <span className="cx-done-ico" aria-hidden><CircleCheck /></span>
+      <h2>{title}</h2>
+      <p className="muted">{text}</p>
+      <div className="cx-done-actions">{actions}</div>
+    </section>
+  );
 }

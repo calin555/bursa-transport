@@ -196,3 +196,45 @@ export const CATEGORIES_PRIMARY = 5; // câte categorii se văd înainte de „A
 // câmpurile din pasul 1 (restul sunt în pasul 2)
 export const WIZARD_STEP1_FIELDS = ['fromCity', 'toCity', 'availableFrom'];
 export const firstStepOfErrors = (errors) => (Object.keys(errors || {}).some((k) => WIZARD_STEP1_FIELDS.includes(k)) ? 1 : 2);
+
+// ---- Asistentul „Publică traseul” (helperi puri) ----
+const p2 = (n) => String(n).padStart(2, '0');
+// data locală (nu UTC) → AAAA-LL-ZZ
+export const localDateIso = (d = new Date()) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+export const localDT = (d) => `${localDateIso(d)}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+export const nextFullHour = (now = new Date()) => { const d = new Date(now); d.setMinutes(0, 0, 0); d.setHours(d.getHours() + 1); return d; };
+export const ROUTE_DATE_PRESETS = [['azi', 'Azi'], ['maine', 'Mâine'], ['alta', 'Altă dată']];
+export const DEFAULT_DEPART_TIME = '08:00';
+// „Când pleci?” → 'AAAA-LL-ZZTHH:MM' (azi: următoarea oră fixă; mâine: ora dată sau 08:00); null pentru „Altă dată”
+export function departPreset(id, now = new Date(), time = '') {
+  const t = /^\d{2}:\d{2}$/.test(time) ? time : '';
+  if (id === 'azi') return t ? `${localDateIso(now)}T${t}` : localDT(nextFullHour(now));
+  if (id === 'maine') return `${localDateIso(new Date(+now + 86400e3))}T${t || DEFAULT_DEPART_TIME}`;
+  return null;
+}
+export const splitDepart = (dt) => { const [d = '', t = ''] = String(dt || '').split('T'); return { date: d, time: t.slice(0, 5) }; };
+export const joinDepart = (date, time) => (date ? `${date}T${/^\d{2}:\d{2}$/.test(time) ? time : DEFAULT_DEPART_TIME}` : '');
+
+// Capacități orientative pe tip de vehicul (în limitele validateRoute); completează greutatea, volumul și dimensiunile
+export const VEHICLE_PRESETS = {
+  autoturism: [
+    { id: 'portbagaj', label: 'Portbagaj (~400 L)', weightKg: 50, volumeL: 400, l: 100, w: 50, h: 45 },
+    { id: 'banchete', label: 'Portbagaj + banchetă (~900 L)', weightKg: 100, volumeL: 900, l: 120, w: 90, h: 60 },
+  ],
+  duba: [
+    { id: 'mica', label: 'Dubă mică (~3000 L)', weightKg: 500, volumeL: 3000, l: 250, w: 150, h: 130 },
+    { id: 'mare', label: 'Dubă mare (~9000 L)', weightKg: 1000, volumeL: 9000, l: 350, w: 170, h: 190 },
+  ],
+  camion_mic: [{ id: 'standard', label: 'Camion mic (~15 000 L)', weightKg: 1500, volumeL: 15000, l: 450, w: 210, h: 210 }],
+  camion: [{ id: 'standard', label: 'Camion (~30 000 L)', weightKg: 3000, volumeL: 30000, l: 600, w: 240, h: 240 }],
+  tir: [{ id: 'standard', label: 'TIR (spațiu parțial, ~50 000 L)', weightKg: 5000, volumeL: 50000, l: 1360, w: 245, h: 260 }],
+};
+export const vehiclePresets = (vehicleType) => VEHICLE_PRESETS[vehicleType] || [];
+export const vehiclePresetOf = (f) => vehiclePresets(f.vehicleType).find((x) => +f.maxWeightKg === x.weightKg && +f.maxVolumeL === x.volumeL
+  && +f.maxLengthCm === x.l && +f.maxWidthCm === x.w && +f.maxHeightCm === x.h) || null;
+export const applyVehiclePreset = (x) => ({ maxWeightKg: String(x.weightKg), maxVolumeL: String(x.volumeL), maxLengthCm: String(x.l), maxWidthCm: String(x.w), maxHeightCm: String(x.h) });
+export const ROUTE_STEP1_FIELDS = ['waypoints', 'departAt'];
+export const firstStepOfRouteErrors = (errors) => (Object.keys(errors || {}).some((k) => ROUTE_STEP1_FIELDS.includes(k)) ? 1 : 2);
+
+// categorii: culoare stabilă pentru insignele rotunde (nuanță HSL)
+export const categoryHue = (id) => { const i = CATEGORY_IDS.indexOf(id); return i < 0 ? 215 : (i * 47 + 20) % 360; };

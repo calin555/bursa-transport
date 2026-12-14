@@ -23,6 +23,7 @@ export default function ExtraApp({ session, go, say, param }) {
   const [parcels, setParcels] = useState([]);
   const [act, setAct] = useState(null);
   const [err, setErr] = useState('');
+  const [loaded, setLoaded] = useState(false);
   const [view, id] = String(param || '').split('/');
 
   const reload = useCallback(async () => {
@@ -30,6 +31,7 @@ export default function ExtraApp({ session, go, say, param }) {
       const [r, p, a] = await Promise.all([api.extraListRoutes(), api.extraListParcels(), session.loggedIn ? api.extraMyActivity() : null]);
       setRoutes(r || []); setParcels(p || []); setAct(a); setErr('');
     } catch (e) { setErr(e.message); }
+    setLoaded(true);
   }, [session.loggedIn]);
   useEffect(() => { api.extraConfig().then(setCfg); }, []);
   useEffect(() => { if (cfg && (api.extraVisible(cfg, session) || view === 'urmarire')) reload(); }, [cfg, reload, session, view]);
@@ -43,7 +45,7 @@ export default function ExtraApp({ session, go, say, param }) {
     return <div className="card narrow"><EmptyState icon={Package} title="CargoExtra – colete pe traseu: în curând">Modulul este în testare și va fi activat după validarea juridică. Între timp poți folosi bursa de transport CargoBursa.</EmptyState></div>;
   }
   const profile = act?.profile || null;
-  const ctx = { session, go, say, cfg, routes, parcels, act, profile, reload, onCfg: setCfg };
+  const ctx = { session, go, say, cfg, routes, parcels, act, profile, reload, loaded, onCfg: setCfg };
   const needLogin = !session.loggedIn;
   const loginGate = (
     <div className="card narrow"><EmptyState icon={Package} title="Intră în cont ca să continui. Contul este gratuit, nu ai nevoie de firmă și e același cu cel CargoBursa."

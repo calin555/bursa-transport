@@ -960,3 +960,86 @@ button.cx-pp-chip.tog:disabled { opacity: .5; cursor: not-allowed; }
 .mode-title { margin: 4px 0 2px; font-size: clamp(1.4rem, 4vw, 1.9rem); }
 .mode-sub { margin: 0 0 14px; }
 .mode-card.current { outline: 2px solid var(--primary); outline-offset: -2px; }
+
+/* CargoExtra – asistent traseu, hartă interactivă, hero și animații */
+.cx-wiz-dot.via { width: 10px; height: 10px; margin: 32px 2px 0; background: var(--faint); }
+.cx-wiz-divider.slim { height: 22px; }
+.cx-wiz-seg { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.cx-wiz-tools { display: flex; gap: 2px; margin-top: 22px; }
+.cx-wiz-tools .icon-btn { min-width: 40px; min-height: 40px; }
+.cx-wiz-prev { display: grid; gap: 8px; }
+.cx-wiz .has-error > .error, .cx-wiz .has-error .field-label { color: var(--red); }
+
+/* hero */
+.cx-hero { background: linear-gradient(135deg, var(--primary-soft), color-mix(in srgb, var(--amber-soft) 70%, var(--surface))); border: 0; }
+.cx-hero p { margin: 4px 0; color: var(--text-2); }
+.cx-big { font-weight: 650; border: 0; color: #fff; transition: transform .12s ease, box-shadow .12s ease, filter .12s ease; }
+.cx-big.send { background: linear-gradient(135deg, #1d5cff, #5b8cff); }
+.cx-big.drive { background: linear-gradient(135deg, #e5770b, #f59e0b); }
+.cx-big:hover { filter: brightness(1.06); box-shadow: var(--shadow-pop); transform: translateY(-1px); }
+.cx-big:active { transform: scale(.98); }
+.cx-big .ico { color: #fff; }
+.cx-counters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px auto 0; max-width: 560px; }
+.cx-counters > div { background: color-mix(in srgb, var(--surface) 80%, transparent); border-radius: var(--r); padding: 10px 6px; }
+.cx-counters dt { font-size: .75rem; color: var(--muted); }
+.cx-counters dd { margin: 2px 0 0; font-size: 1.6rem; font-weight: 750; color: var(--primary-text); }
+
+/* hartă mare */
+.cx-bigmap-wrap { display: grid; gap: 8px; }
+.cx-bigmap { position: relative; height: 55vh; min-height: 360px; max-height: 640px; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); background: var(--surface-3); }
+.cx-bigmap-canvas { position: absolute; inset: 0; z-index: 0; }
+.cx-mapchips { position: absolute; z-index: 800; top: 10px; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.cx-mapchip { pointer-events: auto; min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text-2); font: inherit; font-size: .875rem; font-weight: 600; box-shadow: var(--shadow); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: transform .12s ease, background .12s ease; }
+.cx-mapchip:active { transform: scale(.96); }
+.cx-mapchip.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.cx-mapchip.locate { margin-left: auto; }
+.cx-mapmsg, .cx-mapbadge { position: absolute; z-index: 800; left: 10px; right: 10px; margin: 0; padding: 6px 10px; border-radius: var(--r-sm); background: var(--surface); color: var(--text-2); font-size: .8125rem; box-shadow: var(--shadow); }
+.cx-mapmsg { top: 58px; }
+.cx-mapbadge { bottom: 10px; right: auto; }
+.cx-pin { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 17px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); transition: transform .15s ease; }
+.cx-pin-route { background: #1d5cff; }
+.cx-pin-parcel { background: #f59e0b; border-radius: 10px; }
+.cx-pin.sel { transform: scale(1.3); box-shadow: 0 0 0 4px rgba(29, 92, 255, .35), 0 2px 6px rgba(0, 0, 0, .4); }
+.cx-sheet { position: absolute; z-index: 900; left: 8px; right: 8px; bottom: 8px; display: grid; gap: 10px; padding: 14px; border-radius: var(--r) var(--r) var(--r-sm) var(--r-sm); background: var(--surface); color: var(--text); border: 1px solid var(--line); box-shadow: var(--shadow-pop); animation: cx-up .2s ease; max-height: 70%; overflow: auto; }
+.cx-sheet-x { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; border-radius: 50%; }
+.cx-sheet-x:hover { background: var(--surface-3); }
+.cx-sheet-head { display: flex; gap: 10px; align-items: center; padding-right: 36px; }
+.cx-sheet-title { display: grid; min-width: 0; }
+.cx-sheet .btn { min-height: 44px; }
+@keyframes cx-up { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* carduri sub hartă */
+.cx-cards { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 8px; -webkit-overflow-scrolling: touch; }
+.cx-mcard { flex: 0 0 min(260px, 78%); scroll-snap-align: center; display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 12px; min-height: 76px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; transition: transform .12s ease, border-color .12s ease, box-shadow .12s ease; animation: cx-in .3s ease both; }
+.cx-mcard:hover { transform: translateY(-2px); box-shadow: var(--shadow-pop); }
+.cx-mcard:active { transform: scale(.98); }
+.cx-mcard.on { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); background: var(--primary-soft); }
+.cx-mcard-main { display: grid; gap: 2px; min-width: 0; }
+.cx-cards-empty { margin: 0; text-align: center; }
+
+/* insigne colorate pe categorii */
+.cx-cat { display: grid; place-items: center; flex-shrink: 0; border-radius: 50%; background: color-mix(in srgb, var(--cc, var(--primary)) 18%, var(--surface)); color: var(--cc, var(--primary-text)); }
+.cx-cat svg { width: 52%; height: 52%; }
+.cx-cat-route { --cc: var(--primary); width: 36px; height: 36px; }
+.chip.info { background: var(--primary-soft); color: var(--primary-text); }
+
+/* intrări animate, feedback la atingere */
+@keyframes cx-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.cx-in > li { animation: cx-in .3s ease both; }
+.cx-in > li:nth-child(2) { animation-delay: .04s; } .cx-in > li:nth-child(3) { animation-delay: .08s; } .cx-in > li:nth-child(n+4) { animation-delay: .12s; }
+.cx-item { align-items: center; transition: transform .12s ease, box-shadow .12s ease, background .12s ease; }
+button.cx-item:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+button.cx-item:active { transform: scale(.99); }
+.cx-wiz > .card, .cx-pp > .card { animation: cx-in .25s ease both; }
+
+/* ecran de succes */
+.cx-done { display: grid; justify-items: center; gap: 10px; text-align: center; padding: 28px 18px; max-width: 520px; margin: 0 auto; animation: cx-pop .35s ease both; }
+.cx-done h2 { margin: 0; }
+.cx-done p { margin: 0; }
+.cx-done-ico { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: var(--green-soft); color: var(--green); }
+.cx-done-ico svg { width: 52px; height: 52px; }
+.cx-done-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.cx-done-actions .btn { min-height: 48px; }
+@keyframes cx-pop { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+@media (max-width: 720px) { .cx-bigmap { height: 55vh; } .cx-mapchip.locate { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { .cx-mcard, .cx-in > li, .cx-sheet, .cx-done, .cx-pin { animation: none !important; transition: none !important; } }

@@ -1,13 +1,14 @@
 // CargoExtra – formulare: profil, publicare traseu (șofer), publicare colet (client).
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpDown, Bike, Briefcase, Calendar, CalendarDays, Check, ChevronDown, ChevronUp, FileText, Gift, Hammer, Package, Plus, Shirt, ShieldCheck, Smartphone, Sun, Trash2, Wrench, Zap } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, Car, Container, MapPin, Van, Bike, Briefcase, Calendar, CalendarDays, Check, ChevronDown, ChevronUp, FileText, Gift, Hammer, Package, Plus, Shirt, ShieldCheck, Smartphone, Sun, Trash2, Truck, Wrench, Zap } from 'lucide-react';
 import * as api from '../../data/api';
 import { money } from '../ui';
-import { CityInput, Field, LegalNote, PriceSplit, nav, placeOf } from './bits';
-import { CATEGORIES, CATEGORIES_PRIMARY, CATEGORY_HINTS, CATEGORY_IDS, DATE_PRESETS, SIZE_PRESETS, datePreset, defaultDeliverBy, firstStepOfErrors, sizePresetOf, todayIso, DETOUR_OPTIONS, EXTRA_VEHICLES, LANGUAGES, MAX_LANGUAGES, ROLES, VERIFICATION, forbiddenTerms, isDriverRole, validateParcel, validateRoute, volumeL } from '../../data/extra/constants';
+import { CityInput, Field, LegalNote, PriceSplit, PublishedScreen, nav, placeOf } from './bits';
+import { ROUTE_DATE_PRESETS, applyVehiclePreset, departPreset, firstStepOfRouteErrors, joinDepart, splitDepart, vehiclePresetOf, vehiclePresets, CATEGORIES, CATEGORIES_PRIMARY, CATEGORY_HINTS, CATEGORY_IDS, DATE_PRESETS, SIZE_PRESETS, datePreset, defaultDeliverBy, firstStepOfErrors, sizePresetOf, todayIso, DETOUR_OPTIONS, EXTRA_VEHICLES, LANGUAGES, MAX_LANGUAGES, ROLES, VERIFICATION, forbiddenTerms, isDriverRole, validateParcel, validateRoute, volumeL } from '../../data/extra/constants';
 import { estimatePrice, splitPrice } from '../../data/extra/pricing';
 import { buildRoutePath, routingConfigured } from '../../data/extra/routing';
-import { densify, haversineKm, ROAD_FACTOR } from '../../data/extra/geometry';
+import { densify, estimateDurationMin, fmtDuration, haversineKm, ROAD_FACTOR } from '../../data/extra/geometry';
+import { matchParcels, matchRoutes } from '../../data/extra/matching';
 
 const ExtraMap = lazy(() => import('./ExtraMap'));
 const localDT = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -77,98 +78,239 @@ export function ProfileForm({ profile, session, say, reason, onDone }) {
   );
 }
 
-const emptyRoute = () => {
-  const dep = new Date(Date.now() + 24 * 3600e3); dep.setMinutes(0, 0, 0);
-  return {
-    waypoints: [{ name: '' }, { name: '' }], departAt: localDT(dep), arriveAt: '', vehicleType: 'duba', spaceNote: '',
-    maxWeightKg: '200', maxVolumeL: '1500', maxLengthCm: '200', maxWidthCm: '120', maxHeightCm: '120',
-    acceptedCategories: CATEGORY_IDS.filter((c) => c !== 'biciclete'), maxDetourKm: 10, pickupAtAddress: true, deliveryAtAddress: true, meetAtParking: true,
-    minPriceEur: '10', recurrence: 'none', recurrenceUntil: '', favorite: false,
-  };
-};
+const emptyRoute = () => ({
+  waypoints: [{ name: '' }, { name: '' }], departAt: departPreset('azi'), arriveAt: '', vehicleType: 'duba', spaceNote: '',
+  maxWeightKg: '500', maxVolumeL: '3000', maxLengthCm: '250', maxWidthCm: '150', maxHeightCm: '130',
+  acceptedCategories: CATEGORY_IDS.filter((c) => c !== 'biciclete'), maxDetourKm: 10, pickupAtAddress: true, deliveryAtAddress: true, meetAtParking: true,
+  minPriceEur: '10', recurrence: 'none', recurrenceUntil: '', favorite: false,
+});
+const VEHICLE_ICON = { autoturism: Car, duba: Van, camion_mic: Truck, camion: Truck, tir: Container };
 
-export function RouteForm({ say, reload }) {
+export function RouteForm({ say, reload, parcels, session, cfg }) {
   const [f, setF] = useState(emptyRoute);
+  const [step, setStep] = useState(1);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
+  const [dateMode, setDateMode] = useState('azi');
+  const [arriveTouched, setArriveTouched] = useState(false);
+  const [done, setDone] = useState(null); // { id, n } după publicare
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e?.target ? (e.target.type === 'checkbox' ? e.target.checked : e.target.value) : e }));
   const wps = f.waypoints.map((w) => ({ name: w.name, ...(placeOf(w.name) || {}) }));
   const known = wps.filter((w) => Number.isFinite(w.lat));
   const preview = useMemo(() => (known.length >= 2 ? densify(known.map((w) => [w.lat, w.lon]), 25) : []), [JSON.stringify(known)]); // eslint-disable-line
+  const mapRoutes = useMemo(() => [{ id: 'nou', path: preview, label: 'Traseul tău', estimated: true, highlight: true }], [preview]);
   const km = preview.length > 1 ? Math.round(preview.slice(1).reduce((s, p, i) => s + haversineKm(preview[i], p), 0) * ROAD_FACTOR) : 0;
-  // sosire sugerată: ~65 km/h medie + pauze legale (aprox. 11 h odihnă la fiecare 9 h de condus)
+  const goStep = (n) => { setStep(n); window.scrollTo?.({ top: 0 }); };
+  // sosire sugerată: ~65 km/h medie + pauze legale (aprox. 11 h odihnă la fiecare 9 h de condus); se reface până o editezi
   useEffect(() => {
-    if (!km || f.arriveAt || !f.departAt) return;
+    if (!km || arriveTouched || !f.departAt) return;
     const driveH = km / 65, restH = Math.floor(driveH / 9) * 11 + Math.floor(driveH / 4.5) * 0.75;
     setF((s) => ({ ...s, arriveAt: localDT(new Date(+new Date(s.departAt) + (driveH + restH) * 3600e3)) }));
-  }, [km]); // eslint-disable-line
+  }, [km, f.departAt, arriveTouched]);
   const setWp = (i, name) => setF((s) => ({ ...s, waypoints: s.waypoints.map((w, j) => (j === i ? { name } : w)) }));
   const addWp = () => setF((s) => (s.waypoints.length >= 12 ? s : { ...s, waypoints: [...s.waypoints.slice(0, -1), { name: '' }, s.waypoints.at(-1)] }));
   const rmWp = (i) => setF((s) => ({ ...s, waypoints: s.waypoints.filter((_, j) => j !== i) }));
+  const moveWp = (i, d) => setF((s) => {
+    const j = i + d;
+    if (j < 1 || j > s.waypoints.length - 2) return s;
+    const w = [...s.waypoints]; [w[i], w[j]] = [w[j], w[i]];
+    return { ...s, waypoints: w };
+  });
+  const swapWps = () => setF((s) => ({ ...s, waypoints: [...s.waypoints].reverse() }));
   const toggleCat = (c) => setF((s) => ({ ...s, acceptedCategories: s.acceptedCategories.includes(c) ? s.acceptedCategories.filter((x) => x !== c) : [...s.acceptedCategories, c] }));
+  const dep = splitDepart(f.departAt);
+  const pickDate = (id) => {
+    setDateMode(id);
+    const v = departPreset(id, new Date(), id === 'azi' ? '' : dep.time);
+    if (v) setF((s) => ({ ...s, departAt: v }));
+  };
+  const setDepDate = (e) => setF((s) => ({ ...s, departAt: joinDepart(e.target.value, splitDepart(s.departAt).time) }));
+  const setDepTime = (e) => setF((s) => ({ ...s, departAt: joinDepart(splitDepart(s.departAt).date, e.target.value) }));
+  const pickVehicle = (v) => setF((s) => ({ ...s, vehicleType: v, ...(vehiclePresets(v)[0] ? applyVehiclePreset(vehiclePresets(v)[0]) : {}) }));
+  const preset = vehiclePresetOf(f);
+  const clean = () => ({ ...f, waypoints: wps.filter((w) => w.name) });
+
+  const next = () => {
+    const all = validateRoute(clean());
+    const e = {};
+    if (all.waypoints) e.waypoints = all.waypoints;
+    if (all.departAt) e.departAt = all.departAt;
+    setErrors(e);
+    if (Object.keys(e).length) { focusError(); return; }
+    goStep(2);
+  };
 
   const submit = async (e) => {
     e.preventDefault();
-    const clean = { ...f, waypoints: wps.filter((w) => w.name) };
-    const errs = validateRoute(clean);
+    const cl = clean();
+    const errs = validateRoute(cl);
     setErrors(errs);
-    if (Object.keys(errs).length) { focusError(); return; }
+    if (Object.keys(errs).length) {
+      if (firstStepOfRouteErrors(errs) === 1) goStep(1);
+      focusError();
+      return;
+    }
     setBusy(true);
     try {
-      const geo = await buildRoutePath(clean.waypoints);
-      const first = clean.waypoints[0], last = clean.waypoints.at(-1);
+      const geo = await buildRoutePath(cl.waypoints);
+      const first = cl.waypoints[0], last = cl.waypoints.at(-1);
       const r = await api.extraPublishRoute({
         fromCity: first.name, fromCountry: first.country, toCity: last.name, toCountry: last.country,
-        waypoints: clean.waypoints.map(({ name, country, lat, lon }) => ({ name, country, lat, lon })), path: geo.path, routeSource: geo.source,
+        waypoints: cl.waypoints.map(({ name, country, lat, lon }) => ({ name, country, lat, lon })), path: geo.path, routeSource: geo.source,
         departAt: new Date(f.departAt).toISOString(), arriveAt: new Date(f.arriveAt).toISOString(), vehicleType: f.vehicleType, spaceNote: f.spaceNote.trim() || null,
         maxWeightKg: +f.maxWeightKg, maxVolumeL: +f.maxVolumeL, maxLengthCm: +f.maxLengthCm, maxWidthCm: +f.maxWidthCm, maxHeightCm: +f.maxHeightCm,
         acceptedCategories: f.acceptedCategories, maxDetourKm: +f.maxDetourKm, pickupAtAddress: !!f.pickupAtAddress, deliveryAtAddress: !!f.deliveryAtAddress,
         meetAtParking: !!f.meetAtParking, minPriceEur: +f.minPriceEur || 0, recurrence: f.recurrence, recurrenceUntil: f.recurrence === 'weekly' && f.recurrenceUntil ? f.recurrenceUntil : null, favorite: !!f.favorite,
       });
-      say('Traseul a fost publicat. Îți arătăm coletele compatibile.', 'ok');
+      let n = null;
+      try {
+        n = matchParcels({ ...r, path: r.path?.length ? r.path : geo.path }, (parcels || []).filter((p) => p.senderUser !== session?.uid), { commission: api.extraCommission(cfg) }).filter((x) => x.m.compatible).length;
+      } catch { n = null; }
+      say('Traseul a fost publicat.', 'ok');
       await reload();
-      nav('traseu/' + r.id);
+      setDone({ id: r.id, n });
     } catch (er) { say(er.message, 'err'); }
     setBusy(false);
   };
 
-  return (
-    <form className="card form-card" onSubmit={submit} noValidate>
-      <h2>Publică traseul tău</h2>
-      <p className="muted">Spune-ne pe unde mergi și cât spațiu ai liber. Îți arătăm coletele de pe traseu, inclusiv pe porțiuni. Completează formularul doar când vehiculul e oprit.</p>
-      {Object.keys(errors).length > 0 && <div className="alert error-alert">Verifică câmpurile marcate cu roșu.</div>}
-      <div className={`stack${errors.waypoints ? ' has-error' : ''}`}>
-        <span className="field-label">Traseu: plecare, localități intermediare, destinație finală<b className="req"> *</b></span>
-        {f.waypoints.map((w, i) => (
-          <div key={i} className="row">
-            <span className="cx-wp-label small muted">{i === 0 ? 'Plecare' : i === f.waypoints.length - 1 ? 'Destinație' : `Prin ${i}`}</span>
-            <div className="grow"><CityInput value={w.name} onChange={(v) => setWp(i, v)} aria-label={i === 0 ? 'Localitatea de plecare' : i === f.waypoints.length - 1 ? 'Destinația finală' : `Localitate intermediară ${i}`} /></div>
-            {i > 0 && i < f.waypoints.length - 1 && <button type="button" className="icon-btn" onClick={() => rmWp(i)} aria-label="Elimină localitatea"><Trash2 className="ico-sm" /></button>}
+  if (done) {
+    return (
+      <PublishedScreen title="Traseul e publicat!" text={done.n == null ? 'Îți arătăm coletele potrivite pe pagina traseului.' : done.n === 0 ? 'Încă nu avem colete potrivite, dar te anunțăm când apare unul pe direcția ta.' : `Am găsit ${done.n} ${done.n === 1 ? 'colet potrivit' : 'colete potrivite'}.`}
+        actions={<><button className="btn primary" onClick={() => nav('traseu/' + done.id)}>Vezi traseul și coletele</button>
+          <button className="btn" onClick={() => { setDone(null); setF(emptyRoute()); setStep(1); setArriveTouched(false); setDateMode('azi'); }}>Publică alt traseu</button>
+          <button className="btn" onClick={() => nav('')}>Înapoi la hartă</button></>} />
+    );
+  }
+
+  const errCount = Object.keys(errors).length;
+  const last = f.waypoints.length - 1;
+  const durText = fmtDuration(estimateDurationMin(km));
+
+  if (step === 1) {
+    return (
+      <form className="cx-wiz" onSubmit={(e) => { e.preventDefault(); next(); }} noValidate>
+        <p className="cx-wiz-step muted small">Pasul 1 din 2</p>
+        <h2>Publică traseul tău</h2>
+        {errCount > 0 && <div className="alert error-alert">Verifică câmpurile marcate cu roșu.</div>}
+        <section className={`card cx-wiz-places${errors.waypoints ? ' has-error' : ''}`}>
+          {f.waypoints.map((w, i) => {
+            const pl = placeOf(w.name);
+            const label = i === 0 ? 'Plecare' : i === last ? 'Destinație' : `Prin (${i})`;
+            return (
+              <div key={i}>
+                <div className="cx-wiz-place">
+                  <span className={`cx-wiz-dot ${i === 0 ? 'from' : i === last ? 'to' : 'via'}`} aria-hidden />
+                  <div className="cx-wiz-place-main"><label className="field-label" htmlFor={`cx-wp-${i}`}>{label}</label>
+                    <CityInput id={`cx-wp-${i}`} value={w.name} onChange={(v) => setWp(i, v)} placeholder={i === last ? 'Destinația finală' : i === 0 ? 'Localitatea de plecare' : 'Localitate intermediară'} />
+                    {pl && <span className="muted small">{[pl.region, pl.country].filter(Boolean).join(' · ')}</span>}</div>
+                  {i > 0 && i < last && (
+                    <span className="cx-wiz-tools">
+                      <button type="button" className="icon-btn" onClick={() => moveWp(i, -1)} disabled={i === 1} aria-label={`Mută sus localitatea ${i}`}><ArrowUp className="ico-sm" /></button>
+                      <button type="button" className="icon-btn" onClick={() => moveWp(i, 1)} disabled={i === last - 1} aria-label={`Mută jos localitatea ${i}`}><ArrowDown className="ico-sm" /></button>
+                      <button type="button" className="icon-btn" onClick={() => rmWp(i)} aria-label={`Elimină localitatea ${i}`}><Trash2 className="ico-sm" /></button>
+                    </span>
+                  )}
+                </div>
+                {i < last && <div className={`cx-wiz-divider${i === 0 ? '' : ' slim'}`}><span className="cx-wiz-line" aria-hidden />
+                  {i === 0 && <button type="button" className="cx-wiz-swap" onClick={swapWps} aria-label="Inversează sensul traseului"><ArrowUpDown className="ico-sm" aria-hidden /></button>}</div>}
+              </div>
+            );
+          })}
+          {errors.waypoints && <span className="error">{errors.waypoints}</span>}
+          <button type="button" className="btn small" onClick={addWp} disabled={f.waypoints.length >= 12}><Plus className="ico-sm" aria-hidden /> Adaugă localitate intermediară</button>
+        </section>
+
+        {preview.length > 1 && (
+          <section className="card cx-wiz-prev">
+            <Suspense fallback={<div className="map" />}><ExtraMap routes={mapRoutes} /></Suspense>
+            <div className="cx-ph-chips"><span className="cx-pp-chip"><MapPin className="ico-sm" aria-hidden /> ~{km} km · {durText}</span>
+              <span className="muted small">{routingConfigured ? 'La publicare cerem traseul real pe drum.' : 'Traseu estimat: linie între localități × 1,22.'}</span></div>
+          </section>
+        )}
+
+        <section className={`card${errors.departAt ? ' has-error' : ''}`}>
+          <h3>Când pleci?</h3>
+          <div className="cx-wiz-tiles" role="radiogroup" aria-label="Când pleci?">
+            {ROUTE_DATE_PRESETS.map(([id, label]) => {
+              const Icon = id === 'azi' ? Zap : id === 'maine' ? Sun : CalendarDays;
+              return <button key={id} type="button" role="radio" aria-checked={dateMode === id} className={`cx-wiz-tile${dateMode === id ? ' on' : ''}`} onClick={() => pickDate(id)}><Icon aria-hidden /><span>{label}</span></button>;
+            })}
           </div>
-        ))}
-        {errors.waypoints && <span className="error">{errors.waypoints}</span>}
-        <button type="button" className="btn small" onClick={addWp} disabled={f.waypoints.length >= 12}><Plus className="ico-sm" aria-hidden /> Adaugă localitate intermediară</button>
-        {preview.length > 1 && <Suspense fallback={<div className="map" />}><ExtraMap routes={[{ id: 'nou', path: preview, label: 'Traseul tău', estimated: true, highlight: true }]} /></Suspense>}
-        {km > 0 && <p className="hint">~{km} km {routingConfigured ? '(la publicare cerem traseul real pe drum)' : '(traseu estimat – linie între localități × 1,22)'}.</p>}
+          <div className="form-grid">
+            {dateMode === 'alta' && <Field label="Data plecării" required><input type="date" min={todayIso()} value={dep.date} onChange={setDepDate} /></Field>}
+            <Field label="Ora plecării" required error={errors.departAt}><input type="time" value={dep.time} onChange={setDepTime} /></Field>
+          </div>
+        </section>
+
+        <button type="submit" className="btn primary cx-wiz-cta">Continuă <ArrowRight className="ico-sm" aria-hidden /></button>
+        <p className="cx-wiz-note small muted"><ShieldCheck className="ico-sm" aria-hidden /> Completează doar când vehiculul e oprit. Poziția ta exactă nu se publică.</p>
+        <div className="form-actions"><button type="button" className="btn" onClick={() => nav('')}>Anulează</button></div>
+      </form>
+    );
+  }
+
+  const stops = f.waypoints.length - 2;
+  return (
+    <form className="cx-wiz" onSubmit={submit} noValidate>
+      <div className="cx-wiz-bar">
+        <button type="button" className="cx-wiz-back" onClick={() => goStep(1)} aria-label="Înapoi la pasul 1"><ArrowLeft aria-hidden /></button>
+        <div><h2>Spațiul tău</h2><p className="cx-wiz-step muted small">Pasul 2 din 2</p></div>
       </div>
-      <div className="form-grid">
-        <Field label="Plecare (data și ora aproximativă)" required error={errors.departAt}><input type="datetime-local" value={f.departAt} onChange={set('departAt')} /></Field>
-        <Field label="Sosire estimată" required error={errors.arriveAt} hint="Sugerată din distanță, cu pauzele legale de condus și odihnă."><input type="datetime-local" value={f.arriveAt} onChange={set('arriveAt')} /></Field>
-        <Field label="Tip vehicul" required error={errors.vehicleType}><select value={f.vehicleType} onChange={set('vehicleType')}>{EXTRA_VEHICLES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
+      {errCount > 0 && <div className="alert error-alert">Verifică câmpurile marcate cu roșu.</div>}
+
+      <section className="card cx-wiz-summary">
+        <RouteDots from={wps[0]?.name} to={wps[last]?.name} fromNote={stops > 0 ? `${stops} ${stops === 1 ? 'oprire' : 'opriri'} pe drum` : ''} toNote={km ? `~${km} km · ${durText}` : ''} />
+        <div className="row"><span className="cx-pp-chip"><Calendar className="ico-sm" aria-hidden /> {f.departAt ? new Date(f.departAt).toLocaleString('ro-RO', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'nespecificat'}</span>
+          <button type="button" className="link" onClick={() => goStep(1)}>Modifică</button></div>
+      </section>
+
+      <section className={`card${errors.vehicleType ? ' has-error' : ''}`}>
+        <h3>Cu ce mergi?</h3>
+        <div className="cx-wiz-cards" role="radiogroup" aria-label="Tip vehicul">
+          {EXTRA_VEHICLES.map(([k, l]) => {
+            const Icon = VEHICLE_ICON[k] || Truck;
+            return (
+              <label key={k} className={`cx-wiz-opt${f.vehicleType === k ? ' on' : ''}`}>
+                <input type="radio" name="cx-vehicle" value={k} checked={f.vehicleType === k} onChange={() => pickVehicle(k)} />
+                <Icon aria-hidden /><span><b>{l}</b></span>
+              </label>
+            );
+          })}
+        </div>
+        {errors.vehicleType && <span className="error">{errors.vehicleType}</span>}
+        {vehiclePresets(f.vehicleType).length > 0 && (
+          <><p className="small muted">Spațiu orientativ (le poți modifica mai jos):</p>
+            <div className="cx-pp-chips" role="radiogroup" aria-label="Capacitate orientativă">
+              {vehiclePresets(f.vehicleType).map((x) => <button key={x.id} type="button" role="radio" aria-checked={preset?.id === x.id} className={`cx-pp-chip tog${preset?.id === x.id ? ' on' : ''}`} onClick={() => setF((s) => ({ ...s, ...applyVehiclePreset(x) }))}>{x.label}</button>)}
+            </div></>
+        )}
+      </section>
+
+      <section className="card stack">
+        <h3>Spațiul disponibil</h3>
         <Field label="Spațiul disponibil (compartiment autorizat)" hint="ex. portbagaj, compartiment marfă. Nu în cabină decât dacă e legal și sigur."><input value={f.spaceNote} maxLength={200} onChange={set('spaceNote')} /></Field>
-        <Field label="Greutate maximă disponibilă (kg)" required error={errors.maxWeightKg}><input type="number" min="1" inputMode="decimal" value={f.maxWeightKg} onChange={set('maxWeightKg')} /></Field>
-        <Field label="Volum maxim disponibil (litri)" required error={errors.maxVolumeL} hint="1 m³ = 1000 litri"><input type="number" min="1" inputMode="decimal" value={f.maxVolumeL} onChange={set('maxVolumeL')} /></Field>
-        <Field label="Dimensiuni maxime acceptate L × l × h (cm)" required error={errors.maxLengthCm || errors.maxWidthCm || errors.maxHeightCm} wide>
+        <div className="form-grid">
+          <Field label="Greutate maximă disponibilă (kg)" required error={errors.maxWeightKg}><input type="number" min="1" inputMode="decimal" value={f.maxWeightKg} onChange={set('maxWeightKg')} /></Field>
+          <Field label="Volum maxim disponibil (litri)" required error={errors.maxVolumeL} hint="1 m³ = 1000 litri"><input type="number" min="1" inputMode="decimal" value={f.maxVolumeL} onChange={set('maxVolumeL')} /></Field>
+        </div>
+        <Field label="Dimensiuni maxime acceptate L × l × h (cm)" required error={errors.maxLengthCm || errors.maxWidthCm || errors.maxHeightCm}>
           <div className="row"><input aria-label="Lungime maximă" type="number" min="1" value={f.maxLengthCm} onChange={set('maxLengthCm')} /><input aria-label="Lățime maximă" type="number" min="1" value={f.maxWidthCm} onChange={set('maxWidthCm')} /><input aria-label="Înălțime maximă" type="number" min="1" value={f.maxHeightCm} onChange={set('maxHeightCm')} /></div>
         </Field>
-        <div className={`field wide${errors.acceptedCategories ? ' has-error' : ''}`} role="group" aria-label="Tipuri de colete acceptate">
+        <div className={`field${errors.acceptedCategories ? ' has-error' : ''}`} role="group" aria-label="Tipuri de colete acceptate">
           <span className="field-label">Tipuri de colete acceptate<b className="req"> *</b></span>
           <div className="chip-grid">{CATEGORIES.map(([k, l]) => { const on = f.acceptedCategories.includes(k); return <button key={k} type="button" className={`chip-toggle${on ? ' on' : ''}`} aria-pressed={on} onClick={() => toggleCat(k)}>{on && <Check className="ico-sm" aria-hidden />}{l}</button>; })}</div>
           {errors.acceptedCategories && <span className="error">{errors.acceptedCategories}</span>}
         </div>
-        <Field label="Abaterea maximă de la traseu" required error={errors.maxDetourKm}><select value={f.maxDetourKm} onChange={set('maxDetourKm')}>{DETOUR_OPTIONS.map((d) => <option key={d} value={d}>{d === 0 ? '0 km (doar pe traseu)' : `${d} km`}</option>)}</select></Field>
+      </section>
+
+      <section className="card stack">
+        <div className={errors.maxDetourKm ? 'has-error' : ''}><span className="field-label">Abaterea maximă de la traseu</span>
+          <div className="cx-wiz-seg" role="radiogroup" aria-label="Abaterea maximă">
+            {DETOUR_OPTIONS.map((d) => <button key={d} type="button" role="radio" aria-checked={+f.maxDetourKm === d} className={+f.maxDetourKm === d ? 'on' : ''} onClick={() => setF((s) => ({ ...s, maxDetourKm: d }))}>{d} km</button>)}
+          </div>
+          <span className="hint">0 km = doar pe traseu.</span>{errors.maxDetourKm && <span className="error">{errors.maxDetourKm}</span>}</div>
         <Field label="Tariful minim acceptat (€ / colet)" error={errors.minPriceEur}><input type="number" min="0" inputMode="decimal" value={f.minPriceEur} onChange={set('minPriceEur')} /></Field>
-        <div className={`field wide${errors.meetAtParking ? ' has-error' : ''}`}>
+        <div className={`field${errors.meetAtParking ? ' has-error' : ''}`}>
           <span className="field-label">Unde poți prelua și preda</span>
           <label className="row small"><input type="checkbox" checked={f.pickupAtAddress} onChange={set('pickupAtAddress')} /> Preiau de la adresă</label>
           <label className="row small"><input type="checkbox" checked={f.deliveryAtAddress} onChange={set('deliveryAtAddress')} /> Livrez la adresă</label>
@@ -176,14 +318,17 @@ export function RouteForm({ say, reload }) {
           {errors.meetAtParking && <span className="error">{errors.meetAtParking}</span>}
           <span className="hint">Opririle se stabilesc doar unde e legal și compatibil cu timpii de condus și odihnă.</span>
         </div>
+      </section>
+
+      <section className="card stack">
+        <Field label="Sosire estimată" required error={errors.arriveAt} hint="Sugerată din distanță, cu pauzele legale de condus și odihnă."><input type="datetime-local" value={f.arriveAt} onChange={(e) => { setArriveTouched(true); set('arriveAt')(e); }} /></Field>
         <Field label="Cursă recurentă"><select value={f.recurrence} onChange={set('recurrence')}><option value="none">O singură dată</option><option value="weekly">În fiecare săptămână</option></select></Field>
         {f.recurrence === 'weekly' && <Field label="Recurentă până la"><input type="date" value={f.recurrenceUntil} onChange={set('recurrenceUntil')} /></Field>}
         <label className="row small"><input type="checkbox" checked={f.favorite} onChange={set('favorite')} /> Salvează ca traseu favorit (îl republici dintr-un clic)</label>
-      </div>
-      <div className="form-actions">
-        <button type="button" className="btn" onClick={() => nav('')}>Anulează</button>
-        <button type="submit" className="btn primary" disabled={busy}>{busy ? 'Se publică…' : 'Publică traseul'}</button>
-      </div>
+      </section>
+
+      <button type="submit" className="btn primary cx-wiz-cta" disabled={busy}>{busy ? 'Se publică…' : <>Publică traseul <ArrowRight className="ico-sm" aria-hidden /></>}</button>
+      <p className="cx-wiz-note small muted">Îți arătăm imediat coletele potrivite de pe traseu.</p>
     </form>
   );
 }
@@ -211,8 +356,9 @@ function RouteDots({ from, to, fromNote, toNote }) {
   );
 }
 
-export function ParcelForm({ say, reload, cfg, go }) {
+export function ParcelForm({ say, reload, cfg, go, routes, session }) {
   const [f, setF] = useState(emptyParcel);
+  const [done, setDone] = useState(null); // { id, n } după publicare
   const [step, setStep] = useState(1);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
@@ -278,14 +424,24 @@ export function ParcelForm({ say, reload, cfg, go }) {
         pickupMode: f.pickupMode, deliveryMode: f.deliveryMode, meetingFlexible: !!f.meetingFlexible, contentDeclared: !!f.contentDeclared,
         pickupAddress: f.pickupAddress.trim() || null, deliveryAddress: f.deliveryAddress.trim() || null, recipientName: f.recipientName.trim(), recipientPhone: f.recipientPhone.trim(),
       });
+      let n = null;
+      try { n = matchRoutes(p, (routes || []).filter((r) => r.driverUser !== session?.uid), { commission: api.extraCommission(cfg) }).length; } catch { n = null; }
       say(`Coletul ${p.code || ''} a fost publicat. Șoferii de pe ruta ta sunt anunțați.`, 'ok');
       await reload();
-      nav('colet/' + p.id);
+      setDone({ id: p.id, code: p.code, n });
     } catch (er) { say(er.message, 'err'); }
     setBusy(false);
   };
 
   const errCount = Object.keys(errors).length;
+  if (done) {
+    return (
+      <PublishedScreen title="Cererea e publicată!" text={`${done.code ? `Cod ${done.code}. ` : ''}${done.n == null ? 'Șoferii de pe direcția ta sunt anunțați.' : done.n === 0 ? 'Încă nu avem șoferi potriviți, dar îi anunțăm când apare unul pe direcția ta.' : `Am găsit ${done.n} ${done.n === 1 ? 'șofer potrivit' : 'șoferi potriviți'}.`}`}
+        actions={<><button className="btn primary" onClick={() => nav('colet/' + done.id)}>Vezi cererea</button>
+          <button className="btn" onClick={() => (go ? go('extra', 'activitate') : nav('activitate'))}>Coletele mele</button>
+          <button className="btn" onClick={() => nav('')}>Înapoi la hartă</button></>} />
+    );
+  }
   const segment = (key, opts) => (
     <div className="cx-wiz-seg" role="radiogroup">
       {opts.map(([v, l]) => <button key={v} type="button" role="radio" aria-checked={f[key] === v} className={f[key] === v ? 'on' : ''} onClick={() => setF((s) => ({ ...s, [key]: v }))}>{l}</button>)}
