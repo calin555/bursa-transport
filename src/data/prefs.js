@@ -40,3 +40,7 @@ export function deleteSearch(uid, name) {
   set(`bt:saved:${who(uid)}`, getSaved(uid).filter((s) => s.name !== name));
   return getSaved(uid);
 }
+
+// Aplicația aleasă la deschidere: 'bursa' (CargoBursa pentru firme) sau 'extra' (CargoExtra); null = încă nealeasă
+export const getAppMode = () => { const m = get('bt:mode', null); return m === 'bursa' || m === 'extra' ? m : null; };
+export const setAppMode = (m) => set('bt:mode', m === 'bursa' || m === 'extra' ? m : null);

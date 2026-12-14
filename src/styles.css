@@ -956,3 +956,7 @@ button.cx-pp-chip.tog:disabled { opacity: .5; cursor: not-allowed; }
 .cx-wiz-rec summary { cursor: pointer; min-height: 48px; display: flex; align-items: center; gap: 6px; }
 .cx-wiz .has-error .field-label, .cx-wiz .has-error > .error { color: var(--red); }
 .cx-wiz input[type='date'], .cx-wiz input[type='number'], .cx-wiz input[type='tel'] { min-height: 48px; }
+.mode-page { max-width: 980px; margin: 8px auto 0; }
+.mode-title { margin: 4px 0 2px; font-size: clamp(1.4rem, 4vw, 1.9rem); }
+.mode-sub { margin: 0 0 14px; }
+.mode-card.current { outline: 2px solid var(--primary); outline-offset: -2px; }
