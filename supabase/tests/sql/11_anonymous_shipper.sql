@@ -99,5 +99,6 @@ select as_user('a7000000-0000-0000-0000-000000000010');
 insert into loads(shipper_company_id, created_by, from_city, from_country, to_city, to_country, vehicle_type, weight_t, distance_km, bid_mode, bid_deadline)
 values (private.my_company_id(), auth.uid(), 'Arad','RO','Linz','AT','prelata',10,500,'licitatie', now() + interval '1 day');
 select as_user('a7000000-0000-0000-0000-000000000003');
-select t_ok((select not shipper_reputation_shown and shipper_completed_band is null and shipper_verified is null
-             from loads_public where from_city = 'Arad' and to_city = 'Linz' and shipper_anonymous), 'reputația unică (ușor de recunoscut) nu se afișează');
+select t_ok((select shipper_reputation_shown and shipper_completed_count = 777 and shipper_completed_band = 'peste 50' and shipper_verified
+                    and shipper_awarded_count = 0 and shipper_rating_count = 0 and shipper_rating_exact is null and shipper_company_id is null and created_by is null
+             from loads_public where from_city = 'Arad' and to_city = 'Linz' and shipper_anonymous), 'reputația se afișează mereu (rating, curse atribuite și finalizate), identitatea rămâne ascunsă');

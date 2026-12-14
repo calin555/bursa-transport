@@ -154,7 +154,7 @@ export async function registerCompany({ name, type, cui, city, phone, contactNam
 // ---------------- mapare rânduri ↔ obiecte din interfață ----------------
 const LOAD_COLS = 'id, shipper_company_id, created_by, from_city, from_country, to_city, to_country, load_date, unload_date, load_window, unload_window, weight_t, volume_m3, pallets, vehicle_type, distance_km, budget_eur, bid_mode, bid_deadline, book_now_eur, payment_terms_days, notes, status, carrier_company_id, final_price_eur, source, source_url, source_group, source_author, source_text, source_posted_at, bid_count, best_bid_eur, is_demo, created_at, updated_at, auction_visibility, auto_award, min_decrement_eur, extensions, closed_at, load_type, ldm, vehicle_types, from_postal_code, to_postal_code';
 // Citirile trec prin view-ul loads_public: identitatea expeditorului e mascată până la atribuire, reputația lui nu.
-const LOAD_VIEW_COLS = LOAD_COLS + ', shipper_anonymous, shipper_reputation_shown, shipper_rating_avg, shipper_rating_band, shipper_completed_band, shipper_verified';
+const LOAD_VIEW_COLS = LOAD_COLS + ', shipper_anonymous, shipper_reputation_shown, shipper_rating_avg, shipper_rating_band, shipper_completed_band, shipper_verified, shipper_rating_exact, shipper_rating_count, shipper_completed_count, shipper_awarded_count';
 const COMPANY_COLS = 'id, name, official_name, type, city, country, vat_country, cui, cui_verified, vies_verified, transport_license, license_verified, cmr_insurance_eur, cmr_insurance_valid_until, cmr_verified, iban_verified, representative_verified, fleet_size, days_to_pay_avg, on_time_pct, credit_score, completed, member_since, is_demo, is_test, blocked, created_at, rating_avg, rating_count';
 
 // vehicle_types (lista) cu revenire la vehicle_type (rânduri vechi); vehicleType = primul tip
@@ -181,6 +181,8 @@ const rowToLoad = (r) => ({
   loadType: r.load_type === 'grupaj' ? 'grupaj' : 'complet', ldm: r.ldm ?? '',
   shipperAnonymous: !!r.shipper_anonymous, shipperReputationShown: r.shipper_reputation_shown !== false, shipperRatingAvg: r.shipper_rating_avg == null ? null : Number(r.shipper_rating_avg),
   shipperRatingBand: r.shipper_rating_band || '0', shipperCompletedBand: r.shipper_completed_band || '0', shipperVerified: !!r.shipper_verified,
+  shipperRatingExact: r.shipper_rating_exact == null ? null : Number(r.shipper_rating_exact), shipperRatingCount: r.shipper_rating_count ?? null,
+  shipperCompletedCount: r.shipper_completed_count ?? null, shipperAwardedCount: r.shipper_awarded_count ?? null,
 });
 const rowToTruck = (r) => ({
   id: r.id, kind: 'truck', carrierId: r.carrier_company_id, ownerId: r.created_by, locCity: r.loc_city || '', locCountry: r.loc_country || '',
