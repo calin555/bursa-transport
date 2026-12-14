@@ -860,3 +860,14 @@ button.cx-item:hover { background: var(--surface-3); }
   .cx-item-side { justify-items: start; text-align: left; }
   .cx .row:not(.cx-top) { flex-wrap: wrap; }
 }
+
+/* Alegerea modulului (bursa pentru firme / CargoExtra) pe prima pagină */
+.mode-chooser { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.mode-card { display: flex; flex-direction: column; gap: 8px; margin: 0; }
+.mode-card.extra { background: linear-gradient(135deg, var(--primary-soft), var(--surface)); }
+.mode-head { display: flex; align-items: center; gap: 10px; }
+.mode-head h2 { margin: 0; font-size: 1.1rem; }
+.mode-card p { margin: 0; flex: 1; }
+.mode-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.su-personal { text-align: center; margin: 0 0 10px; }
+@media (max-width: 720px) { .mode-chooser { grid-template-columns: 1fr; } .mode-btns .btn { flex: 1 1 100%; } }

@@ -34,6 +34,7 @@ const LegalPage = lazy(() => import('./components/LegalPage'));
 const ContactPage = lazy(() => import('./components/ContactPage'));
 const IncidentsPage = lazy(() => import('./components/IncidentsPage'));
 const ExtraApp = lazy(() => import('./components/extra/ExtraApp'));
+const ModeChooser = lazy(() => import('./components/ModeChooser'));
 
 const ROUTES = {
   dashboard: 'panou', loads: 'incarcaturi', trucks: 'camioane', mine: 'activitatea-mea',
@@ -268,7 +269,7 @@ function Shell() {
               <span className="role-chip" title={session.isAdmin ? `Cont administrator · firma ta este înregistrată ca ${session.companyTypeLabel || 'firmă'}` : 'Tipul firmei tale'} data-testid="role-chip">{session.typeLabel}</span>
             ) : (
               session.loggedIn
-                ? <button className="btn small primary login-btn" onClick={() => go('account')}>Înregistrează firma</button>
+                ? (extraOn ? null : <button className="btn small primary login-btn" onClick={() => go('account')}>Înregistrează firma</button>)
                 : <><button className="btn small login-btn" onClick={() => go('account')}>Intră în cont</button><button className="btn small primary login-btn" onClick={() => go('signup')}>Cont gratuit</button></>
             )}
             {needsActivation && <button className="btn small activate-btn" onClick={() => go('activation')} data-testid="activate-chip">{session.commercial === 'pending' ? 'În verificare' : <>Activează<span className="hide-xs"> contul</span></>}</button>}
@@ -288,8 +289,9 @@ function Shell() {
             <ErrorBoundary key={page + (route.param || '')}>
               <Suspense fallback={<Skeleton />}>
               {page === 'notfound' && <NotFound go={go} />}
+              {page === 'dashboard' && extraOn && <ModeChooser go={go} session={session} />}
               {landing && <Landing items={shownItems} go={go} onOpen={openItem} />}
-              {page === 'dashboard' && !landing && <Dashboard items={shownItems} session={session} go={go} onOpen={openItem} companies={companies} />}
+              {page === 'dashboard' && !landing && <Dashboard items={shownItems} session={session} go={go} onOpen={openItem} companies={companies} extraOn={extraOn} />}
               {page === 'loads' && <ListingsPage kind="load" items={shownItems.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
               {page === 'trucks' && <ListingsPage kind="truck" items={shownItems.filter((l) => l.kind === 'truck')} onOpen={openItem} onAdd={() => go('add-truck')} companies={companies} session={session} go={go} onChanged={refresh} />}
               {page === 'mine' && gate(null) && <Gate g={gate(null)} />}
@@ -304,8 +306,8 @@ function Shell() {
                 ? <DemoLoadPreview l={demoLoads.find((d) => d.id === route.param)} go={go} onClose={() => go('loads')} />
                 : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Acesta a fost un exemplu demonstrativ" action={<button className="btn primary" onClick={() => go('loads')}>Vezi cursele reale</button>}>Cursele demonstrative apar doar vizitatorilor. În contul tău vezi doar cursele reale.</EmptyState></div>)}
               {page === 'load' && !String(route.param || '').startsWith('demo-vizitator-') && <LoadDetail key={route.param} id={route.param} session={session} go={go} onChanged={refresh} say={say} />}
-              {page === 'account' && <AccountPage session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
-              {page === 'signup' && <AccountPage key="signup" initialTab="signup" session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
+              {page === 'account' && <AccountPage extraOn={extraOn} session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
+              {page === 'signup' && <AccountPage key={'signup' + (route.param || '')} extraOn={extraOn} initialTab={extraOn && route.param === 'persoana' ? 'personal' : 'signup'} session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
               {page === 'activation' && <ActivationPage session={session} go={go} say={say} />}
               {(page === 'terms' || page === 'privacy') && <LegalPage kind={page} />}
               {page === 'company' && <CompanyProfile key={route.param} id={route.param} items={items} go={go} onOpen={openItem} session={session} say={say} />}

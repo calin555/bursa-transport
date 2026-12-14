@@ -21,7 +21,7 @@ function Kpi({ icon: I, label, value, unit, sub, onClick }) {
   );
 }
 
-export default function Dashboard({ items, session, go, onOpen }) {
+export default function Dashboard({ items, session, go, onOpen, extraOn }) {
   const [myBids, setMyBids] = useState([]);
   useEffect(() => { if (session.canBid) api.listMyBids().then(setMyBids).catch(() => {}); else setMyBids([]); }, [session.canBid, session.companyId, items]);
 
@@ -118,8 +118,8 @@ export default function Dashboard({ items, session, go, onOpen }) {
         <div className="card welcome info-alert" style={{ background: 'var(--primary-soft)' }}>
           <User className="ico" aria-hidden />
           <div className="grow">
-            <b>{!session.loggedIn ? 'Poți vedea bursa fără cont.' : 'Mai ai un pas: înregistrează-ți firma.'}</b>
-            <p>{!session.loggedIn ? 'Ca să licitezi sau să publici, intră în cont și înregistrează-ți firma (Expeditor sau Transportator).' : 'Alege rolul Expeditor sau Transportator ca să publici sau să licitezi.'}</p>
+            <b>{!session.loggedIn ? 'Poți vedea bursa fără cont.' : (extraOn ? 'Pentru bursa de transport: înregistrează-ți firma.' : 'Mai ai un pas: înregistrează-ți firma.')}</b>
+            <p>{!session.loggedIn ? 'Ca să licitezi sau să publici, intră în cont și înregistrează-ți firma (Expeditor sau Transportator).' : 'Alege rolul Expeditor sau Transportator ca să publici sau să licitezi.'}{extraOn && session.loggedIn ? ' Pentru colete pe traseu (CargoExtra) nu ai nevoie de firmă.' : ''}</p>
           </div>
           <button className="btn primary" onClick={() => go(session.loggedIn ? 'account' : 'signup')}>{session.loggedIn ? 'Înregistrează firma' : 'Creează cont gratuit'}</button>
         </div>

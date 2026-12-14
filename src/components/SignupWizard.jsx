@@ -22,7 +22,7 @@ function cuiOk(country, num) {
 }
 const fiscalText = (c) => (c.struck_off ? 'Radiată' : c.inactive ? 'Inactivă fiscal' : c.vat_payer ? 'Activă · plătitoare de TVA' : c.vat_valid ? 'Cod TVA valid (VIES)' : 'Activă · neplătitoare de TVA');
 
-export default function SignupWizard({ say, go, onLogin, loggedInEmail }) {
+export default function SignupWizard({ say, go, onLogin, loggedInEmail, onPersonal }) {
   const [type, setType] = useState('carrier');
   const [cui, setCui] = useState('');
   const [override, setOverride] = useState('RO');
@@ -99,6 +99,7 @@ export default function SignupWizard({ say, go, onLogin, loggedInEmail }) {
         <p className="lp-offer su-offer" data-testid="su-offer">Ofertă de lansare · 12 luni gratuit pentru primii înscriși</p>
         <p className="small muted su-offer-sub">Fără abonament timp de 12 luni și fără card bancar.</p>
       </div>
+      {onPersonal && <p className="small su-personal" data-testid="su-personal">Trimiți colete sau ești șofer fără firmă? <button type="button" className="link small" onClick={onPersonal}>Creează cont fără firmă (CargoExtra)</button></p>}
       <form className="su-form" onSubmit={submit} noValidate>
         <div className="seg su-type" role="radiogroup" aria-label="Tip cont">
           {api.COMPANY_TYPES.map(([k, t]) => (

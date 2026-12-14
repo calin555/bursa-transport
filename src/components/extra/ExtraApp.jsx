@@ -45,8 +45,8 @@ export default function ExtraApp({ session, go, say, param }) {
   const ctx = { session, go, say, cfg, routes, parcels, act, profile, reload, onCfg: setCfg };
   const needLogin = !session.loggedIn;
   const loginGate = (
-    <div className="card narrow"><EmptyState icon={Package} title="Intră în cont ca să continui. Contul este gratuit și e același cu cel CargoBursa."
-      action={<button className="btn primary" onClick={() => go('account')}>Intră în cont</button>} /></div>
+    <div className="card narrow"><EmptyState icon={Package} title="Intră în cont ca să continui. Contul este gratuit, nu ai nevoie de firmă și e același cu cel CargoBursa."
+      action={<><button className="btn primary" onClick={() => go('account')}>Intră în cont</button> <button className="btn" onClick={() => go('signup', 'persoana')}>Cont nou fără firmă</button></>} /></div>
   );
   const needProfile = (driver) => {
     if (needLogin) return loginGate;
