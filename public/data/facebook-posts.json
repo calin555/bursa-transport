@@ -1,5 +1,85 @@
 [
   {
+    "id": "fb-7fa4113a5c54",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29260546270313518/",
+    "postedAt": "2026-12-14T05:46:00+02:00",
+    "text": "[shared post] Purcel Dorin se simte în formă la Floresti - Cluj Napoca. (12 dec.) — Platforma Libera 14.12.2026 București Cluj sau împrejurimi https://WWW.TRACTARIAUTOFLORESTI.RO https://WWW.TRACTARIAUTOINCLUJ.RO https://tractariautoincluj.ro/inchiriere-platforma-auto.../ https://allinauto.ro/parteneri/tractari-auto-cluj-mad https://allinauto.ro/parteneri/tractari-auto-dorin WWW.PLATFORMACLUJ.RO — ALLINAUTO.RO: Platformă liberă București → Cluj-Napoca, 14 dec. · 1 poziție liberă | All In Auto",
+    "type": "truck",
+    "locCity": "Cluj-Napoca",
+    "locCountry": "RO",
+    "destCity": "Cluj-Napoca",
+    "destCountry": "RO",
+    "availDate": "2026-12-12",
+    "vehicleType": "platforma",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "[shared post] Purcel Dorin se simte în formă la Floresti - Cluj Napoca. (12 dec.) — Platforma Libera 14.12.2026 București Cluj sau împrejurimi https://WWW.TRACTARIAUTOFLORESTI.RO https://WWW.TRACTARIAUTOINCLUJ.RO https://tractariautoincluj.ro/inchiriere-platforma-auto.../ https://allinauto.ro/parteneri/tractari-auto-cluj-mad https://allinauto.ro/parteneri/tractari-auto-dorin WWW.PLATFORMACLUJ.RO — ALLINAUTO.RO: Platformă liberă București → Cluj-Napoca, 14 dec. · 1 poziție liberă | All In Auto",
+    "confidence": 0.6,
+    "missing": [
+      "capacity",
+      "phone"
+    ],
+    "authorHash": "540fb9eed9"
+  },
+  {
+    "id": "fb-a75cc74a1e14",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29258075227227289/",
+    "postedAt": "2026-12-13T23:26:00+02:00",
+    "text": "Salut ! Am nevoie de un camion remorca cu prelata pentru un transport ! Dover UK —- Bucuresti Romania Pentru detali in privat !! Plata pe sens !",
+    "type": "truck",
+    "locCity": "",
+    "locCountry": "GB",
+    "destCity": "București",
+    "destCountry": "RO",
+    "availDate": "",
+    "vehicleType": "prelata",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Salut ! Am nevoie de un camion remorca cu prelata pentru un transport ! Dover UK —- Bucuresti Romania Pentru detali in privat !! Plata pe sens !",
+    "confidence": 0.2,
+    "missing": [
+      "locCity",
+      "availDate",
+      "capacity",
+      "phone"
+    ],
+    "authorHash": "5e1a42198d"
+  },
+  {
+    "id": "fb-e0ab284d337e",
+    "groupName": "Bursa transport ROMANIA",
+    "groupUrl": "https://www.facebook.com/groups/204405653478598/?sorting_setting=CHRONOLOGICAL",
+    "postUrl": "https://www.facebook.com/groups/204405653478598/posts/2263896777529465/",
+    "postedAt": "2026-12-13T22:22:00+02:00",
+    "text": "@toatălumea [shared Amiam Logistic post, 13:08, Suceava] TRIMITE UN COLET ÎN BELGIA MARȚEA ACEASTA! Vrei să le trimiți celor dragi un pachet de acasă sau ai bagaje voluminoase de transportat? Echipa AMIAM LOGISTIC pleacă MARȚI spre Belgia (și pe ruta Germania / Olanda)! De ce să alegi serviciile noastre? Comoditate maximă: Venim și ridicăm coletul direct de la ușa ta și îl predăm destinatarului la adresă. Siguranță 100%: Avem grijă ca fiecare pachet să ajungă intact și la timp. Acoperire largă la plecare: Rădăuți, Suceava, Botoșani, Gura Humorului, Câmpulung Moldovenesc, Vatra Dornei, Bistrița. Transportăm și persoane în condiții excelente. Sună acum sau scrie-ne pe WhatsApp pentru a programa ridicarea coletului! [contact ascuns] #coletebelgia #pachetebelgia #transportinternational #suceava #botosani #bistrita #amiamlogistic #transportcolete",
+    "type": "load",
+    "fromCity": "Suceava",
+    "fromCountry": "RO",
+    "toCity": "Botoșani",
+    "toCountry": "RO",
+    "loadDate": "2026-12-13",
+    "unloadDate": "2026-12-15",
+    "weight": "",
+    "volume": "",
+    "pallets": "",
+    "vehicleType": "",
+    "price": null,
+    "notes": "@toatălumea [shared Amiam Logistic post, 13:08, Suceava] TRIMITE UN COLET ÎN BELGIA MARȚEA ACEASTA! Vrei să le trimiți celor dragi un pachet de acasă sau ai bagaje voluminoase de transportat? Echipa AMIAM LOGISTIC pleacă MARȚI spre Belgia (și pe ruta Germania / Olanda)! De ce să alegi serviciile noastre? Comoditate maximă: Venim și ridicăm coletul direct de la ușa ta și îl predăm destinatarului la adresă. Siguranță 100%: Avem grijă ca fiecare pachet să ajungă intact și la timp. Acoperire largă la plecare: Rădăuți, Suceava, Botoșani, Gura Humorului, Câmpulung Moldovenesc, Vatra Dornei, Bistrița",
+    "confidence": 0.67,
+    "missing": [
+      "weight",
+      "vehicleType"
+    ],
+    "authorHash": "252d157a1e",
+    "phoneHash": "af6ca3bc34"
+  },
+  {
     "id": "fb-240793850cbb",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/",
@@ -28,6 +108,31 @@
       "phone"
     ],
     "authorHash": "a2d9eab661"
+  },
+  {
+    "id": "fb-e051c42c837b",
+    "groupName": "Transportatori//Case de Expeditie",
+    "groupUrl": "https://www.facebook.com/groups/441083816485554/?sorting_setting=CHRONOLOGICAL",
+    "postUrl": "https://www.facebook.com/groups/441083816485554/posts/2222563968337521/",
+    "postedAt": "2026-12-13T19:11:00+02:00",
+    "text": "Caut transport mâine, 14 decembrie, pentru un TIR plin cu baloți pătrați de fân, vreo 440 de bucăți. Încărcare la Vicovu de Sus, județul Suceava, descărcare la Săliște, comuna Ciurila, județul Cluj. Merge cu prelată. Cine are camion liber pe ruta asta, sunați-mă la [contact ascuns] cu prețul. Mersi!",
+    "type": "truck",
+    "locCity": "Suceava",
+    "locCountry": "RO",
+    "destCity": "Cluj-Napoca",
+    "destCountry": "RO",
+    "availDate": "2026-12-14",
+    "vehicleType": "prelata",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Caut transport mâine, 14 decembrie, pentru un TIR plin cu baloți pătrați de fân, vreo 440 de bucăți. Încărcare la Vicovu de Sus, județul Suceava, descărcare la Săliște, comuna Ciurila, județul Cluj. Merge cu prelată. Cine are camion liber pe ruta asta, sunați-mă la [contact ascuns] cu prețul. Mersi!",
+    "confidence": 0.8,
+    "missing": [
+      "capacity"
+    ],
+    "authorHash": "77d429bd3a",
+    "phoneHash": "67194d8cc7"
   },
   {
     "id": "fb-8734eecae882",
@@ -294,34 +399,6 @@
     ],
     "authorHash": "c7164cbca3",
     "phoneHash": "41b0980139,028136273f"
-  },
-  {
-    "id": "fb-3227575961a3",
-    "groupName": "BURSA TRANSPORT MARFURI, UTILAJE, MUTARI",
-    "groupUrl": "https://www.facebook.com/groups/2716172098427567/?sorting_setting=CHRONOLOGICAL",
-    "postUrl": "https://www.facebook.com/groups/2716172098427567/posts/29976456725305736/",
-    "postedAt": "2026-12-13T13:40:00+02:00",
-    "text": "@toatălumea [Reel/distribuire Amiam Logistic] 📦 TRIMITE UN COLET ÎN BELGIA MARȚEA ACEASTA! 🇷🇴➡️🇧🇪 Vrei să le trimiți celor dragi un pachet de acasă sau ai bagaje voluminoase de transportat? Echipa AMIAM LOGISTIC pleacă MARȚI spre Belgia (și pe ruta Germania / Olanda)! De ce să alegi serviciile noastre? 🔹 Comoditate maximă: Venim și ridicăm coletul direct de la ușa ta și îl predăm destinatarului la adresă. 🔹 Siguranță 100%: Avem grijă ca fiecare pachet să ajungă intact și la timp. 🔹 Acoperire largă la plecare: Rădăuți, Suceava, Botoșani, Gura Humorului, Câmpulung Moldovenesc, Vatra Dornei, Bistrița. 🔹 Transportăm și persoane în condiții excelente. 📲 Sună acum sau scrie-ne pe WhatsApp pentru a programa ridicarea coletului! 📞 [contact ascuns] #coletebelgia #pachetebelgia #transportinternational #suceava #botosani #bistrita #amiamlogistic #transportcolete",
-    "type": "load",
-    "fromCity": "Suceava",
-    "fromCountry": "RO",
-    "toCity": "Botoșani",
-    "toCountry": "RO",
-    "loadDate": "2026-12-13",
-    "unloadDate": "2026-12-15",
-    "weight": "",
-    "volume": "",
-    "pallets": "",
-    "vehicleType": "",
-    "price": null,
-    "notes": "@toatălumea [Reel/distribuire Amiam Logistic] 📦 TRIMITE UN COLET ÎN BELGIA MARȚEA ACEASTA! 🇷🇴➡️🇧🇪 Vrei să le trimiți celor dragi un pachet de acasă sau ai bagaje voluminoase de transportat? Echipa AMIAM LOGISTIC pleacă MARȚI spre Belgia (și pe ruta Germania / Olanda)! De ce să alegi serviciile noastre? 🔹 Comoditate maximă: Venim și ridicăm coletul direct de la ușa ta și îl predăm destinatarului la adresă. 🔹 Siguranță 100%: Avem grijă ca fiecare pachet să ajungă intact și la timp. 🔹 Acoperire largă la plecare: Rădăuți, Suceava, Botoșani, Gura Humorului, Câmpulung Moldovenesc, Vatra Dorn",
-    "confidence": 0.67,
-    "missing": [
-      "weight",
-      "vehicleType"
-    ],
-    "authorHash": "252d157a1e",
-    "phoneHash": "af6ca3bc34"
   },
   {
     "id": "fb-39169fa74bbe",
