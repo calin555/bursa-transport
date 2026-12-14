@@ -3,8 +3,8 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, Car, Container, MapPin, Van, Bike, Briefcase, Calendar, CalendarDays, Check, ChevronDown, ChevronUp, FileText, Gift, Hammer, Package, Plus, Shirt, ShieldCheck, Smartphone, Sun, Trash2, Truck, Wrench, Zap } from 'lucide-react';
 import * as api from '../../data/api';
 import { money } from '../ui';
-import { CityInput, Field, LegalNote, PriceSplit, PublishedScreen, nav, placeOf } from './bits';
-import { ROUTE_DATE_PRESETS, applyVehiclePreset, departPreset, firstStepOfRouteErrors, joinDepart, splitDepart, vehiclePresetOf, vehiclePresets, CATEGORIES, CATEGORIES_PRIMARY, CATEGORY_HINTS, CATEGORY_IDS, DATE_PRESETS, SIZE_PRESETS, datePreset, defaultDeliverBy, firstStepOfErrors, sizePresetOf, todayIso, DETOUR_OPTIONS, EXTRA_VEHICLES, LANGUAGES, MAX_LANGUAGES, ROLES, VERIFICATION, forbiddenTerms, isDriverRole, validateParcel, validateRoute, volumeL } from '../../data/extra/constants';
+import { CityInput, Field, LegalNote, PriceSplit, PublishedScreen, fmtDate, nav, placeOf } from './bits';
+import { ROUTE_DATE_PRESETS, applyVehiclePreset, departPreset, firstStepOfRouteErrors, joinDepart, splitDepart, vehiclePresetOf, vehiclePresets, CATEGORIES, CATEGORIES_PRIMARY, CATEGORY_HINTS, CATEGORY_IDS, DATE_PRESETS, SIZE_PRESETS, datePreset, defaultDeliverBy, firstStepOfErrors, sizePresetOf, todayIso, DETOUR_OPTIONS, EXTRA_VEHICLES, LANGUAGES, MAX_LANGUAGES, ROLES, VERIFICATION, forbiddenTerms, isDriverRole, routesInWindow, validateParcel, validateRoute, volumeL } from '../../data/extra/constants';
 import { estimatePrice, splitPrice } from '../../data/extra/pricing';
 import { buildRoutePath, routingConfigured } from '../../data/extra/routing';
 import { densify, estimateDurationMin, fmtDuration, haversineKm, ROAD_FACTOR } from '../../data/extra/geometry';
@@ -12,7 +12,30 @@ import { matchParcels, matchRoutes } from '../../data/extra/matching';
 
 const ExtraMap = lazy(() => import('./ExtraMap'));
 const localDT = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-const focusError = () => requestAnimationFrame(() => document.querySelector('.cx .has-error input, .cx .has-error select, .cx .has-error textarea, .cx .has-error button')?.focus());
+// Lista concretă a erorilor (nu doar „verifică câmpurile”), fiecare cu salt la câmp
+const ERR_LABELS = {
+  fromCity: 'Localitatea de plecare', toCity: 'Localitatea de destinație', availableFrom: 'Data', deliverBy: 'Termen maxim de livrare', category: 'Ce trimiți',
+  description: 'Descrierea conținutului', weightKg: 'Greutate', lengthCm: 'Dimensiuni', widthCm: 'Dimensiuni', heightCm: 'Dimensiuni', declaredValueEur: 'Valoare declarată',
+  budgetEur: 'Bugetul oferit', pickupMode: 'Preluare', deliveryMode: 'Livrare', pickupAddress: 'Adresa de preluare', deliveryAddress: 'Adresa de livrare',
+  recipientName: 'Numele destinatarului', recipientPhone: 'Telefonul destinatarului', contentDeclared: 'Declarația privind conținutul',
+  waypoints: 'Traseu', departAt: 'Plecare', arriveAt: 'Sosire estimată', vehicleType: 'Tip vehicul', maxWeightKg: 'Greutate maximă', maxVolumeL: 'Volum maxim',
+  maxLengthCm: 'Dimensiuni maxime', maxWidthCm: 'Dimensiuni maxime', maxHeightCm: 'Dimensiuni maxime', acceptedCategories: 'Tipuri de colete acceptate',
+  maxDetourKm: 'Abatere maximă', minPriceEur: 'Tarif minim', meetAtParking: 'Predare',
+};
+function ErrorList({ errors }) {
+  const seen = new Set();
+  const items = Object.entries(errors).filter(([k]) => { const l = ERR_LABELS[k] || k; if (seen.has(l)) return false; seen.add(l); return true; });
+  if (!items.length) return null;
+  const jump = () => requestAnimationFrame(() => { const el = document.querySelector('.cx .has-error'); el?.scrollIntoView({ behavior: 'smooth', block: 'center' }); focusError(); });
+  return (
+    <div className="alert error-alert" role="alert">
+      <b>Mai ai de completat:</b>
+      <ul className="cx-errlist">{items.map(([k, m]) => <li key={k}><button type="button" className="link" onClick={jump}>{ERR_LABELS[k] || k}</button>: {m}</li>)}</ul>
+    </div>
+  );
+}
+
+const focusError = () => requestAnimationFrame(() => { const el = document.querySelector('.cx .has-error input, .cx .has-error select, .cx .has-error textarea, .cx .has-error button'); el?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }); el?.focus({ preventScroll: true }); });
 
 export function ProfileForm({ profile, session, say, reason, onDone }) {
   const [role, setRole] = useState(profile?.role || (session.companyId ? 'firma_expeditor' : 'persoana_expeditor'));
@@ -191,7 +214,7 @@ export function RouteForm({ say, reload, parcels, session, cfg }) {
       <form className="cx-wiz" onSubmit={(e) => { e.preventDefault(); next(); }} noValidate>
         <p className="cx-wiz-step muted small">Pasul 1 din 2</p>
         <h2>Publică traseul tău</h2>
-        {errCount > 0 && <div className="alert error-alert">Verifică câmpurile marcate cu roșu.</div>}
+        {errCount > 0 && <ErrorList errors={errors} />}
         <section className={`card cx-wiz-places${errors.waypoints ? ' has-error' : ''}`}>
           {f.waypoints.map((w, i) => {
             const pl = placeOf(w.name);
@@ -256,7 +279,7 @@ export function RouteForm({ say, reload, parcels, session, cfg }) {
         <button type="button" className="cx-wiz-back" onClick={() => goStep(1)} aria-label="Înapoi la pasul 1"><ArrowLeft aria-hidden /></button>
         <div><h2>Spațiul tău</h2><p className="cx-wiz-step muted small">Pasul 2 din 2</p></div>
       </div>
-      {errCount > 0 && <div className="alert error-alert">Verifică câmpurile marcate cu roșu.</div>}
+      {errCount > 0 && <ErrorList errors={errors} />}
 
       <section className="card cx-wiz-summary">
         <RouteDots from={wps[0]?.name} to={wps[last]?.name} fromNote={stops > 0 ? `${stops} ${stops === 1 ? 'oprire' : 'opriri'} pe drum` : ''} toNote={km ? `~${km} km · ${durText}` : ''} />
@@ -388,6 +411,15 @@ export function ParcelForm({ say, reload, cfg, go, routes, session }) {
   const swap = () => setF((s) => ({ ...s, fromCity: s.toCity, toCity: s.fromCity }));
   const pickSize = (x) => { setSizeOther(false); setF((s) => ({ ...s, lengthCm: String(x.l), widthCm: String(x.w), heightCm: String(x.h) })); };
 
+  // verificare instantă: șoferi cu trasee active potrivite pentru plecare → destinație în fereastra de date
+  const live = (() => {
+    if (!a || !b) return null;
+    const probe = { fromLat: a.lat, fromLon: a.lon, toLat: b.lat, toLon: b.lon, category: f.category, weightKg: +f.weightKg || 1,
+      lengthCm: +f.lengthCm || 30, widthCm: +f.widthCm || 20, heightCm: +f.heightCm || 10, pickupMode: f.pickupMode, deliveryMode: f.deliveryMode, meetingFlexible: true };
+    const rs = routesInWindow(routes, { availableFrom: f.availableFrom, deliverBy: f.deliverBy, excludeUser: session?.uid });
+    try { return matchRoutes(probe, rs, { commission: api.extraCommission(cfg) }); } catch { return []; }
+  })();
+
   const step1Errors = () => {
     const e = {};
     if (!f.fromCity || !a) e.fromCity = f.fromCity ? 'Alege o localitate din listă.' : 'Alege localitatea de preluare.';
@@ -453,7 +485,7 @@ export function ParcelForm({ say, reload, cfg, go, routes, session }) {
       <form className="cx-wiz" onSubmit={(e) => { e.preventDefault(); next(); }} noValidate>
         <p className="cx-wiz-step muted small">Pasul 1 din 2</p>
         <h2>Trimite un colet</h2>
-        {errCount > 0 && <div className="alert error-alert">Verifică câmpurile marcate cu roșu.</div>}
+        {errCount > 0 && <ErrorList errors={errors} />}
         <section className="card cx-wiz-places">
           <div className={`cx-wiz-place${errors.fromCity ? ' has-error' : ''}`}>
             <span className="cx-wiz-dot from" aria-hidden />
@@ -481,6 +513,24 @@ export function ParcelForm({ say, reload, cfg, go, routes, session }) {
           {dateMode === 'alta' && <Field label="Disponibil de la" required error={errors.availableFrom}><input type="date" min={todayIso()} value={f.availableFrom} onChange={setAvail} /></Field>}
         </section>
 
+        {live && (
+          <section className={`card cx-live ${live.length ? 'yes' : 'no'}`} aria-live="polite" data-testid="cx-live">
+            {live.length ? (
+              <>
+                <div className="cx-live-head"><Check className="ico" aria-hidden /><b>{live.length === 1 ? 'Există 1 șofer disponibil' : `Există ${live.length} șoferi disponibili`} pe traseul selectat</b></div>
+                <ul className="cx-live-list">
+                  {live.slice(0, 3).map(({ route: r, m }) => (
+                    <li key={r.id}><Truck className="ico-sm" aria-hidden /> <span><b>{r.driverName || 'Șofer'}</b>{r.driverVerified ? ' ✓' : ''} · {r.fromCity} → {r.toCity} · pleacă {fmtDate(r.departAt)}{m.detourKm > 0.5 ? ` · abatere ~${Math.round(m.detourKm)} km` : ''}</span></li>
+                  ))}
+                </ul>
+                <p className="small muted">Continuă și publică cererea: șoferii potriviți o văd imediat și îți pot trimite oferte. Le poți scrie și direct, din pagina coletului.</p>
+              </>
+            ) : (
+              <div className="cx-live-head"><MapPin className="ico" aria-hidden /><span><b>Momentan nu există șoferi pe acest traseu</b> în perioada aleasă. Publică cererea: șoferii care adaugă un traseu potrivit o văd imediat.</span></div>
+            )}
+          </section>
+        )}
+
         <button type="submit" className="btn primary cx-wiz-cta">Continuă <ArrowRight className="ico-sm" aria-hidden /></button>
         <p className="cx-wiz-note small muted"><ShieldCheck className="ico-sm" aria-hidden /> Cerere gratuită. Adresele și datele destinatarului le vede doar șoferul cu care confirmi comanda.</p>
         <div className="form-actions"><button type="button" className="btn" onClick={() => nav('')}>Anulează</button></div>
@@ -495,7 +545,7 @@ export function ParcelForm({ say, reload, cfg, go, routes, session }) {
         <button type="button" className="cx-wiz-back" onClick={() => goStep(1)} aria-label="Înapoi la pasul 1"><ArrowLeft aria-hidden /></button>
         <div><h2>Detaliile coletului</h2><p className="cx-wiz-step muted small">Pasul 2 din 2</p></div>
       </div>
-      {errCount > 0 && <div className="alert error-alert">Verifică câmpurile marcate cu roșu.</div>}
+      {errCount > 0 && <ErrorList errors={errors} />}
 
       <section className="card cx-wiz-summary">
         <RouteDots from={a?.name || f.fromCity} to={b?.name || f.toCity} fromNote={placeNote(a)} toNote={placeNote(b)} />

@@ -90,7 +90,7 @@ export function validateParcel(f) {
   else if (forbiddenTerms(d).length) e.description = `Conținut nepermis prin CargoExtra: ${forbiddenTerms(d).join(', ')}.`;
   if (!inRange(f.weightKg, 0.05, 1000)) e.weightKg = 'Greutate între 0,05 și 1000 kg.';
   for (const k of ['lengthCm', 'widthCm', 'heightCm']) if (!inRange(f[k], 1, 400)) e[k] = 'Între 1 și 400 cm.';
-  if (!inRange(f.declaredValueEur ?? 0, 0, 20000)) e.declaredValueEur = 'Valoare între 0 și 20.000 €.';
+  if (f.declaredValueEur !== '' && f.declaredValueEur != null && !inRange(f.declaredValueEur, 0, 20000)) e.declaredValueEur = 'Valoare între 0 și 20.000 €.';
   if (!inRange(f.budgetEur, 1, 5000)) e.budgetEur = 'Buget între 1 și 5000 €.';
   if (!['adresa', 'parcare'].includes(f.pickupMode)) e.pickupMode = 'Alege modul de preluare.';
   if (!['adresa', 'parcare'].includes(f.deliveryMode)) e.deliveryMode = 'Alege modul de livrare.';
@@ -238,3 +238,16 @@ export const firstStepOfRouteErrors = (errors) => (Object.keys(errors || {}).som
 
 // categorii: culoare stabilă pentru insignele rotunde (nuanță HSL)
 export const categoryHue = (id) => { const i = CATEGORY_IDS.indexOf(id); return i < 0 ? 215 : (i * 47 + 20) % 360; };
+
+// Trasee active care pot lua un colet nou în fereastra de date (verificare instantă la pasul 1 „Trimite un colet”).
+// Data e comparată pe zile (YYYY-MM-DD); un traseu fără dată de sosire contează cu data plecării.
+export function routesInWindow(routes, { availableFrom, deliverBy, excludeUser } = {}) {
+  return (routes || []).filter((r) => {
+    if (r.status && r.status !== 'activ') return false;
+    if (excludeUser && r.driverUser === excludeUser) return false;
+    const dep = String(r.departAt || '').slice(0, 10), arr = String(r.arriveAt || r.departAt || '').slice(0, 10);
+    if (deliverBy && dep && dep > deliverBy) return false;
+    if (availableFrom && arr && arr < availableFrom) return false;
+    return true;
+  });
+}

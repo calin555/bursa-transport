@@ -1043,3 +1043,14 @@ button.cx-item:active { transform: scale(.99); }
 @keyframes cx-pop { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
 @media (max-width: 720px) { .cx-bigmap { height: 55vh; } .cx-mapchip.locate { margin-left: 0; } }
 @media (prefers-reduced-motion: reduce) { .cx-mcard, .cx-in > li, .cx-sheet, .cx-done, .cx-pin { animation: none !important; transition: none !important; } }
+/* listă de erori și verificarea instantă a șoferilor */
+.cx-errlist { margin: 6px 0 0; padding-left: 18px; }
+.cx-errlist li { margin: 2px 0; }
+.cx-live { display: grid; gap: 8px; border-width: 2px; }
+.cx-live.yes { border-color: var(--green); background: var(--green-soft); }
+.cx-live.no { border-color: var(--line-2); }
+.cx-live-head { display: flex; gap: 10px; align-items: flex-start; }
+.cx-live.yes .cx-live-head .ico { color: var(--green); flex: none; }
+.cx-live-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.cx-live-list li { display: flex; gap: 6px; align-items: flex-start; }
+.cx-live p { margin: 0; }

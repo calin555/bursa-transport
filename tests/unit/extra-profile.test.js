@@ -101,3 +101,21 @@ describe('asistent traseu', () => {
     expect(categoryHue('necunoscut')).toBe(215);
   });
 });
+
+import { routesInWindow, validateParcel as vp } from '../../src/data/extra/constants.js';
+describe('routesInWindow și valoare declarată opțională', () => {
+  const rs = [
+    { id: 'a', status: 'activ', driverUser: 'u1', departAt: '2026-12-20T08:00:00Z', arriveAt: '2026-12-21T08:00:00Z' },
+    { id: 'b', status: 'activ', driverUser: 'u2', departAt: '2027-01-10T08:00:00Z', arriveAt: '2027-01-11T08:00:00Z' },
+    { id: 'c', status: 'anulat', driverUser: 'u3', departAt: '2026-12-20T08:00:00Z' },
+    { id: 'd', status: 'activ', driverUser: 'me', departAt: '2026-12-20T08:00:00Z' },
+  ];
+  it('păstrează doar traseele active din fereastra de date, fără ale mele', () => {
+    expect(routesInWindow(rs, { availableFrom: '2026-12-15', deliverBy: '2026-12-22', excludeUser: 'me' }).map((r) => r.id)).toEqual(['a']);
+  });
+  it('fără date → toate cele active', () => { expect(routesInWindow(rs, {}).map((r) => r.id)).toEqual(['a', 'b', 'd']); });
+  it('valoarea declarată goală nu e eroare', () => {
+    expect(vp({ declaredValueEur: '' }).declaredValueEur).toBeUndefined();
+    expect(vp({ declaredValueEur: '-5' }).declaredValueEur).toBeTruthy();
+  });
+});
