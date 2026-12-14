@@ -30,6 +30,13 @@ select t_ok((select from_city = 'Cluj-Napoca' and to_city = 'Viena' and weight_t
              and (not shipper_reputation_shown or (shipper_rating_band = '0' and shipper_completed_band = '0')) from loads_public where id = :'la'),
             'transportatorul vede ruta, marfa, greutatea, termenul de plată și reputația expeditorului');
 select t_ok((select count(*) from load_contact(:'la')) = 0, 'contactul expeditorului rămâne ascuns în timpul licitației');
+-- un transportator care publică o încărcare: reputația lui se vede, identitatea nu
+insert into loads(shipper_company_id, created_by, from_city, from_country, to_city, to_country, vehicle_type, weight_t, distance_km, budget_eur, bid_mode, bid_deadline, phone, contact_name)
+values (:'c1', auth.uid(), 'Oradea','RO','Brno','CZ','prelata',12,700,900,'licitatie', now() + interval '1 day', '+40 755 555 556', 'Cora C1');
+select as_user('a7000000-0000-0000-0000-000000000003');
+select t_ok((select shipper_anonymous and shipper_company_id is null and shipper_reputation_shown and shipper_awarded_count = 0 and shipper_rating_count = 0
+             from loads_public where to_city = 'Brno'), 'reputația se vede și când expeditorul e o firmă de tip transportator');
+select as_user('a7000000-0000-0000-0000-000000000002');
 do $$ begin perform shipper_company_id from loads limit 1; raise exception 'SHOULD FAIL';
 exception when insufficient_privilege then raise notice 'ok shipper_company_id nu se poate citi direct din loads'; end $$;
 do $$ begin perform created_by from loads limit 1; raise exception 'SHOULD FAIL';
