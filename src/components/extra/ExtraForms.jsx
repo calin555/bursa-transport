@@ -6,7 +6,7 @@ import { money } from '../ui';
 import { CityInput, Field, LegalNote, PriceSplit, PublishedScreen, fmtDate, nav, placeOf } from './bits';
 import { ROUTE_DATE_PRESETS, applyVehiclePreset, departPreset, firstStepOfRouteErrors, joinDepart, splitDepart, vehiclePresetOf, vehiclePresets, CATEGORIES, CATEGORIES_PRIMARY, CATEGORY_HINTS, CATEGORY_IDS, DATE_PRESETS, SIZE_PRESETS, datePreset, defaultDeliverBy, firstStepOfErrors, sizePresetOf, todayIso, DETOUR_OPTIONS, EXTRA_VEHICLES, LANGUAGES, MAX_LANGUAGES, ROLES, VERIFICATION, forbiddenTerms, isDriverRole, routesInWindow, validateParcel, validateRoute, volumeL } from '../../data/extra/constants';
 import { estimatePrice, splitPrice } from '../../data/extra/pricing';
-import { buildRoutePath, routingConfigured } from '../../data/extra/routing';
+import { buildRoutePath } from '../../data/extra/routing';
 import { densify, estimateDurationMin, fmtDuration, haversineKm, ROAD_FACTOR } from '../../data/extra/geometry';
 import { matchParcels, matchRoutes } from '../../data/extra/matching';
 
@@ -175,7 +175,7 @@ export function RouteForm({ say, reload, parcels, session, cfg }) {
     }
     setBusy(true);
     try {
-      const geo = await buildRoutePath(cl.waypoints);
+      const geo = await buildRoutePath(cl.waypoints, { remote: (w) => api.extraRoute(w, cl.vehicleType) });
       const first = cl.waypoints[0], last = cl.waypoints.at(-1);
       const r = await api.extraPublishRoute({
         fromCity: first.name, fromCountry: first.country, toCity: last.name, toCountry: last.country,
@@ -247,7 +247,7 @@ export function RouteForm({ say, reload, parcels, session, cfg }) {
           <section className="card cx-wiz-prev">
             <Suspense fallback={<div className="map" />}><ExtraMap routes={mapRoutes} /></Suspense>
             <div className="cx-ph-chips"><span className="cx-pp-chip"><MapPin className="ico-sm" aria-hidden /> ~{km} km · {durText}</span>
-              <span className="muted small">{routingConfigured ? 'La publicare cerem traseul real pe drum.' : 'Traseu estimat: linie între localități × 1,22.'}</span></div>
+              <span className="muted small">{'Previzualizare aproximativă. La publicare cerem traseul real pe drum; dacă serviciul nu răspunde, folosim estimarea.'}</span></div>
           </section>
         )}
 

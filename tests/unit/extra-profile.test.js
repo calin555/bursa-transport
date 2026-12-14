@@ -119,3 +119,17 @@ describe('routesInWindow și valoare declarată opțională', () => {
     expect(vp({ declaredValueEur: '-5' }).declaredValueEur).toBeTruthy();
   });
 });
+
+import { buildRoutePath } from '../../src/data/extra/routing.js';
+describe('buildRoutePath cu serviciu de rutare', () => {
+  const wps = [{ lat: 44.43, lon: 26.1 }, { lat: 51.5, lon: -0.13 }];
+  it('folosește traseul pe drum când serviciul răspunde', async () => {
+    const remote = async () => ({ path: [[44.43, 26.1], [47.5, 19.04], [48.2, 16.37], [51.5, -0.13]], km: 2550 });
+    const g = await buildRoutePath(wps, { remote, osrmUrl: '' });
+    expect(g.source).toBe('osrm'); expect(g.km).toBe(2550); expect(g.path).toContainEqual([47.5, 19.04]);
+  });
+  it('cade pe estimare când serviciul eșuează', async () => {
+    const g = await buildRoutePath(wps, { remote: async () => { throw new Error('x'); }, osrmUrl: '' });
+    expect(g.source).toBe('estimat'); expect(g.path.length).toBeGreaterThan(2);
+  });
+});

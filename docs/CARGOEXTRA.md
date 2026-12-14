@@ -202,3 +202,9 @@ Comandă: `rezervat → confirmat → asteapta_preluarea → preluat → in_tran
 - Statutul fiscal al veniturilor șoferilor persoane fizice; facturarea comisionului.
 - Cabotaj, vamă (colete în afara UE), protecția consumatorilor (dreptul de retragere), GDPR (DPIA pentru datele destinatarului).
 - Furnizorul de plăți (nu se păstrează fonduri ale clienților de către CargoBursa).
+
+## Rutare pe drumuri reale (Edge Function `extra-route`)
+- La publicarea unui traseu, clientul cere traseul real prin Edge Function `extra-route` (OpenRouteService Directions; `driving-hgv` pentru camion/TIR, altfel `driving-car`). Potrivirea coletelor se face apoi pe drumul real, nu pe linia dreaptă dintre localități.
+- Cheia stă doar pe server, în secretul `ORS_API_KEY` (Supabase → Edge Functions → Secrets). Fără cheie, funcția răspunde 503 și clientul folosește estimarea (linie între localități × 1,22).
+- Acces: doar utilizatori autentificați; limită 30 de trasee/oră per utilizator (în memoria instanței) + cota contului ORS (plan gratuit ~2000 cereri/zi). În baza de date traseul pe drum are `route_source = 'osrm'` (valoare istorică pentru „traseu pe drum”).
+- Instalare: `supabase functions deploy extra-route` (proiect dev deja instalat), apoi `supabase secrets set ORS_API_KEY=...`.

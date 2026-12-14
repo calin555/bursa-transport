@@ -1069,6 +1069,12 @@ export async function extraConfig(force = false) {
   return extraCfgCache;
 }
 // secțiunea e vizibilă: flag de build (previzualizare) SAU activată pe server SAU administrator
+// traseul real pe drum (Edge Function `extra-route`, OpenRouteService); eroare → apelantul folosește estimarea
+export async function extraRoute(waypoints, vehicle) {
+  const { data, error } = await sb.functions.invoke('extra-route', { body: { waypoints, vehicle } });
+  if (error || !data?.path) throw new Error(data?.error || error?.message || 'Rutare indisponibilă');
+  return data;
+}
 export const extraVisible = (cfg, session) => featureEnv || !!cfg?.enabled || !!session?.isAdmin;
 export const extraCommission = (cfg) => ({ pct: cfg?.commissionPct, pctFirma: cfg?.commissionPctFirma, minEur: cfg?.commissionMinEur, promoZeroUntil: cfg?.promoZeroUntil });
 
