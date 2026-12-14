@@ -1054,3 +1054,5 @@ button.cx-item:active { transform: scale(.99); }
 .cx-live-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .cx-live-list li { display: flex; gap: 6px; align-items: flex-start; }
 .cx-live p { margin: 0; }
+/* hărțile Leaflet au z-index intern mare: le izolăm ca meniul lateral și ferestrele să rămână deasupra */
+.map, .cx-bigmap, .cx-map-wrap, .leaflet-container { isolation: isolate; z-index: 0; }

@@ -49,8 +49,11 @@ Deno.serve(async (req) => {
       body: JSON.stringify({ coordinates: coords, radiuses: coords.map(() => 5000), instructions: false, preference: 'recommended' }),
     });
     if (!r.ok) {
+      // jurnal pentru diagnostic: doar codul și mesajul ORS (fără cheie, fără coordonatele utilizatorului)
+      const detail = (await r.text().catch(() => '')).slice(0, 300);
+      console.error('ORS', r.status, profile, coords.length, detail);
       const status = r.status === 429 ? 429 : 502;
-      return jsonResponse(req, { error: status === 429 ? 'Cota serviciului de rutare a fost atinsă' : `Serviciul de rutare a răspuns ${r.status}` }, status);
+      return jsonResponse(req, { error: status === 429 ? 'Cota serviciului de rutare a fost atinsă' : `Serviciul de rutare a răspuns ${r.status}`, ors_status: r.status }, status);
     }
     const j = await r.json();
     const f = j?.features?.[0];

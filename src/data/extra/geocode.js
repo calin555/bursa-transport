@@ -2,6 +2,7 @@
 // Rezultatele alese se țin minte (memorie + localStorage, max. 200) ca să poată fi folosite de placeOf fără rețea.
 
 export const PHOTON_URL = 'https://photon.komoot.io/api/';
+export const EUROPE_BBOX = '-25,34,50,72'; // minLon,minLat,maxLon,maxLat
 const KINDS = new Set(['city', 'town', 'village', 'hamlet', 'municipality', 'suburb']);
 const KEY = 'cx_places_v1';
 const MAX = 200;
@@ -28,7 +29,8 @@ export function mapPhoton(json) {
 export async function searchPlaces(q, { signal, fetchFn = globalThis.fetch } = {}) {
   const query = String(q || '').trim();
   if (query.length < 3) return [];
-  const res = await fetchFn(`${PHOTON_URL}?q=${encodeURIComponent(query)}&limit=8&osm_tag=place`, { signal });
+  // doar Europa (incl. Turcia, Caucaz și Islanda): fără „Venetia, Pennsylvania” în loc de Veneția
+  const res = await fetchFn(`${PHOTON_URL}?q=${encodeURIComponent(query)}&limit=8&osm_tag=place&bbox=${EUROPE_BBOX}`, { signal });
   if (!res.ok) throw new Error('Căutarea a eșuat');
   return mapPhoton(await res.json());
 }
