@@ -5,7 +5,7 @@
 //   b) același telefon (dacă există) + aceeași rută, la cel mult 7 zile distanță, sau
 //   c) același autor (dacă există și nu e anonim) + aceeași rută, la cel mult 7 zile distanță.
 // Rute diferite ale aceluiași autor/telefon NU se unesc (în afară de text identic).
-// Câmpurile phone/author există doar în timpul importului (înainte de publicFeedEntry); în fișierul public lipsesc,
+// Câmpul author există doar în timpul importului (înainte de publicFeedEntry); phone rămâne și în fișierul public,
 // deci acolo rămân regulile de text (și amprentele salvate, dacă există).
 
 const DAY = 864e5;

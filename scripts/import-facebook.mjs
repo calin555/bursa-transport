@@ -262,7 +262,7 @@ export function runImport(argv = process.argv.slice(2)) {
   stats.crossGroupDuplicates = dedup.removed.length;
   for (const d of dedup.removed) console.log('  duplicat scos: ' + d.removed.id + ' (' + (d.removed.groupName || '') + ') = ' + d.kept.id + ' (' + (d.kept.groupName || '') + ')');
 
-  // fără date personale (telefon, nume, autor) – fișierul e public; vezi src/parser/privacy.js
+  // fișierul e public: rămâne telefonul anunțului; fără nume, autor, email – vezi src/parser/privacy.js
   const result = dedup.kept.map(publicFeedEntry).sort((a, b) => {
     const da = Date.parse(a.postedAt) || 0;
     const db = Date.parse(b.postedAt) || 0;
