@@ -1,5 +1,33 @@
 [
   {
+    "id": "fb-5581a6c013dc",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29279532265081585/",
+    "postedAt": "2026-12-15T20:21:00+02:00",
+    "text": "[partajat] Data de 17 avem România austria Germania locuri libere platforma libera și în data de 18 avem retur Germania Austria România locuri libere platforma libera 0792851936",
+    "type": "truck",
+    "locCity": "",
+    "locCountry": "RO",
+    "destCity": "Austria",
+    "destCountry": "AT",
+    "availDate": "",
+    "vehicleType": "platforma",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "[partajat] Data de 17 avem România austria Germania locuri libere platforma libera și în data de 18 avem retur Germania Austria România locuri libere platforma libera 0792851936",
+    "confidence": 0.4,
+    "missing": [
+      "locCity",
+      "availDate",
+      "capacity"
+    ],
+    "authorHash": "2368fdb29b",
+    "phoneHash": "ff87d2a1d3",
+    "phone": "0792851936"
+  },
+  {
     "id": "fb-850add597ff3",
     "groupName": "Bursa de Transport",
     "groupUrl": "https://www.facebook.com/groups/1630389147021942/",
