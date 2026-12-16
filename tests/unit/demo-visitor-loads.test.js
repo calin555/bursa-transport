@@ -59,11 +59,11 @@ describe('curse demonstrative doar pentru vizitatori', () => {
     expect(demoLast([d[0], real[0], d[1], real[1]]).map((l) => l.id)).toEqual(['r1', 'fb-1', d[0].id, d[1].id]);
   });
 
-  it('marcajul afișat este „Date demonstrative”, același ca în subsol', () => {
+  it('marcajul afișat este „D” (date demonstrative), ca în subsol', () => {
     const card = fs.readFileSync(new URL('../../src/components/ListingCard.jsx', import.meta.url), 'utf8');
     const preview = fs.readFileSync(new URL('../../src/components/DemoLoadPreview.jsx', import.meta.url), 'utf8');
     expect(card).toContain('{l.demo && <span className="badge demo"');
-    expect(card).toContain('Date demonstrative</span>');
+    expect(card).toContain('>D</span>');
     expect(preview).toContain('<DemoBadge />');
     expect(preview).toContain('Creează cont gratuit');
   });

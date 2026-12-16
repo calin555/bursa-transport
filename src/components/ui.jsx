@@ -134,7 +134,7 @@ export function RouteText({ from, fromC, to, toC }) {
 }
 
 export function DemoBadge({ title = 'Date demonstrative – nu sunt tranzacții reale' }) {
-  return <span className="badge demo" title={title}>Date demonstrative</span>;
+  return <span className="badge demo" title={title} aria-label={title}>D</span>;
 }
 
 export function TestBadge({ title = 'Cont de test – nu este o firmă reală verificată' }) {

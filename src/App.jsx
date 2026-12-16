@@ -314,7 +314,7 @@ function Shell() {
 
         <footer className="footer">
           <span>CargoBursa · licitație inversă pentru transport marfă · EUR, km</span>
-          <span>Anunțurile marcate „Date demonstrative” sunt exemple, nu firme reale · <button className="link small" onClick={() => go('help')}>Ajutor</button> · <button className="link small" onClick={() => go('terms')}>Termeni</button> · <button className="link small" onClick={() => go('privacy')}>Confidențialitate</button> · <button className="link small" onClick={() => go('contact')}>Contact</button>{analyticsEnabled && <> · <button className="link small" onClick={() => setStorageSettingsOpen(true)}>Preferințe cookie</button></>}</span>
+          <span>Anunțurile marcate „D” (date demonstrative) sunt exemple, nu firme reale · <button className="link small" onClick={() => go('help')}>Ajutor</button> · <button className="link small" onClick={() => go('terms')}>Termeni</button> · <button className="link small" onClick={() => go('privacy')}>Confidențialitate</button> · <button className="link small" onClick={() => go('contact')}>Contact</button>{analyticsEnabled && <> · <button className="link small" onClick={() => setStorageSettingsOpen(true)}>Preferințe cookie</button></>}</span>
         </footer>
       </div>
 
