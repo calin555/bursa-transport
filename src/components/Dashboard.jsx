@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Activity, ArrowRight, Clock, Euro, Gavel, HelpCircle, Inbox, Package, Plus, Sparkles, TrendingUp, Truck, User, Share2 } from 'lucide-react';
+import { ArrowRight, Clock, Euro, Gavel, HelpCircle, Package, Plus, TrendingUp, Truck, User } from 'lucide-react';
 import * as api from '../data/api';
-import { biddingOpen, canBookNow } from '../data/api';
-import { vehicleLabels, vehicleTypesOf, placeLabel } from '../data/constants';
+import { biddingOpen } from '../data/api';
+import { vehicleLabels, placeLabel } from '../data/constants';
 import { isExpired } from '../validation';
 import { currentPrice } from './ListingsPage';
-import { Countdown, DemoBadge, EmptyState, RouteText, money, timeAgo } from './ui';
+import { Countdown, DemoBadge, EmptyState, RouteText, money } from './ui';
 import { openOnClick } from '../utils';
 import { isGroupage } from '../data/groupage';
 import Recommended from './Recommended';
 import { listingRoutes } from '../data/map-routes';
-import { Button, Card, CardHeader, EuropeMap, PageHeader, Pill, Stat, StatStrip, cn } from './kit';
+import { Button, Card, CardHeader, EuropeMap, PageHeader, Pill, Stat, StatStrip } from './kit';
 
 const AWARDED = ['atribuit', 'in_tranzit', 'livrat'];
 
@@ -31,23 +31,8 @@ export default function Dashboard({ items, session, go, onOpen }) {
     const dates = awarded.map((l) => l.createdAt).filter(Boolean);
     const period = dates.length ? [new Date(Math.min(...dates)), new Date(Math.max(...dates))] : null;
     const soon = [...auctions].sort((a, b) => Date.parse(a.bidDeadline) - Date.parse(b.bidDeadline)).slice(0, 6);
-    // recomandări: transportator cu camioane → potrivire tip vehicul + țara de încărcare a camionului;
-    // altfel: licitații deschise cu cele mai puține oferte (șanse mai mari), apoi după termen
-    const myTrucks = items.filter((l) => l.kind === 'truck' && session.companyId && l.carrierId === session.companyId);
-    let recBasis = 'licitații deschise cu cele mai puține oferte';
-    let rec;
-    if (session.canBid && myTrucks.length) {
-      const vt = new Set(myTrucks.flatMap((t) => vehicleTypesOf(t))), cs = new Set(myTrucks.map((t) => t.locCountry));
-      const vMatch = (l) => vehicleTypesOf(l).some((x) => vt.has(x));
-      rec = loads.filter((l) => (biddingOpen(l) || canBookNow(l)) && (vMatch(l) || cs.has(l.fromCountry)))
-        .sort((a, b) => (vMatch(b) + cs.has(b.fromCountry)) - (vMatch(a) + cs.has(a.fromCountry)));
-      recBasis = 'potrivite cu tipul și locația camioanelor tale';
-    } else {
-      rec = [...auctions].sort((a, b) => (a.bidCount || 0) - (b.bidCount || 0) || Date.parse(a.bidDeadline) - Date.parse(b.bidDeadline));
-    }
-    const recent = [...items].sort((a, b) => b.createdAt - a.createdAt).slice(0, 8);
-    return { available, loads, trucks, auctions, awarded, avgKm, awardedDemo, period, soon, rec: rec.slice(0, 5), recBasis, recent, fb: available.filter((l) => l.source === 'facebook').length, demoLoads: loads.filter((l) => l.demo).length, demoTrucks: trucks.filter((l) => l.demo).length, demoAuctions: auctions.filter((l) => l.demo).length };
-  }, [items, session.canBid, session.companyId]);
+    return { available, loads, trucks, auctions, awarded, avgKm, awardedDemo, period, soon, fb: available.filter((l) => l.source === 'facebook').length, demoLoads: loads.filter((l) => l.demo).length, demoTrucks: trucks.filter((l) => l.demo).length, demoAuctions: auctions.filter((l) => l.demo).length };
+  }, [items]);
 
   // Orice firmă poate publica și încărcări, și camioane: indicatorii nu depind de tipul firmei; cei de licitare apar doar pentru cine poate licita.
   const mine = useMemo(() => {
@@ -79,7 +64,6 @@ export default function Dashboard({ items, session, go, onOpen }) {
   const fmtD = (x) => x.toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const routes = useMemo(() => listingRoutes(items, 16), [items]);
   const urgentN = d.soon.filter((l) => Date.parse(l.bidDeadline) - api.serverNow() < 3 * 3600e3).length;
-  const th = 'px-4 py-2.5 text-left text-[11.5px] font-medium uppercase tracking-[.06em] text-muted';
   const banner = 'welcome info-alert flex flex-wrap items-center gap-4 rounded-2xl border border-brand/25 bg-brand-soft p-4 sm:p-5';
 
   return (
@@ -134,42 +118,6 @@ export default function Dashboard({ items, session, go, onOpen }) {
               <div className="absolute left-4 top-4 flex flex-wrap gap-2"><Pill live>Rute din bursă</Pill><Pill className="font-mono">{routes.length} rute</Pill></div>
             </div>
 
-            <Card>
-              <CardHeader icon={Sparkles} title="Încărcături recomandate" sub={d.recBasis} />
-              {d.rec.length === 0 ? <EmptyState icon={Sparkles} title="Nicio recomandare acum">{session.canBid ? 'Publică un camion liber ca să primești potriviri după tip și locație.' : 'Nu există licitații deschise.'}</EmptyState> : (
-                <ul className="mini-list divide-y divide-line">
-                  {d.rec.map((l) => { const p = currentPrice(l); return (
-                    <li key={l.id} className="flex cursor-pointer items-center gap-4 px-5 py-3 transition-colors hover:bg-surface-2" {...openOnClick(() => onOpen(l))}>
-                      <div className="grid min-w-0 flex-1 gap-1">
-                        <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} />
-                        <span className="text-[12.5px] text-muted">{l.weight ? `${l.weight} t · ` : ''}{vehicleLabels(l)} · încărcare {l.loadDate ? l.loadDate.split('-').reverse().slice(0, 2).join('.') : '—'} {l.demo && <DemoBadge />}</span>
-                      </div>
-                      <div className="meta-r shrink-0 text-right"><b className="block font-mono text-[14.5px] font-semibold tnum">{p.sealed ? 'ascuns' : money(p.v)}</b><span className="font-mono text-[12px] text-muted tnum">{p.v && l.distanceKm ? `${(p.v / l.distanceKm).toFixed(2)} €/km` : p.label}</span></div>
-                    </li>
-                  ); })}
-                </ul>
-              )}
-            </Card>
-
-            <Card>
-              <CardHeader icon={Activity} title="Curse recente" sub="anunțuri noi" />
-              {d.recent.length === 0 ? <EmptyState icon={Inbox} title="Nicio activitate" /> : (
-                <div className="scroll-thin overflow-x-auto">
-                  <table className="activity w-full border-collapse text-[13px]">
-                    <thead><tr className="border-b border-line"><th className={th}>Tip</th><th className={th}>Rută</th><th className={cn(th, 'text-right')}>Publicat</th></tr></thead>
-                    <tbody>
-                      {d.recent.map((l) => (
-                        <tr key={l.id} className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-2" {...openOnClick(() => onOpen(l))}>
-                          <td className="whitespace-nowrap px-4 py-2.5"><span className="dot inline-flex items-center gap-2 text-fg-2">{l.source === 'facebook' ? <Share2 className="size-3.5 text-info" aria-hidden /> : l.kind === 'load' ? <Package className="size-3.5 text-brand" aria-hidden /> : <Truck className="size-3.5 text-emerald" aria-hidden />}{l.kind === 'load' ? 'Încărcare' : 'Camion liber'}</span></td>
-                          <td className="px-4 py-2.5 font-medium">{l.kind === 'load' ? `${placeLabel(l.fromCity, l.fromPostalCode) || '?'} → ${placeLabel(l.toCity, l.toPostalCode) || l.toCountry || '?'}` : `${placeLabel(l.locCity, l.locPostalCode) || '?'} → ${placeLabel(l.destCity, l.destPostalCode) || 'oriunde'}`}</td>
-                          <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono text-[12px] text-muted tnum">{timeAgo(l.createdAt)}{l.source === 'facebook' ? ' · Facebook' : ''}{l.demo ? ' · demonstrativ' : ''}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </Card>
           </div>
 
           <div className="grid min-w-0 gap-4">
