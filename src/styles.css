@@ -296,6 +296,10 @@ table.dt { width: 100%; border-collapse: separate; border-spacing: 0; font-size:
 .lcard .facts { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: .75rem; }
 .lcard .facts span { display: inline-flex; gap: 4px; align-items: center; }
 .lcard .bottom { display: flex; align-items: center; gap: 8px; }
+.lcard-act { flex-basis: 100%; display: flex; gap: 12px; align-items: center; }
+.lcard-act > :first-child:not(.btn):not(.qb) { white-space: nowrap; }
+.lcard-act:empty { display: none; }
+.lcard-act > .btn, .lcard-act > .qb, .lcard-act > .qb > .btn { flex: 1; justify-content: center; }
 .lcard .bottom .price { font-weight: 650; font-variant-numeric: tabular-nums; }
 .board-foot { padding: 10px 12px; color: var(--muted); font-size: .75rem; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .map { height: 340px; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); background: var(--surface-3); z-index: 0; }

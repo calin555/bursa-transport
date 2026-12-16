@@ -418,12 +418,17 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
                     <div className="badges"><Badges l={l} /></div>
                     {isLoad && (
                       <div className="bottom">
-                        <span className="price">{p.sealed ? 'ascuns' : p.v ? money(p.v) : '—'}</span>
-                        <span className="muted small">{p.label}{p.v && l.distanceKm ? ` · ${(p.v / l.distanceKm).toFixed(2)} €/km` : ''}{!isContact(l) ? ` · ${l.bidCount || 0} oferte` : ''}</span>
-                        <span className="grow" />
-                        {api.biddingOpen(l) && <Countdown iso={l.bidDeadline} compact />}
-                        {isAuctionLoad(l) && <AuctionButton l={l} session={session} onOpen={onOpen} />}
-                        {!isAuctionLoad(l) && <QuickBid l={l} session={session} go={go} onDone={onChanged} />}
+                        {p.label === 'fără oferte' && !p.v
+                          ? <span className="muted small">Fără oferte încă</span>
+                          : <>
+                            <span className="price">{p.sealed ? 'ascuns' : p.v ? money(p.v) : '—'}</span>
+                            <span className="muted small">{p.label}{p.v && l.distanceKm ? ` · ${(p.v / l.distanceKm).toFixed(2)} €/km` : ''}{!isContact(l) ? ` · ${l.bidCount || 0} ${l.bidCount === 1 ? 'ofertă' : 'oferte'}` : ''}</span>
+                          </>}
+                        <div className="lcard-act">
+                          {api.biddingOpen(l) && <Countdown iso={l.bidDeadline} compact />}
+                          {isAuctionLoad(l) && <AuctionButton l={l} session={session} onOpen={onOpen} />}
+                          {!isAuctionLoad(l) && <QuickBid l={l} session={session} go={go} onDone={onChanged} />}
+                        </div>
                       </div>
                     )}
                   </article>
