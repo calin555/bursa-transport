@@ -268,10 +268,6 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
 
       <div className="card flush">
         <div className="toolbar">
-          <div className="search-box">
-            <Search className="ico" aria-hidden />
-            <input type="search" aria-label="Caută" placeholder="Caută oraș, țară, contact, observații" value={f.q} onChange={set('q')} />
-          </div>
           <button className={`btn filter-toggle${showFilters ? ' primary' : ''}`} aria-expanded={showFilters} aria-controls="filter-panel" onClick={() => setShowFilters((s) => !s)}>
             <Filter className="ico-sm" aria-hidden /> Filtre{activeCount ? ` (${activeCount})` : ''}
           </button>
