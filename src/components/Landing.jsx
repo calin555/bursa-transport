@@ -61,11 +61,14 @@ export default function Landing({ items, go, onOpen }) {
           </div>
 
           <Reveal delay={0.1} y={24}>
-            <div className="relative min-h-[380px] overflow-hidden rounded-[22px] border border-line bg-[linear-gradient(180deg,var(--surface),var(--bg-2))] sm:min-h-[520px]">
-              <EuropeMap routes={routes} box={[-7, 34, 36.5, 58.5]} />
-              <div className="absolute left-4 top-4 flex gap-2"><Pill live>Rute din bursă</Pill><Pill className="font-mono">EUR · km</Pill></div>
+            <div className="relative overflow-hidden rounded-[22px] border border-line bg-[linear-gradient(180deg,var(--surface),var(--bg-2))]">
+              {/* pe telefon harta se aliniază la dreapta (România și Europa Centrală), iar lista de curse stă sub ea */}
+              <div className="relative h-[320px] sm:h-[520px]">
+                <EuropeMap routes={routes} box={[-7, 34, 36.5, 58.5]} align="xMaxYMid" />
+                <div className="absolute left-4 top-4 flex gap-2"><Pill live>Rute din bursă</Pill><Pill className="font-mono max-sm:hidden">EUR · km</Pill></div>
+              </div>
               {ticker.length > 0 && (
-                <div className="absolute inset-x-3 bottom-3 rounded-2xl border border-line-2 bg-surface/85 p-1.5 backdrop-blur-xl sm:left-auto sm:w-[320px]">
+                <div className="m-3 mt-0 rounded-2xl border border-line-2 bg-surface/85 p-1.5 backdrop-blur-xl sm:absolute sm:bottom-3 sm:right-3 sm:m-0 sm:w-[320px]">
                   {ticker.map((l, i) => (
                     <button key={l.id} {...openOnClick(() => onOpen(l))} className={cn('grid w-full grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 rounded-xl px-3 py-2.5 text-left hover:bg-surface-2', i > 0 && 'border-t border-line')}>
                       <b className="truncate text-[13px] font-semibold">{l.fromCity || 'nespecificat'} → {l.toCity || 'nespecificat'}{l.demo && <> <DemoBadge /></>}</b>
