@@ -417,7 +417,7 @@ function Shell() {
               {session.loggedIn && (page === 'dashboard' || page === 'loads' || page === 'trucks') && <Button size="sm" variant="primary" className="max-md:hidden" onClick={() => go('add-load')}><Plus />Publică încărcare</Button>}
               {session.loggedIn && <NotificationBell session={session} go={go} />}
               {themeBtn}
-              {session.loggedIn && <button className="user-chip hidden h-9 items-center gap-2 rounded-full border border-line-2 pl-1 pr-3 text-[13px] font-medium hover:bg-surface-2 xl:inline-flex" onClick={() => go('account')} aria-label="Contul meu"><span className="avatar-sm grid size-7 place-items-center rounded-full bg-navy font-display text-[11px] font-semibold text-white">{initials}</span><span className="max-w-40 truncate">{session.company?.name || session.email}</span></button>}
+              {session.loggedIn && <button className="user-chip inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-line-2 p-1 text-[13px] font-medium hover:bg-surface-2 md:pr-3" onClick={() => go('account')} aria-label="Contul meu"><span className="avatar-sm grid size-7 place-items-center rounded-full bg-navy font-display text-[11px] font-semibold text-white">{initials}</span><span className="max-w-40 truncate max-md:hidden">{session.company?.name || session.email}</span></button>}
             </div>
           </div>
         </header>
