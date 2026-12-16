@@ -254,13 +254,16 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 .toolbar .search-box { position: relative; flex: 1; min-width: 200px; }
 .toolbar .search-box .ico { position: absolute; left: 10px; top: 9px; color: var(--faint); }
 .toolbar .search-box input { padding-left: 32px; }
-.qs { padding: 0; overflow: hidden; margin-bottom: 12px; }
-.qs-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--text); }
-.qs-tabs button { background: none; border: 0; border-bottom: 3px solid transparent; color: #fff; opacity: .75; padding: 14px 8px; font-size: 1.05rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
-.qs-tabs button.on { opacity: 1; border-bottom-color: #f97316; }
-.qs-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; padding: 14px 14px 4px; }
-.qs-go { margin: 8px 14px 12px; width: calc(100% - 28px); justify-content: center; padding: 12px; font-size: 1rem; }
-.qs-reset { display: inline-flex; gap: 4px; align-items: center; margin: 0 14px 12px; }
+.qs { padding: 14px; margin-bottom: 14px; background: linear-gradient(160deg, var(--primary-soft), var(--surface) 55%); }
+.qs-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-3); margin-bottom: 12px; }
+.qs-tabs button { background: none; border: 0; border-radius: 9px; padding: 9px 8px; font-size: .9375rem; font-weight: 650; color: var(--muted); cursor: pointer; }
+.qs-tabs button.on { background: var(--surface); color: var(--primary-text); box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+.qs-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 10px; }
+.qs-ico { position: relative; }
+.qs-ico .lc-dot { position: absolute; left: 12px; bottom: 15px; }
+.qs-ico input { padding-left: 30px; }
+.qs-go { margin-top: 12px; width: 100%; justify-content: center; padding: 12px; font-size: 1rem; border-radius: 12px; }
+.qs-reset { display: inline-flex; gap: 4px; align-items: center; margin-top: 8px; }
 @media (max-width: 720px) { .qs-grid { grid-template-columns: 1fr 1fr; } .qs-grid .qs-wide { grid-column: 1 / -1; } }
 .filter-panel { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 12px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
 .filter-panel .actions { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -840,3 +843,26 @@ section > h2 { margin: 20px 0 8px; } section > h2:first-of-type { margin-top: 4p
 .reco-logo img { max-width: 62px; max-height: 46px; width: auto; height: auto; object-fit: contain; display: block; }
 .reco-txt { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .reco-ext { color: var(--faint); }
+
+/* carduri bursă: traseu ca linie cu puncte, preț în dreapta */
+.lc-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; }
+.lc-dot.from { background: #16a34a; box-shadow: 0 0 0 3px color-mix(in srgb, #16a34a 20%, transparent); }
+.lc-dot.to { background: #dc2626; box-shadow: 0 0 0 3px color-mix(in srgb, #dc2626 20%, transparent); }
+.lcard .lc-top { align-items: flex-start; }
+.lc-route { flex: 1; min-width: 0; display: grid; gap: 8px; position: relative; }
+.lc-route::before { content: ''; position: absolute; left: 4px; top: 14px; bottom: 14px; border-left: 2px dashed var(--line-2); }
+.lc-stop { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 1rem; }
+.lc-price { text-align: right; display: grid; line-height: 1.15; }
+.lc-price b { font-size: 1.125rem; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lc-price span { font-size: .6875rem; color: var(--muted); }
+.lc-sum { flex: 1; }
+@media (max-width: 960px) {
+  .board-cards { display: grid; gap: 10px; padding: 10px; background: var(--bg); }
+  .board-cards .lcard { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 1px 2px rgba(15,23,42,.05); padding: 14px; }
+  .board-cards .lcard:last-child { border-bottom: 1px solid var(--line); }
+  .lcard .facts { gap: 6px; }
+  .lcard .facts span { background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px; }
+  .lcard-act .countdown { background: var(--surface-3); border-radius: 999px; padding: 6px 10px; }
+  .lcard-act .countdown.urgent { background: var(--red-soft); }
+  .lcard-act > .btn, .lcard-act > .qb > .btn { border-radius: 10px; padding: 10px; }
+}

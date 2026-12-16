@@ -94,8 +94,8 @@ function QuickSearch({ isLoad, f, setF, go }) {
         <button type="button" role="tab" aria-selected={!isLoad} className={!isLoad ? 'on' : ''} onClick={() => isLoad && go?.('trucks')}>Camioane</button>
       </div>
       <div className="qs-grid">
-        <label className="field qs-wide"><span className="field-label">{isLoad ? 'Încărcare' : 'Locația camionului'}</span><input value={d.from} onChange={ch('from')} placeholder="oraș sau țară, ex. Cluj" /></label>
-        <label className="field qs-wide"><span className="field-label">{isLoad ? 'Descărcare' : 'Destinație'}</span><input value={d.to} onChange={ch('to')} placeholder="oraș sau țară, ex. Germania" /></label>
+        <label className="field qs-wide qs-ico"><span className="field-label">{isLoad ? 'Încărcare' : 'Locația camionului'}</span><span className="lc-dot from" aria-hidden /><input value={d.from} onChange={ch('from')} placeholder="oraș sau țară, ex. Cluj" /></label>
+        <label className="field qs-wide qs-ico"><span className="field-label">{isLoad ? 'Descărcare' : 'Destinație'}</span><span className="lc-dot to" aria-hidden /><input value={d.to} onChange={ch('to')} placeholder="oraș sau țară, ex. Germania" /></label>
         <label className="field"><span className="field-label">Începând cu data de</span><input type="date" value={d.dateFrom} onChange={ch('dateFrom')} /></label>
         <label className="field"><span className="field-label">{isLoad ? 'Tone (maxim)' : 'Tone (minim)'}</span><input inputMode="decimal" value={d[wk]} onChange={ch(wk)} placeholder={isLoad ? 'ex. 24' : 'ex. 10'} /></label>
       </div>
@@ -405,9 +405,12 @@ export default function ListingsPage({ kind, preset, items, onOpen, onAdd, compa
                 const p = currentPrice(l);
                 return (
                   <article key={l.id} className={`lcard${flash.has(l.id) ? ' flash' : ''}`} {...openOnClick(() => onOpen(l))}>
-                    <div className="top">
-                      {isLoad ? <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} />
-                        : <RouteText from={placeLabel(l.locCity, l.locPostalCode)} fromC={l.locCountry} to={l.destCity ? placeLabel(l.destCity, l.destPostalCode) : 'Oriunde'} toC={l.destCountry} />}
+                    <div className="top lc-top">
+                      <div className="lc-route">
+                        <div className="lc-stop"><span className="lc-dot from" aria-hidden />{isLoad ? <Place city={placeLabel(l.fromCity, l.fromPostalCode)} country={l.fromCountry} /> : <Place city={placeLabel(l.locCity, l.locPostalCode)} country={l.locCountry} />}</div>
+                        <div className="lc-stop"><span className="lc-dot to" aria-hidden />{isLoad ? <Place city={placeLabel(l.toCity, l.toPostalCode)} country={l.toCountry} /> : <Place city={l.destCity ? placeLabel(l.destCity, l.destPostalCode) : 'Oriunde'} country={l.destCountry} />}</div>
+                      </div>
+                      {isLoad && (p.v || p.sealed) ? <div className="lc-price"><b>{p.sealed ? 'ascuns' : money(p.v)}</b><span>{p.label}</span></div> : null}
                       <FavBtn l={l} />
                     </div>
                     <div className="facts">
@@ -419,12 +422,9 @@ export default function ListingsPage({ kind, preset, items, onOpen, onAdd, compa
                     <div className="badges"><Badges l={l} /></div>
                     {isLoad && (
                       <div className="bottom">
-                        {p.label === 'fără oferte' && !p.v
-                          ? <span className="muted small">Fără oferte încă</span>
-                          : <>
-                            <span className="price">{p.sealed ? 'ascuns' : p.v ? money(p.v) : '—'}</span>
-                            <span className="muted small">{p.label}{p.v && l.distanceKm ? ` · ${(p.v / l.distanceKm).toFixed(2)} €/km` : ''}{!isContact(l) ? ` · ${l.bidCount || 0} ${l.bidCount === 1 ? 'ofertă' : 'oferte'}` : ''}</span>
-                          </>}
+                        <span className="muted small lc-sum">{isContact(l)
+                          ? (p.v ? `preț cerut${l.distanceKm ? ` · ${(p.v / l.distanceKm).toFixed(2)} €/km` : ''}` : 'Preț negociabil')
+                          : !l.bidCount ? 'Fără oferte încă' : `${l.bidCount} ${l.bidCount === 1 ? 'ofertă' : 'oferte'}${p.v && l.distanceKm ? ` · ${(p.v / l.distanceKm).toFixed(2)} €/km` : ''}`}</span>
                         <div className="lcard-act">
                           {api.biddingOpen(l) && <Countdown iso={l.bidDeadline} compact />}
                           {isAuctionLoad(l) && <AuctionButton l={l} session={session} onOpen={onOpen} />}
