@@ -36,14 +36,15 @@ export function visitorDemoLoads(today = todayISO()) {
   });
 }
 
-// Lista de anunțuri pentru afișare:
-//  - autentificat: doar anunțurile reale (platformă + Facebook); orice anunț demonstrativ e scos;
-//  - neautentificat: anunțurile reale, apoi cursele demonstrative.
+// Lista de anunțuri pentru afișare (anunțurile reale întâi, demonstrativele la final, marcate „D”):
+//  - autentificat: anunțurile reale + cursele demonstrative publicate de admin pe server (is_demo);
+//  - neautentificat: la fel, plus cursele demonstrative generate local pentru vizitatori.
 export function withVisitorDemo(items, session, demos = null) {
   const list = items || [];
-  if (session?.loggedIn) return list.filter((l) => !l.demo);
   const real = list.filter((l) => !l.demo);
-  return [...real, ...(demos || visitorDemoLoads())];
+  const serverDemo = list.filter((l) => l.demo);
+  if (session?.loggedIn) return [...real, ...serverDemo];
+  return [...real, ...serverDemo, ...(demos || visitorDemoLoads())];
 }
 
 // Sortare stabilă: după sortarea aleasă, demonstrativele rămân la final.

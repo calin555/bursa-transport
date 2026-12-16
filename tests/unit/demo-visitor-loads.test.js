@@ -43,14 +43,14 @@ describe('curse demonstrative doar pentru vizitatori', () => {
     expect(out.slice(0, 3).map((l) => l.id)).toEqual(['r1', 'fb-1', 't1']);
     expect(out.slice(3).every((l) => l.demo)).toBe(true);
     expect(out.filter((l) => l.visitorDemo).length).toBe(8);
-    expect(out.some((l) => l.id === 'db-demo')).toBe(false);
+    expect(out[3].id).toBe('db-demo');
   });
 
-  it('utilizatorul autentificat (orice rol) vede doar cursele reale și cele de pe Facebook, zero demonstrative', () => {
+  it('utilizatorul autentificat (orice rol) vede cursele reale, apoi doar demonstrativele de pe server, fără cele generate local', () => {
     for (const session of [{ loggedIn: true }, { loggedIn: true, role: 'carrier' }, { loggedIn: true, isAdmin: true }, { loggedIn: true, isTest: true }]) {
       const out = withVisitorDemo([...real, oldDemo], session, visitorDemoLoads('2026-12-13'));
-      expect(out.map((l) => l.id)).toEqual(['r1', 'fb-1', 't1']);
-      expect(out.filter((l) => l.demo || l.visitorDemo).length).toBe(0);
+      expect(out.map((l) => l.id)).toEqual(['r1', 'fb-1', 't1', 'db-demo']);
+      expect(out.filter((l) => l.visitorDemo).length).toBe(0);
     }
   });
 
