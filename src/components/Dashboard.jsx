@@ -128,7 +128,7 @@ export default function Dashboard({ items, session, go, onOpen }) {
 
       <div className="kpis">
         <Kpi icon={Package} label="Încărcături disponibile" value={d.loads.length} sub={`${d.fb} din Facebook · ${d.demoLoads} demonstrative`} onClick={() => go('loads')} />
-        <Kpi icon={Gavel} label="Licitații active" value={d.auctions.length} sub={`${d.soon.filter((l) => Date.parse(l.bidDeadline) - api.serverNow() < 3 * 3600e3).length} se închid în < 3 h · ${d.demoAuctions} demonstrative`} onClick={() => go('loads')} />
+        <Kpi icon={Gavel} label="Licitații active" value={d.auctions.length} sub={`${d.soon.filter((l) => Date.parse(l.bidDeadline) - api.serverNow() < 3 * 3600e3).length} se închid în < 3 h · ${d.demoAuctions} demonstrative`} onClick={() => go('loads', 'licitatii')} />
         <Kpi icon={Truck} label="Camioane disponibile" value={d.trucks.length} sub={`${d.demoTrucks} demonstrative`} onClick={() => go('trucks')} />
         <Kpi icon={Euro} label="Medie EUR/km (curse atribuite)" value={d.avgKm ? d.avgKm.toFixed(2) : '—'} unit={d.avgKm ? '€/km' : ''}
           sub={d.avgKm ? `${d.awarded.length} curse${d.awardedDemo ? `, din care ${d.awardedDemo} demonstrative` : ''} · ${d.period ? `${fmtD(d.period[0])}–${fmtD(d.period[1])}` : ''}` : 'Nicio cursă atribuită încă'} onClick={() => go('loads')} />
@@ -137,7 +137,7 @@ export default function Dashboard({ items, session, go, onOpen }) {
       <div className="dash-grid">
         <div>
           <div className="card">
-            <div className="card-head"><Clock className="ico" aria-hidden /><h2>Licitații care expiră curând</h2><span className="right"><button className="link small" onClick={() => go('loads')}>Toate <ArrowRight className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /></button></span></div>
+            <div className="card-head"><Clock className="ico" aria-hidden /><h2>Licitații care expiră curând</h2><span className="right"><button className="link small" onClick={() => go('loads', 'licitatii')}>Toate <ArrowRight className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /></button></span></div>
             {d.soon.length === 0 ? <EmptyState icon={Gavel} title="Nicio licitație deschisă acum">Licitațiile noi apar aici în timp real.</EmptyState> : (
               <ul className="mini-list">
                 {d.soon.map((l) => { const p = currentPrice(l); return (

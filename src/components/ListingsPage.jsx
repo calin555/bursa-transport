@@ -116,12 +116,13 @@ function SortTh({ k, sort, setSort, children, right }) {
   );
 }
 
-export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {}, session = {}, go, onChanged, loading }) {
+export default function ListingsPage({ kind, preset, items, onOpen, onAdd, companies = {}, session = {}, go, onChanged, loading }) {
   const dialog = useDialog();
   const isLoad = kind === 'load';
   const uid = session.uid;
   const toast = useToast();
-  const [f, setF] = useState(emptyFilters);
+  // #/incarcaturi/licitatii (din panou, „Licitații active”): doar licitațiile deschise
+  const [f, setF] = useState(() => (isLoad && preset === 'licitatii' ? { ...emptyFilters, mode: 'auction' } : emptyFilters));
   const [sort, setSort] = useState(isLoad ? 'deadline:asc' : 'date:asc');
   const [showFilters, setShowFilters] = useState(false);
   const [showMap, setShowMap] = useState(false);
