@@ -40,20 +40,20 @@ export default function BidChart({ events, budget }) {
   const ticks = [0, 0.5, 1].map((k) => v0 + (v1 - v0) * k);
   const last = s[s.length - 1];
   return (
-    <figure style={{ margin: 0 }}>
-      <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img"
+    <figure className="m-0">
+      <svg className="chart block h-auto w-full" viewBox={`0 0 ${W} ${H}`} role="img"
         aria-label={`Evoluția celei mai bune oferte: de la ${money(s.find((p) => p.best != null)?.best)} la ${money(last.best)}`}>
-        <g className="grid">{ticks.map((v) => <line key={v} x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} />)}</g>
-        <g className="axis">
+        <g className="grid stroke-line" strokeWidth="1">{ticks.map((v) => <line key={v} x1={P.l} x2={W - P.r} y1={y(v)} y2={y(v)} />)}</g>
+        <g className="axis fill-muted font-mono text-[10px]">
           {ticks.map((v) => <text key={v} x={P.l - 6} y={y(v) + 3} textAnchor="end">{Math.round(v).toLocaleString('ro-RO')}</text>)}
           <text x={P.l} y={H - 6}>{fmtDateTime(new Date(t0).toISOString())}</text>
           <text x={W - P.r} y={H - 6} textAnchor="end">{fmtDateTime(new Date(t1).toISOString())}</text>
         </g>
         {budget ? <line x1={P.l} x2={W - P.r} y1={y(budget)} y2={y(budget)} stroke="var(--faint)" strokeDasharray="3 4" /> : null}
-        <path className="line" d={step.join(' ')} vectorEffect="non-scaling-stroke" />
-        {s.filter((p) => p.price != null).map((p, i) => <circle key={i} className={`pt${p.proxy ? ' proxy' : ''}`} cx={x(p.t)} cy={y(p.price)} r="3.5" vectorEffect="non-scaling-stroke"><title>{money(p.price)} · {fmtDateTime(new Date(p.t).toISOString())}{p.proxy ? ' · automat' : ''}</title></circle>)}
+        <path className="line fill-none stroke-orange" strokeWidth="2.25" strokeLinejoin="round" d={step.join(' ')} vectorEffect="non-scaling-stroke" />
+        {s.filter((p) => p.price != null).map((p, i) => <circle key={i} className={`pt${p.proxy ? ' proxy' : ''} fill-surface ${p.proxy ? 'stroke-[#8b5cf6]' : 'stroke-brand'}`} strokeWidth="2" cx={x(p.t)} cy={y(p.price)} r="3.5" vectorEffect="non-scaling-stroke"><title>{money(p.price)} · {fmtDateTime(new Date(p.t).toISOString())}{p.proxy ? ' · automat' : ''}</title></circle>)}
       </svg>
-      <figcaption className="hint">Linia: cea mai bună ofertă activă în timp · puncte: oferte individuale (violet = licitare automată){budget ? ' · punctat: bugetul expeditorului' : ''}.</figcaption>
+      <figcaption className="hint mt-2 text-[12px] text-muted">Linia: cea mai bună ofertă activă în timp · puncte: oferte individuale (violet = licitare automată){budget ? ' · punctat: bugetul expeditorului' : ''}.</figcaption>
     </figure>
   );
 }

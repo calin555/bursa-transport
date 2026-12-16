@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import * as api from '../data/api';
 import { TRUST_LEVELS } from '../data/incidents';
+import { Badge, Card, CardBody, CardHeader, Stat, StatStrip } from './kit';
 
-const TONE = { ok: 'good', warn: 'mid', danger: 'bad', muted: '' };
+const TONE = { ok: 'ok', warn: 'warn', danger: 'bad', muted: 'neutral' };
+
+const StatRow = ({ k, v }) => <div className="flex items-center justify-between gap-4 border-b border-line px-5 py-2.5 text-[13.5px] last:border-b-0"><span className="text-fg-2">{k}</span><b className="font-mono tnum">{v}</b></div>;
 
 // „Scor de încredere și istoric comercial”: calculat pe server doar din incidente CONFIRMATE de administrator
 // și din cursele livrate. Nu afișează sume, documente, descrieri sau partenerii incidentelor.
@@ -11,34 +14,36 @@ export default function TrustCard({ companyId, demo }) {
   const [t, setT] = useState(undefined);
   useEffect(() => { let on = true; api.companyTrust(companyId).then((x) => on && setT(x)).catch(() => on && setT(null)); return () => { on = false; }; }, [companyId]);
   const lvl = TRUST_LEVELS[t?.nivel];
+  const open = t ? t.incidente_plata_confirmate_nerezolvate + t.incidente_transport_confirmate_nerezolvate : 0;
   return (
-    <div className="card" style={{ marginTop: 12 }} data-testid="trust-card">
-      <div className="card-head"><ShieldCheck className="ico" aria-hidden /><h2>Scor de încredere și istoric comercial</h2>
-        {lvl && <span className={`chip ${TONE[lvl.tone]}`}>{lvl.label}</span>}</div>
-      {t === undefined && <p className="muted small">Se calculează…</p>}
-      {t === null && <p className="muted small">Scorul nu poate fi afișat acum.</p>}
+    <Card data-testid="trust-card">
+      <CardHeader icon={ShieldCheck} title="Scor de încredere și istoric comercial" action={lvl && <Badge tone={TONE[lvl.tone] || 'neutral'} className="chip">{lvl.label}</Badge>} />
+      {t === undefined && <p className="px-5 py-4 text-[13px] text-muted">Se calculează…</p>}
+      {t === null && <p className="px-5 py-4 text-[13px] text-muted">Scorul nu poate fi afișat acum.</p>}
       {t && (
         <>
-          <div className="profile-stats">
-            <div><b>{t.scor == null ? '—' : `${t.scor}/100`}</b><span>{t.scor == null ? 'istoric insuficient' : 'scor de încredere'}</span></div>
-            <div><b>{t.curse_livrate}</b><span>curse livrate pe platformă</span></div>
-            <div><b>{t.incidente_plata_confirmate_nerezolvate + t.incidente_transport_confirmate_nerezolvate}</b><span>incidente confirmate nerezolvate</span></div>
+          <StatStrip className="profile-stats rounded-none border-0 border-b border-line sm:grid-cols-3">
+            <Stat label={t.scor == null ? 'Istoric insuficient' : 'Scor de încredere'} value={t.scor == null ? '—' : `${t.scor}/100`} />
+            <Stat label="Curse livrate pe platformă" value={t.curse_livrate} />
+            <Stat label="Incidente confirmate nerezolvate" value={open} tone={open ? 'bad' : 'muted'} />
+          </StatStrip>
+          <div className="stat-rows">
+            <StatRow k="Incidente de plată confirmate, nerezolvate" v={t.incidente_plata_confirmate_nerezolvate} />
+            <StatRow k="Incidente de transport confirmate, nerezolvate" v={t.incidente_transport_confirmate_nerezolvate} />
+            <StatRow k="Incidente rezolvate după confirmare" v={t.incidente_rezolvate_dupa_confirmare} />
+            <StatRow k="Întârziere medie la plată (incidente confirmate)" v={t.intarziere_medie_plata || 'nespecificat'} />
+            {t.restrictii_active && <StatRow k="Restricții active pe platformă" v="da" />}
           </div>
-          <div className="stat-rows" style={{ marginTop: 10 }}>
-            <div><span>Incidente de plată confirmate, nerezolvate</span><b>{t.incidente_plata_confirmate_nerezolvate}</b></div>
-            <div><span>Incidente de transport confirmate, nerezolvate</span><b>{t.incidente_transport_confirmate_nerezolvate}</b></div>
-            <div><span>Incidente rezolvate după confirmare</span><b>{t.incidente_rezolvate_dupa_confirmare}</b></div>
-            <div><span>Întârziere medie la plată (incidente confirmate)</span><b>{t.intarziere_medie_plata || 'nespecificat'}</b></div>
-            {t.restrictii_active && <div><span>Restricții active pe platformă</span><b>da</b></div>}
-          </div>
-          <details className="small" style={{ marginTop: 8 }}>
-            <summary>Cum se calculează?</summary>
-            <p className="hint">{t.formula}</p>
-            <p className="hint">Se iau în calcul doar incidente verificate și confirmate de un administrator, după ce firma a avut dreptul la răspuns și la contestare. Rapoartele neconfirmate rămân confidențiale și nu influențează scorul. Firma poate cere oricând corectarea informațiilor din Centrul de incidente.</p>
-          </details>
-          {demo && <p className="hint">Firmă demonstrativă: nu are istoric real.</p>}
+          <CardBody className="grid gap-2 border-t border-line">
+            <details className="text-[13px]">
+              <summary className="cursor-pointer font-medium text-fg-2 hover:text-fg">Cum se calculează?</summary>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-muted">{t.formula}</p>
+              <p className="mt-2 text-[12.5px] leading-relaxed text-muted">Se iau în calcul doar incidente verificate și confirmate de un administrator, după ce firma a avut dreptul la răspuns și la contestare. Rapoartele neconfirmate rămân confidențiale și nu influențează scorul. Firma poate cere oricând corectarea informațiilor din Centrul de incidente.</p>
+            </details>
+            {demo && <p className="text-[12.5px] text-muted">Firmă demonstrativă: nu are istoric real.</p>}
+          </CardBody>
         </>
       )}
-    </div>
+    </Card>
   );
 }

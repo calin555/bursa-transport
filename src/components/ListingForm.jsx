@@ -6,6 +6,7 @@ import { estimateKm } from '../data/geo';
 import { laneInsights, getContactDefaults, getListingContact } from '../data/api';
 import { fillEmptyContacts } from '../data/contact-prefill';
 import { money } from './ui';
+import { Button } from './kit';
 import { vehicleTypesOf } from '../data/constants';
 
 const localDT = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -85,22 +86,24 @@ export default function ListingForm({ kind, initial, onSave, onCancel }) {
   };
 
   const insightBox = ins && values.loadType !== 'grupaj' ? (
-    <div className="alert info-alert insight-inline">
-      <span><TrendingUp className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> Media pieței pe rută: <b>{ins.avgPerKm.toFixed(2)} €/km</b> → aprox. <b>{money(ins.suggested)}</b> ({ins.basis}; include date demonstrative).</span>
-      {String(values.bidMode).includes('fix') && <button type="button" className="btn small" onClick={() => setValues((v) => ({ ...v, bookNowPrice: String(ins.suggested) }))}>Folosește ca preț „Rezervă acum”</button>}
+    <div className="alert info-alert insight-inline flex flex-wrap items-center justify-between gap-3 rounded-xl border border-info/25 bg-info-soft px-4 py-3 text-[13px] text-fg-2">
+      <span><TrendingUp className="mr-1 inline size-4 align-[-3px] text-info" aria-hidden /> Media pieței pe rută: <b className="font-mono tnum text-fg">{ins.avgPerKm.toFixed(2)} €/km</b> → aprox. <b className="font-mono tnum text-fg">{money(ins.suggested)}</b> ({ins.basis}; include date demonstrative).</span>
+      {String(values.bidMode).includes('fix') && <Button type="button" size="sm" className="btn small" onClick={() => setValues((v) => ({ ...v, bookNowPrice: String(ins.suggested) }))}>Folosește ca preț „Rezervă acum”</Button>}
     </div>
   ) : null;
 
   const title = `${editing ? 'Editează' : 'Adaugă'} ${kind === 'load' ? 'încărcare' : 'camion liber'}`;
   return (
-    <form className="card form-card" onSubmit={submit} noValidate>
-      <h2>{title}</h2>
-      {kind === 'load' && <p className="muted">Publici marfa ta (orice firmă poate publica încărcări): transportatorii verificați trimit oferte până la termen sau rezervă instant la prețul fix.</p>}
-      {Object.keys(errors).length > 0 && <div className="alert error-alert">Verifică câmpurile marcate cu roșu.</div>}
+    <form className="form-card mx-auto grid max-w-4xl gap-5 max-lg:pb-24" onSubmit={submit} noValidate>
+      <div>
+        <h2 className="font-display text-[24px] font-semibold tracking-[-0.03em]">{title}</h2>
+        {kind === 'load' && <p className="mt-1.5 max-w-2xl text-[14px] text-muted">Publici marfa ta (orice firmă poate publica încărcări): transportatorii verificați trimit oferte până la termen sau rezervă instant la prețul fix.</p>}
+      </div>
+      {Object.keys(errors).length > 0 && <div className="alert error-alert rounded-xl border border-bad/30 bg-bad-soft px-4 py-3 text-[13.5px] font-medium text-bad" role="alert">Verifică câmpurile marcate cu roșu.</div>}
       <ListingFields kind={kind} values={values} errors={errors} onChange={change} auction={kind === 'load'} auctionExtra={insightBox} contactHint={editing ? '' : contactHint} />
-      <div className="form-actions">
-        <button type="button" className="btn" onClick={onCancel}>Anulează</button>
-        <button type="submit" className="btn primary">{editing ? 'Salvează modificările' : 'Publică anunțul'}</button>
+      <div className="form-actions sticky bottom-[76px] z-20 -mx-4 flex flex-col-reverse gap-2 border-t border-line bg-bg/90 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:flex-row sm:justify-end sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none lg:bottom-0">
+        <Button type="button" className="max-sm:h-11" onClick={onCancel}>Anulează</Button>
+        <Button type="submit" variant="primary" className="btn primary max-sm:h-11">{editing ? 'Salvează modificările' : 'Publică anunțul'}</Button>
       </div>
     </form>
   );

@@ -6,7 +6,8 @@
  *   if (await dialog.confirm({ title: 'Rezervi încărcarea?', message: '…', confirmLabel: 'Rezervă' })) …
  *   const motiv = await dialog.prompt({ title: 'Respinge', label: 'Motivul respingerii', required: true }); // null = anulat
  */
-import { AlertTriangle, HelpCircle, PencilLine } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, HelpCircle, PencilLine } from 'lucide-react';
+import { Button, Field, Input, Textarea, cn } from './kit';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 const DialogCtx = createContext(null);
@@ -63,28 +64,30 @@ function DialogView({ kind, opts, onClose }) {
     if (invalid) return;
     onClose(kind === 'prompt' ? trimmed : true);
   };
-  const Icon = kind === 'prompt' ? PencilLine : tone === 'danger' ? AlertTriangle : HelpCircle;
-  const okClass = tone === 'danger' ? 'btn danger-solid' : tone === 'success' ? 'btn success' : 'btn primary';
+  const Icon = kind === 'prompt' ? PencilLine : tone === 'danger' ? AlertTriangle : tone === 'success' ? CheckCircle2 : HelpCircle;
+  const okVariant = tone === 'danger' ? 'danger-solid' : tone === 'success' ? 'success' : 'primary';
+  const icoTone = { danger: 'bg-bad-soft text-bad', success: 'bg-ok-soft text-ok' }[tone] || 'bg-brand-soft text-brand-fg';
   const field = { id: 'dlg-input', ref: inputRef, value, placeholder, inputMode, onChange: (e) => setValue(e.target.value), 'aria-invalid': invalid || undefined };
 
   return (
-    <div className="overlay dlg-overlay" onMouseDown={(e) => e.target === e.currentTarget && cancel()} role="presentation">
-      <form className={`dlg dlg-${tone}`} role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby={message ? 'dlg-msg' : undefined} onSubmit={submit}>
-        <div className="dlg-head">
-          <span className="dlg-ico"><Icon className="ico" aria-hidden /></span>
-          <h2 id="dlg-title">{title}</h2>
+    <div className="fixed inset-0 z-[70] grid place-items-center bg-midnight/60 p-4 backdrop-blur-sm max-sm:items-end max-sm:p-0" onMouseDown={(e) => e.target === e.currentTarget && cancel()} role="presentation">
+      <form className={`w-full max-w-md animate-fade-up rounded-2xl border border-line bg-surface p-6 shadow-pop max-sm:max-w-none max-sm:rounded-b-none max-sm:pb-[max(env(safe-area-inset-bottom),24px)]`} role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby={message ? 'dlg-msg' : undefined} onSubmit={submit}>
+        <div className="flex items-center gap-3.5">
+          <span className={cn('dlg-ico grid size-11 shrink-0 place-items-center rounded-xl', icoTone)}><Icon className="size-5" aria-hidden /></span>
+          <h2 id="dlg-title" className="font-display text-[18px] font-semibold leading-snug tracking-[-0.02em]">{title}</h2>
         </div>
-        {message && <p id="dlg-msg" className="dlg-msg">{message}</p>}
-        {details && <div className="dlg-details">{details}</div>}
+        {message && <p id="dlg-msg" className="mt-3.5 text-[14px] leading-relaxed text-fg-2">{message}</p>}
+        {details && <div className="mt-4 grid gap-px overflow-hidden rounded-xl border border-line bg-line text-[13.5px] [&>div]:flex [&>div]:items-center [&>div]:justify-between [&>div]:gap-4 [&>div]:bg-surface-2 [&>div]:px-3.5 [&>div]:py-2.5 [&_span]:text-muted [&_b]:text-right [&_b]:font-mono [&_b]:font-semibold">{details}</div>}
         {kind === 'prompt' && (
-          <div className="field">
-            {label && <label className="field-label" htmlFor="dlg-input">{label}{required && <span className="req"> *</span>}</label>}
-            {multiline ? <textarea rows={3} {...field} /> : <input {...field} />}
+          <div className="mt-4">
+            <Field label={label} htmlFor="dlg-input" required={required && !!label}>
+              {multiline ? <Textarea rows={3} {...field} /> : <Input {...field} />}
+            </Field>
           </div>
         )}
-        <div className="dlg-actions">
-          <button type="button" className="btn" onClick={cancel}>{cancelLabel}</button>
-          <button ref={okRef} type="submit" className={okClass} disabled={invalid}>{confirmLabel}</button>
+        <div className="mt-6 flex justify-end gap-2.5 max-sm:flex-col-reverse [&>button]:max-sm:h-11">
+          <Button variant="secondary" onClick={cancel}>{cancelLabel}</Button>
+          <Button ref={okRef} type="submit" variant={okVariant === 'danger-solid' ? 'danger' : okVariant} className={cn(okVariant === 'danger-solid' && 'border-bad bg-bad text-white hover:bg-bad hover:brightness-110')} disabled={invalid}>{confirmLabel}</Button>
         </div>
       </form>
     </div>

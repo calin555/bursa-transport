@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as api from '../data/api';
+import { Card, CardHeader } from './kit';
 
 // Administrare → Trafic site (fără cookies): vizite numărate anonim, agregate pe zi / pagină / sursă.
 // Nu conține IP, cookie-uri sau identificatori; un vizitator care deschide 3 pagini apare ca 3 afișări.
@@ -12,15 +13,15 @@ const fmtDay = (d) => String(d).split('-').reverse().join('.');
 
 function Table({ title, head, rows, empty = 'Nicio vizită în perioada aleasă.' }) {
   return (
-    <div className="card">
-      <div className="card-head"><h2>{title}</h2></div>
-      {!rows.length ? <p className="muted small">{empty}</p> : (
-        <div className="table-wrap"><table className="table">
-          <thead><tr>{head.map((h, i) => <th key={h} style={i === head.length - 1 ? { textAlign: 'right' } : undefined}>{h}</th>)}</tr></thead>
-          <tbody>{rows.map((r) => <tr key={r.slice(0, -1).join('|')}>{r.map((c, i) => <td key={i} style={i === r.length - 1 ? { textAlign: 'right', fontVariantNumeric: 'tabular-nums' } : undefined}>{c}</td>)}</tr>)}</tbody>
+    <Card>
+      <CardHeader title={title} />
+      {!rows.length ? <p className="px-5 py-4 text-[13px] text-muted">{empty}</p> : (
+        <div className="table-wrap scroll-thin overflow-x-auto"><table className="table w-full border-collapse text-[13px]">
+          <thead><tr className="border-b border-line">{head.map((h, i) => <th key={h} className={`px-5 py-2.5 text-[11.5px] font-medium uppercase tracking-[.06em] text-muted ${i === head.length - 1 ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+          <tbody>{rows.map((r) => <tr key={r.slice(0, -1).join('|')} className="border-b border-line last:border-0 hover:bg-surface-2">{r.map((c, i) => <td key={i} className={`px-5 py-2.5 ${i === r.length - 1 ? 'text-right font-mono tnum' : 'break-all'}`}>{c}</td>)}</tr>)}</tbody>
         </table></div>
       )}
-    </div>
+    </Card>
   );
 }
 
@@ -47,21 +48,21 @@ export default function TrafficPanel() {
   }, [rows]);
 
   return (
-    <div className="stack" data-testid="admin-traffic">
-      <div className="card">
-        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-          <div>
-            <h2 style={{ margin: 0 }}>Trafic site (fără cookies)</h2>
-            <p className="muted small" style={{ margin: '4px 0 0' }}>Afișări de pagini numărate anonim pe cargobursa.ro: fără cookie-uri, fără IP, fără identificatori. Se numără toți vizitatorii, inclusiv cei care nu acceptă Google Analytics. Roboții cunoscuți sunt excluși.</p>
+    <div className="stack grid gap-4" data-testid="admin-traffic">
+      <Card>
+        <div className="flex flex-wrap items-start justify-between gap-4 p-5">
+          <div className="min-w-0 max-w-2xl">
+            <h2 className="font-display text-[17px] font-semibold tracking-[-0.01em]">Trafic site (fără cookies)</h2>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-muted">Afișări de pagini numărate anonim pe cargobursa.ro: fără cookie-uri, fără IP, fără identificatori. Se numără toți vizitatorii, inclusiv cei care nu acceptă Google Analytics. Roboții cunoscuți sunt excluși.</p>
           </div>
-          <div className="seg" role="radiogroup" aria-label="Perioada">
-            {[7, 30, 90].map((d) => <button key={d} type="button" role="radio" aria-checked={days === d} className={days === d ? 'on' : ''} onClick={() => setDays(d)}>{d} zile</button>)}
+          <div className="seg inline-flex rounded-xl border border-line bg-surface-2 p-1" role="radiogroup" aria-label="Perioada">
+            {[7, 30, 90].map((d) => <button key={d} type="button" role="radio" aria-checked={days === d} className={`h-8 rounded-[9px] px-3.5 text-[13px] font-semibold transition-colors ${days === d ? 'on bg-surface text-fg shadow-[0_1px_3px_rgb(2_6_23/.18)] dark:bg-surface-3' : 'text-muted hover:text-fg'}`} onClick={() => setDays(d)}>{d} zile</button>)}
           </div>
         </div>
-        {err && <div className="alert error-alert">{err}</div>}
-        {rows && <p style={{ margin: '10px 0 0' }}><b>{v.total}</b> afișări în ultimele {days} zile.</p>}
-        {!rows && !err && <p className="muted small">Se încarcă…</p>}
-      </div>
+        {err && <div className="alert error-alert mx-5 mb-4 rounded-xl border border-bad/30 bg-bad-soft px-4 py-3 text-[13px] text-bad" role="alert">{err}</div>}
+        {rows && <p className="border-t border-line px-5 py-4 text-[13.5px] text-muted"><b className="mr-1 font-mono text-[22px] font-semibold text-fg tnum">{v.total}</b> afișări în ultimele {days} zile.</p>}
+        {!rows && !err && <p className="px-5 pb-4 text-[13px] text-muted">Se încarcă…</p>}
+      </Card>
       {rows && <>
         <Table title="Pe zile" head={['Zi', 'Afișări']} rows={v.byDay} />
         <Table title="Din emailuri și campanii (UTM)" head={['utm_source', 'utm_campaign', 'Afișări']} rows={v.byUtm}

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useDialog } from './Dialog';
-import { BadgeCheck, Bell, Building2, ClipboardList, Download, FileDown, Fingerprint, HelpCircle, KeyRound, LogOut, Monitor, Moon, ShieldCheck, Sun, Trash2, Truck } from 'lucide-react';
+import { BadgeCheck, Bell, Building2, ClipboardList, Download, FileDown, Fingerprint, Gavel, HelpCircle, KeyRound, Lock, LogOut, Monitor, Moon, ShieldCheck, Sun, Trash2, Truck } from 'lucide-react';
 import * as api from '../data/api';
 import { getThemePref } from '../data/prefs';
 import { Logo } from './ui';
+import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Segmented, cn } from './kit';
 import SignupWizard from './SignupWizard';
 
 export default function AccountPage({ session, go, say, onTheme, initialTab }) {
@@ -22,44 +23,64 @@ export default function AccountPage({ session, go, say, onTheme, initialTab }) {
 
   if (!session.loggedIn && tab === 'signup') {
     return (
-      <div className="auth-wrap">
+      <div className="auth-wrap mx-auto w-full max-w-2xl animate-fade-up">
         <SignupWizard say={say} go={go} onLogin={() => { setTab('login'); setErr(''); setInfo(''); }} />
       </div>
     );
   }
   if (!session.loggedIn) {
+    const switchTab = (k) => { setTab(k); setErr(''); setInfo(''); };
+    const submitLabel = tab === 'login' ? 'Intră în cont' : tab === 'forgot' ? 'Trimite-mi linkul de resetare' : 'Trimite-mi linkul';
     return (
-      <section className="card narrow account">
-        <Logo variant="wordmark" height={52} className="auth-logo" /><h1 style={{ margin: '0 0 8px' }}>Intră în cont</h1>
-        <p className="muted"><b>12 luni gratuit pentru primii înscriși</b>, fără card bancar. Orice firmă publică încărcări și camioane libere; transportatorii și casele de expediții licitează.</p>
-        {tab === 'forgot' && <p className="small" style={{ margin: '0 0 8px' }}><b>Resetare parolă.</b> Introdu emailul contului; primești un link cu care îți alegi o parolă nouă.</p>}
-        <div className="tabs" role="tablist">
-          {[['login', 'Am cont'], ['signup', 'Cont nou'], ['magic', 'Link pe email']].map(([k, t]) => (
-            <button key={k} role="tab" className={tab === k || (k === 'login' && tab === 'forgot') ? 'on' : ''} onClick={() => { setTab(k); setErr(''); setInfo(''); }}>{t}</button>
-          ))}
+      <section className="account mx-auto grid w-full max-w-5xl animate-fade-up overflow-hidden rounded-2xl border border-line bg-surface shadow-pop lg:grid-cols-[1fr_1.1fr]">
+        <aside className="relative hidden flex-col justify-between gap-10 overflow-hidden bg-midnight p-9 text-white lg:flex">
+          <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-orange/15 blur-3xl" />
+          <Logo variant="wordmark" height={40} onDark />
+          <div className="relative">
+            <h2 className="font-display text-[32px] text-white font-semibold leading-[1.1] tracking-[-0.03em]">Transport rutier,<br />la prețul pieței.</h2>
+            <p className="mt-3 max-w-sm text-[14px] leading-relaxed text-white/65">Bursa de transport RO/UE, cu încărcări, camioane libere și licitații pe viu.</p>
+            <ul className="mt-8 grid gap-4">
+              {[[Gavel, 'Licitații transparente', 'Transportatorii și casele de expediții licitează la încărcările publicate.'], [BadgeCheck, 'Firme verificate', 'Datele firmelor vin din ANAF și VIES, nu din declarații.'], [Lock, 'Contacte protejate', 'Telefonul și emailul rămân ascunse până la atribuirea cursei.']].map(([I, t, d]) => (
+                <li key={t} className="flex gap-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-[10px] border border-white/10 bg-white/5 text-orange"><I className="size-[18px]" aria-hidden /></span>
+                  <span><b className="block text-[14px] font-semibold">{t}</b><span className="text-[13px] leading-snug text-white/60">{d}</span></span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <p className="relative font-mono text-[11px] uppercase tracking-[.14em] text-white/45">12 luni gratuit pentru primii înscriși</p>
+        </aside>
+
+        <div className="p-6 sm:p-9">
+          <div className="mb-5 lg:hidden"><Logo variant="wordmark" height={40} /></div>
+          <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[28px]">Intră în cont</h1>
+          <p className="mt-1.5 text-[14px] text-muted"><b className="font-semibold text-fg-2">12 luni gratuit pentru primii înscriși</b>, fără card bancar. Orice firmă publică încărcări și camioane libere; transportatorii și casele de expediții licitează.</p>
+          {tab === 'forgot' && <p className="mt-4 rounded-[10px] bg-info-soft px-3 py-2.5 text-[13px] text-fg-2"><b>Resetare parolă.</b> Introdu emailul contului; primești un link cu care îți alegi o parolă nouă.</p>}
+          <Segmented className="tabs mt-5 w-full" value={tab === 'forgot' ? 'login' : tab} onChange={switchTab} aria-label="Mod autentificare"
+            options={[['login', 'Am cont'], ['signup', 'Cont nou'], ['magic', 'Link pe email']]} />
+          <form className="mt-5 grid gap-4" onSubmit={(e) => {
+            e.preventDefault();
+            if (tab === 'login') run(async () => { await api.signInPassword(f.email, f.password); say('Bine ai revenit', 'ok'); });
+            if (tab === 'signup') run(async () => { const r = await api.signUpPassword(f.email, f.password); if (r.confirmed) say('Cont creat', 'ok'); else setInfo('Ți-am trimis un email de confirmare. Deschide linkul din email, apoi revino aici.'); });
+            if (tab === 'magic') run(async () => { await api.sendMagicLink(f.email); setInfo('Ți-am trimis un link de autentificare. Deschide-l pe acest dispozitiv.'); });
+            if (tab === 'forgot') run(async () => { await api.requestPasswordReset(f.email); setInfo('Dacă există un cont cu această adresă, ți-am trimis un link de resetare. Deschide-l în acest browser, apoi alege parola nouă.'); });
+          }}>
+            <Field label="Email" htmlFor="auth-email"><Input id="auth-email" className="h-11" type="email" required autoComplete="email" value={f.email} onChange={set('email')} name="email" /></Field>
+            {tab !== 'magic' && tab !== 'forgot' && <Field label="Parolă" htmlFor="auth-password"><Input id="auth-password" className="h-11" type="password" required minLength={tab === 'signup' ? 8 : 1} autoComplete={tab === 'signup' ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} name="password" /></Field>}
+            {err && <Alert tone="bad">{err}</Alert>}
+            {info && <Alert tone="info">{info}</Alert>}
+            <Button type="submit" variant="primary" size="lg" className="btn primary w-full" disabled={busy}>{busy ? 'Se trimite…' : submitLabel}</Button>
+            {tab === 'login' && <Button variant="link" size="sm" className="justify-self-start text-[13px]" onClick={() => switchTab('forgot')}>Ai uitat parola?</Button>}
+            {tab === 'forgot' && <Button variant="link" size="sm" className="justify-self-start text-[13px]" onClick={() => switchTab('login')}>Înapoi la autentificare</Button>}
+          </form>
+          {tab !== 'forgot' && (
+            <Button size="lg" className="mt-3 w-full" disabled={busy} data-testid="passkey-login"
+              onClick={() => run(async () => { await api.signInWithPasskey(); say('Bine ai revenit', 'ok'); })}>
+              <Fingerprint aria-hidden /> Intră cu passkey (amprentă / Face ID)
+            </Button>
+          )}
+          <p className="mt-5 text-[13px] text-muted">Fără cont poți vedea toate anunțurile și licitațiile. Contul nou se face în 60 de secunde, fără documente: <Button variant="link" size="sm" className="text-[13px]" onClick={() => setTab('signup')}>Creează cont gratuit</Button>.</p>
         </div>
-        <form className="form-grid" onSubmit={(e) => {
-          e.preventDefault();
-          if (tab === 'login') run(async () => { await api.signInPassword(f.email, f.password); say('Bine ai revenit', 'ok'); });
-          if (tab === 'signup') run(async () => { const r = await api.signUpPassword(f.email, f.password); if (r.confirmed) say('Cont creat', 'ok'); else setInfo('Ți-am trimis un email de confirmare. Deschide linkul din email, apoi revino aici.'); });
-          if (tab === 'magic') run(async () => { await api.sendMagicLink(f.email); setInfo('Ți-am trimis un link de autentificare. Deschide-l pe acest dispozitiv.'); });
-          if (tab === 'forgot') run(async () => { await api.requestPasswordReset(f.email); setInfo('Dacă există un cont cu această adresă, ți-am trimis un link de resetare. Deschide-l în acest browser, apoi alege parola nouă.'); });
-        }}>
-          <label>Email<input type="email" required autoComplete="email" value={f.email} onChange={set('email')} name="email" /></label>
-          {tab !== 'magic' && tab !== 'forgot' && <label>Parolă<input type="password" required minLength={tab === 'signup' ? 8 : 1} autoComplete={tab === 'signup' ? 'new-password' : 'current-password'} value={f.password} onChange={set('password')} name="password" /></label>}
-          {err && <div className="alert error-alert">{err}</div>}
-          {info && <div className="alert">{info}</div>}
-          <button className="btn primary" disabled={busy}>{busy ? 'Se trimite…' : tab === 'login' ? 'Intră în cont' : tab === 'signup' ? 'Creează cont' : tab === 'forgot' ? 'Trimite-mi linkul de resetare' : 'Trimite-mi linkul'}</button>
-          {tab === 'login' && <button type="button" className="link small" style={{ justifySelf: 'start' }} onClick={() => { setTab('forgot'); setErr(''); setInfo(''); }}>Ai uitat parola?</button>}
-          {tab === 'forgot' && <button type="button" className="link small" style={{ justifySelf: 'start' }} onClick={() => { setTab('login'); setErr(''); setInfo(''); }}>Înapoi la autentificare</button>}
-        </form>
-        {tab !== 'forgot' && (
-          <button type="button" className="btn wide" style={{ marginTop: 10 }} disabled={busy} data-testid="passkey-login"
-            onClick={() => run(async () => { await api.signInWithPasskey(); say('Bine ai revenit', 'ok'); })}>
-            <Fingerprint className="ico-sm" aria-hidden /> Intră cu passkey (amprentă / Face ID)
-          </button>
-        )}
-        <p className="hint">Fără cont poți vedea toate anunțurile și licitațiile. Contul nou se face în 60 de secunde, fără documente: <button type="button" className="link small" onClick={() => setTab('signup')}>Creează cont gratuit</button>.</p>
       </section>
     );
   }
@@ -67,61 +88,74 @@ export default function AccountPage({ session, go, say, onTheme, initialTab }) {
   if (session.needsCompany) {
     if (session.claim && session.claim.status === 'review') {
       return (
-        <section className="card narrow account" data-testid="claim-review">
-          <h1>Cerere în verificare</h1>
-          <p>Firma <b>{session.claim.company_name}</b> are deja un cont pe platformă. Verificăm dacă o reprezinți; te anunțăm când e gata.</p>
-          <button className="link" onClick={() => run(api.signOut)}>Ieși din cont</button>
-        </section>
+        <Card className="account mx-auto max-w-lg animate-fade-up" data-testid="claim-review">
+          <CardBody>
+            <h1 className="font-display text-[22px] font-semibold tracking-[-0.02em]">Cerere în verificare</h1>
+            <p className="mt-2 text-[14px] text-fg-2">Firma <b>{session.claim.company_name}</b> are deja un cont pe platformă. Verificăm dacă o reprezinți; te anunțăm când e gata.</p>
+            <Button className="mt-4" onClick={() => run(api.signOut)}><LogOut aria-hidden /> Ieși din cont</Button>
+          </CardBody>
+        </Card>
       );
     }
     return (
-      <div className="auth-wrap">
+      <div className="auth-wrap mx-auto grid w-full max-w-2xl gap-4 animate-fade-up">
         {session.recovery && <PasswordCard session={session} say={say} />}
         <SignupWizard say={say} go={go} loggedInEmail={session.email} onLogin={() => run(api.signOut)} />
       </div>
     );
   }
 
+  const initials = (session.company?.name || '?').replace(/^(SC|S\.C\.)\s+/i, '').split(' ').slice(0, 2).map((w) => w[0]).join('');
   return (
-    <section className="account fade-in" style={{ maxWidth: 760 }}>
-      <div className="page-head"><div><h1>Contul meu</h1><p className="muted small">Autentificat ca {session.email}</p></div></div>
+    <section className="account mx-auto grid w-full max-w-3xl gap-4 animate-fade-up max-lg:pb-24">
+      <PageHeader title="Contul meu" sub={`Autentificat ca ${session.email}`} className="mb-2" />
       {session.recovery && <PasswordCard session={session} say={say} />}
-      <div className="card">
-        <div className="profile-head">
-          <div className="avatar" aria-hidden>{(session.company?.name || '?').replace(/^(SC|S\.C\.)\s+/i, '').split(' ').slice(0, 2).map((w) => w[0]).join('')}</div>
-          <div className="grow"><b>{session.company?.name}</b><div className="muted small">{{ shipper: 'Expeditor', carrier: 'Transportator', both: 'Expeditor și transportator', forwarder: 'Casă de expediții' }[session.company?.type]}{session.isAdmin ? ' · administrator' : ''}</div></div>
-          <button className="btn" onClick={() => go('company', session.companyId)}><Building2 className="ico-sm" aria-hidden /> Profil și verificări</button>
-        </div>
-        {session.blocked && <div className="alert error-alert">Firma este blocată temporar de administrator: nu poți publica sau licita.</div>}
-      </div>
-      <div className="card">
-        <div className="card-head"><h2>Navigare rapidă</h2></div>
-        <div className="head-btns">
-          <button className="btn" onClick={() => go('mine')}><ClipboardList className="ico-sm" aria-hidden /> Cursele mele</button>
-          <button className="btn" onClick={() => go('trucks')}><Truck className="ico-sm" aria-hidden /> Camioane libere</button>
-          {session.isAdmin && <button className="btn" onClick={() => go('import')}><Download className="ico-sm" aria-hidden /> Import Facebook</button>}
-          <button className="btn" onClick={() => go('help')}><HelpCircle className="ico-sm" aria-hidden /> Ajutor</button>
-          {session.isAdmin && <button className="btn" onClick={() => go('admin')}><ShieldCheck className="ico-sm" aria-hidden /> Administrare</button>}
-        </div>
-      </div>
+      <Card>
+        <CardBody className="flex flex-wrap items-center gap-4">
+          <div className="avatar grid size-14 shrink-0 place-items-center rounded-2xl bg-midnight font-display text-[18px] font-semibold uppercase text-orange" aria-hidden>{initials}</div>
+          <div className="min-w-0 flex-1">
+            <b className="block truncate font-display text-[17px] font-semibold tracking-[-0.01em]">{session.company?.name}</b>
+            <div className="text-[13px] text-muted">{{ shipper: 'Expeditor', carrier: 'Transportator', both: 'Expeditor și transportator', forwarder: 'Casă de expediții' }[session.company?.type]}{session.isAdmin ? ' · administrator' : ''}</div>
+          </div>
+          <Button onClick={() => go('company', session.companyId)}><Building2 aria-hidden /> Profil și verificări</Button>
+        </CardBody>
+        {session.blocked && <div className="px-5 pb-5"><Alert tone="bad">Firma este blocată temporar de administrator: nu poți publica sau licita.</Alert></div>}
+      </Card>
+      <Card>
+        <CardHeader title="Navigare rapidă" />
+        <CardBody className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <Button onClick={() => go('mine')}><ClipboardList aria-hidden /> Cursele mele</Button>
+          <Button onClick={() => go('trucks')}><Truck aria-hidden /> Camioane libere</Button>
+          {session.isAdmin && <Button onClick={() => go('import')}><Download aria-hidden /> Import Facebook</Button>}
+          <Button onClick={() => go('help')}><HelpCircle aria-hidden /> Ajutor</Button>
+          {session.isAdmin && <Button onClick={() => go('admin')}><ShieldCheck aria-hidden /> Administrare</Button>}
+        </CardBody>
+      </Card>
       <ActivationCard session={session} go={go} />
       {!session.recovery && <PasswordCard session={session} say={say} />}
       <PasskeyCard say={say} />
       <EmailNotifCard session={session} say={say} />
       <PrivacyCard say={say} />
-      <div className="card">
-        <div className="card-head"><h2>Aspect</h2></div>
-        <div className="tabs" role="radiogroup" aria-label="Temă" style={{ marginBottom: 0 }}>
-          {[['light', 'Luminoasă', Sun], ['dark', 'Întunecată', Moon], ['system', 'Ca sistemul', Monitor]].map(([k, t, I]) => (
-            <button key={k} role="radio" aria-checked={pref === k} className={pref === k ? 'on' : ''} onClick={() => { setPref(k); onTheme?.(k); }}><I className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> {t}</button>
-          ))}
-        </div>
-      </div>
-      <div className="card">
-        <button className="btn danger" onClick={() => run(async () => { await api.signOut(); say('Ai ieșit din cont'); go('dashboard'); })}><LogOut className="ico-sm" aria-hidden /> Ieși din cont</button>
-      </div>
+      <Card>
+        <CardHeader title="Aspect" sub="Alege tema interfeței." />
+        <CardBody>
+          <div role="radiogroup" aria-label="Temă" className="inline-flex w-full rounded-xl border border-line bg-surface-2 p-1 sm:w-auto">
+            {[['light', 'Luminoasă', Sun], ['dark', 'Întunecată', Moon], ['system', 'Ca sistemul', Monitor]].map(([k, t, I]) => (
+              <button key={k} type="button" role="radio" aria-checked={pref === k} onClick={() => { setPref(k); onTheme?.(k); }}
+                className={cn('inline-flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[9px] px-3.5 text-[13px] font-semibold transition-colors [&_svg]:size-4', pref === k ? 'bg-surface text-fg shadow-[0_1px_3px_rgb(2_6_23/.18)] dark:bg-surface-3' : 'text-muted hover:text-fg')}>
+                <I aria-hidden /> {t}
+              </button>
+            ))}
+          </div>
+        </CardBody>
+      </Card>
+      <Button variant="danger" size="lg" className="justify-self-start max-sm:w-full" onClick={() => run(async () => { await api.signOut(); say('Ai ieșit din cont'); go('dashboard'); })}><LogOut aria-hidden /> Ieși din cont</Button>
     </section>
   );
+}
+
+function Alert({ tone = 'bad', children, className }) {
+  return <div role={tone === 'bad' ? 'alert' : 'status'} className={cn('alert rounded-[10px] border px-3 py-2.5 text-[13px]', tone === 'bad' ? 'error-alert border-bad/25 bg-bad-soft text-bad' : 'border-info/25 bg-info-soft text-fg-2', className)}>{children}</div>;
 }
 
 // Schimbare parolă (sesiunea curentă) sau setare parolă nouă după linkul de resetare (session.recovery)
@@ -146,33 +180,35 @@ function PasswordCard({ session, say }) {
       say(recovery ? 'Parola nouă a fost setată' : 'Parola a fost schimbată', 'ok');
     } catch (x) { setErr(x.message); } finally { setBusy(false); }
   };
+  const lvlCls = ['bg-line-2', 'bg-bad', 'bg-warn', 'bg-ok'];
   return (
-    <div className="card" id="parola" data-testid="password-card">
-      <div className="card-head"><h2><KeyRound className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> {recovery ? 'Setează parola nouă' : 'Parolă și securitate'}</h2>
-        {!open && <button className="btn small" onClick={() => setOpen(true)}>Schimbă parola</button>}</div>
-      {session.recovery && <p className="small" style={{ marginTop: 0 }}>Ai deschis linkul de resetare. Alege acum o parolă nouă pentru {session.email}.</p>}
-      {!session.recovery && session.hasPassword === false && <p className="small" style={{ marginTop: 0 }}>Intri acum cu link pe email (fără parolă). Poți seta opțional o parolă.</p>}
-      {!open ? <p className="muted small" style={{ margin: 0 }}>Folosește o parolă de cel puțin 10 caractere, pe care nu o mai folosești în alte locuri.</p> : (
-        <form className="form-grid" onSubmit={submit} style={{ maxWidth: 420, gridTemplateColumns: '1fr' }}>
-          <input type="email" autoComplete="username" value={session.email || ''} readOnly hidden />
-          {!recovery && <label>Parola actuală<input type="password" required autoComplete="current-password" name="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></label>}
-          <label>Parola nouă<input type="password" required minLength={10} autoComplete="new-password" name="new-password" value={pw} onChange={(e) => setPw(e.target.value)} aria-describedby="pw-strength" /></label>
-          {pw && (
-            <div id="pw-strength" className="pw-strength" data-level={st.level} aria-live="polite">
-              <span className="bars" aria-hidden><i /><i /><i /></span><span className="small">{st.label}</span>
+    <Card as="div" id="parola" data-testid="password-card">
+      <CardHeader icon={KeyRound} title={recovery ? 'Setează parola nouă' : 'Parolă și securitate'}
+        action={!open && <Button size="sm" onClick={() => setOpen(true)}>Schimbă parola</Button>} />
+      <CardBody>
+        {session.recovery && <p className="mb-3 text-[13.5px] text-fg-2">Ai deschis linkul de resetare. Alege acum o parolă nouă pentru {session.email}.</p>}
+        {!session.recovery && session.hasPassword === false && <p className="mb-3 text-[13.5px] text-fg-2">Intri acum cu link pe email (fără parolă). Poți seta opțional o parolă.</p>}
+        {!open ? <p className="text-[13px] text-muted">Folosește o parolă de cel puțin 10 caractere, pe care nu o mai folosești în alte locuri.</p> : (
+          <form className="grid max-w-md gap-4" onSubmit={submit}>
+            <input type="email" autoComplete="username" value={session.email || ''} readOnly hidden />
+            {!recovery && <Field label="Parola actuală" htmlFor="pw-cur"><Input id="pw-cur" type="password" required autoComplete="current-password" name="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></Field>}
+            <Field label="Parola nouă" htmlFor="pw-new"><Input id="pw-new" type="password" required minLength={10} autoComplete="new-password" name="new-password" value={pw} onChange={(e) => setPw(e.target.value)} aria-describedby="pw-strength" /></Field>
+            {pw && (
+              <div id="pw-strength" className="pw-strength -mt-2 flex items-center gap-2" data-level={st.level} aria-live="polite">
+                <span className="bars flex gap-1" aria-hidden>{[1, 2, 3].map((n) => <i key={n} className={cn('h-1.5 w-8 rounded-full', st.level >= n ? lvlCls[Math.min(st.level, 3)] : 'bg-line-2')} />)}</span><span className="text-[12.5px] text-muted">{st.label}</span>
+              </div>
+            )}
+            <Field label="Confirmă parola nouă" htmlFor="pw-conf" error={mismatch ? 'Parolele nu coincid.' : undefined}><Input id="pw-conf" type="password" required minLength={10} autoComplete="new-password" name="confirm-password" value={pw2} onChange={(e) => setPw2(e.target.value)} aria-invalid={mismatch || undefined} /></Field>
+            {err && <Alert tone="bad">{err}</Alert>}
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" variant="primary" className="btn primary" disabled={busy}>{busy ? 'Se salvează…' : recovery ? 'Setează parola' : 'Schimbă parola'}</Button>
+              {!recovery && <Button onClick={() => { setOpen(false); setErr(''); setCur(''); setPw(''); setPw2(''); }}>Renunță</Button>}
             </div>
-          )}
-          <label>Confirmă parola nouă<input type="password" required minLength={10} autoComplete="new-password" name="confirm-password" value={pw2} onChange={(e) => setPw2(e.target.value)} aria-invalid={mismatch || undefined} /></label>
-          {mismatch && <div className="small" style={{ color: 'var(--red-strong)' }}>Parolele nu coincid.</div>}
-          {err && <div className="alert error-alert">{err}</div>}
-          <div className="row" style={{ gap: 8 }}>
-            <button className="btn primary" disabled={busy}>{busy ? 'Se salvează…' : recovery ? 'Setează parola' : 'Schimbă parola'}</button>
-            {!recovery && <button type="button" className="btn" onClick={() => { setOpen(false); setErr(''); setCur(''); setPw(''); setPw2(''); }}>Renunță</button>}
-          </div>
-          <p className="hint" style={{ margin: 0 }}>Celelalte sesiuni deschise rămân active până expiră; dacă bănuiești acces neautorizat, schimbă parola și ieși din cont pe celelalte dispozitive.</p>
-        </form>
-      )}
-    </div>
+            <p className="text-[12.5px] text-muted">Celelalte sesiuni deschise rămân active până expiră; dacă bănuiești acces neautorizat, schimbă parola și ieși din cont pe celelalte dispozitive.</p>
+          </form>
+        )}
+      </CardBody>
+    </Card>
   );
 }
 
@@ -180,21 +216,22 @@ const COMMERCIAL = {
   none: ['Neactivat', 'warn', 'Poți vedea anunțurile. Ca să publici, să licitezi sau să contactezi firme, finalizează activarea.'],
   pending: ['În verificare', 'warn', 'Am primit datele. Le verificăm; te anunțăm în aplicație când contul e aprobat.'],
   approved: ['Activat comercial', 'ok', 'Poți publica, licita, rezerva și contacta firme.'],
-  rejected: ['Respins', 'no', 'Activarea a fost respinsă. Vezi detaliile și trimite din nou documentele.'],
-  suspended: ['Suspendat', 'no', 'Contul este suspendat temporar. Contactează suportul.'],
+  rejected: ['Respins', 'bad', 'Activarea a fost respinsă. Vezi detaliile și trimite din nou documentele.'],
+  suspended: ['Suspendat', 'bad', 'Contul este suspendat temporar. Contactează suportul.'],
 };
 function ActivationCard({ session, go }) {
   const st = COMMERCIAL[session.commercial] || COMMERCIAL.none;
   const steps = (session.onboarding?.steps || []).filter((s) => s.required);
   const done = steps.filter((s) => s.status === 'verified').length;
   return (
-    <div className="card" data-testid="activation-card">
-      <div className="card-head"><h2><BadgeCheck className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> Activare cont</h2>
-        <span className={`vbadge ${st[1]}`}>{st[0]}</span></div>
-      <p className="small" style={{ marginTop: 0 }}>{st[2]}</p>
-      {steps.length > 0 && <div className="su-progress" aria-label={`${done} din ${steps.length} verificări`}><i style={{ width: `${Math.round((done / steps.length) * 100)}%` }} /></div>}
-      <button className="btn primary" onClick={() => go('activation')}>{session.commercial === 'approved' ? 'Vezi verificările și IBAN' : 'Continuă activarea'}</button>
-    </div>
+    <Card as="div" data-testid="activation-card">
+      <CardHeader icon={BadgeCheck} title="Activare cont" action={<Badge tone={st[1]}>{st[0]}</Badge>} />
+      <CardBody className="grid gap-3">
+        <p className="text-[13.5px] text-fg-2">{st[2]}</p>
+        {steps.length > 0 && <div className="su-progress h-1.5 overflow-hidden rounded-full bg-surface-3" aria-label={`${done} din ${steps.length} verificări`}><i className="block h-full rounded-full bg-brand transition-[width]" style={{ width: `${Math.round((done / steps.length) * 100)}%` }} /></div>}
+        <Button variant="primary" className="btn primary justify-self-start max-sm:w-full" onClick={() => go('activation')}>{session.commercial === 'approved' ? 'Vezi verificările și IBAN' : 'Continuă activarea'}</Button>
+      </CardBody>
+    </Card>
   );
 }
 function PasskeyCard({ say }) {
@@ -202,12 +239,13 @@ function PasskeyCard({ say }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => { api.authCapabilities().then(setCaps); }, []);
   return (
-    <div className="card" data-testid="passkey-card">
-      <div className="card-head"><h2><Fingerprint className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> Passkey (fără parolă)</h2>
-        {caps && !caps.passkeys && <span className="vbadge na">Neconfigurat</span>}</div>
-      <p className="small muted" style={{ marginTop: 0 }}>Intri cu amprenta, Face ID sau PIN-ul dispozitivului. {caps && !caps.passkeys ? 'Funcția va fi disponibilă după activarea ei de către administratorul platformei.' : ''}</p>
-      <button className="btn" disabled={busy || !caps?.passkeys} onClick={async () => { setBusy(true); try { await api.registerPasskey(); say('Passkey adăugat', 'ok'); } catch (e) { say(e.message, 'err'); } finally { setBusy(false); } }}>Adaugă passkey</button>
-    </div>
+    <Card as="div" data-testid="passkey-card">
+      <CardHeader icon={Fingerprint} title="Passkey (fără parolă)" action={caps && !caps.passkeys ? <Badge>Neconfigurat</Badge> : null} />
+      <CardBody className="grid gap-3">
+        <p className="text-[13.5px] text-muted">Intri cu amprenta, Face ID sau PIN-ul dispozitivului. {caps && !caps.passkeys ? 'Funcția va fi disponibilă după activarea ei de către administratorul platformei.' : ''}</p>
+        <Button className="justify-self-start max-sm:w-full" disabled={busy || !caps?.passkeys} onClick={async () => { setBusy(true); try { await api.registerPasskey(); say('Passkey adăugat', 'ok'); } catch (e) { say(e.message, 'err'); } finally { setBusy(false); } }}>Adaugă passkey</Button>
+      </CardBody>
+    </Card>
   );
 }
 
@@ -222,14 +260,16 @@ function EmailNotifCard({ session, say }) {
     } catch (e) { say(e.message, 'err'); } finally { setBusy(false); }
   };
   return (
-    <div className="card" data-testid="email-notif-card">
-      <div className="card-head"><h2><Bell className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> Notificări pe email</h2></div>
-      <p className="small" style={{ marginTop: 0 }}>Anunțuri când ești depășit la o licitație, când o licitație se încheie sau când oferta ta e aleasă. Mesajele apar oricum în clopoțelul din aplicație. Emailul se trimite doar după ce configurăm un furnizor (Resend sau Brevo); până atunci rămâne în așteptare.</p>
-      <label className="row" style={{ gap: 8, alignItems: 'center' }}>
-        <input type="checkbox" checked={on} disabled={busy} onChange={toggle} />
-        <span>Vreau să primesc aceste anunțuri și pe email</span>
-      </label>
-    </div>
+    <Card as="div" data-testid="email-notif-card">
+      <CardHeader icon={Bell} title="Notificări pe email" />
+      <CardBody className="grid gap-4">
+        <p className="text-[13.5px] text-fg-2">Anunțuri când ești depășit la o licitație, când o licitație se încheie sau când oferta ta e aleasă. Mesajele apar oricum în clopoțelul din aplicație. Emailul se trimite doar după ce configurăm un furnizor (Resend sau Brevo); până atunci rămâne în așteptare.</p>
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[14px]">
+          <input type="checkbox" className="size-5 accent-[var(--brand)]" checked={on} disabled={busy} onChange={toggle} />
+          <span>Vreau să primesc aceste anunțuri și pe email</span>
+        </label>
+      </CardBody>
+    </Card>
   );
 }
 
@@ -250,12 +290,12 @@ function PrivacyCard({ say }) {
     try { await api.requestGdpr('delete', null); say('Cererea de ștergere a fost înregistrată. Te contactăm în cel mult 30 de zile.', 'ok'); } catch (e) { say(e.message, 'err'); } finally { setBusy(false); }
   };
   return (
-    <div className="card" data-testid="privacy-card">
-      <div className="card-head"><h2>Datele mele (GDPR)</h2><a className="small" href="#/confidentialitate">Politica de confidențialitate</a></div>
-      <div className="head-btns">
-        <button className="btn" disabled={busy} onClick={download}><FileDown className="ico-sm" aria-hidden /> Descarcă datele mele</button>
-        <button className="btn danger" disabled={busy} onClick={del}><Trash2 className="ico-sm" aria-hidden /> Cere ștergerea contului</button>
-      </div>
-    </div>
+    <Card as="div" data-testid="privacy-card">
+      <CardHeader title="Datele mele (GDPR)" action={<a className="text-[12.5px] font-medium text-brand-fg hover:underline" href="#/confidentialitate">Politica de confidențialitate</a>} />
+      <CardBody className="grid gap-2 sm:flex sm:flex-wrap">
+        <Button disabled={busy} onClick={download}><FileDown aria-hidden /> Descarcă datele mele</Button>
+        <Button variant="danger" disabled={busy} onClick={del}><Trash2 aria-hidden /> Cere ștergerea contului</Button>
+      </CardBody>
+    </Card>
   );
 }

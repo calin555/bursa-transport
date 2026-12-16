@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import ListingFields from './ListingFields';
+import { Badge, Button, Card, Field, Input, PageHeader, Textarea, cn } from './kit';
 import { parseFacebookPost, splitPosts, REQUIRED_LABELS } from '../parser/facebookParser';
 import { SAMPLE_FB_TEXTS } from '../parser/samples';
 import { isDuplicateSource } from '../data/api';
@@ -53,61 +54,61 @@ export default function FacebookImport({ items, onSaveMany, go }) {
   };
 
   return (
-    <section>
-      <div className="page-head"><div><h1>Import din Facebook</h1>
-        <p className="muted">Lipește textul unui anunț (sau mai multe, separate printr-un rând gol). Aplicația recunoaște ruta, data, greutatea, vehiculul, prețul și telefonul – tu verifici și salvezi.</p></div></div>
+    <section className="animate-fade-up max-lg:pb-28">
+      <PageHeader eyebrow="Import" title="Import din Facebook" sub="Lipește textul unui anunț (sau mai multe, separate printr-un rând gol). Aplicația recunoaște ruta, data, greutatea, vehiculul, prețul și telefonul – tu verifici și salvezi." />
 
-      <div className="card">
-        <label className="field wide"><span className="field-label">Text postare / postări</span>
-          <textarea className="paste" rows={8} value={raw} onChange={(e) => setRaw(e.target.value)}
+      <Card as="div" className="p-5">
+        <Field label="Text postare / postări">
+          <Textarea className="font-mono text-[13px]" rows={8} value={raw} onChange={(e) => setRaw(e.target.value)}
             placeholder={'Ex.:\nOFER INCARCATURA Bucuresti - Budapesta, 22t, 33 paleti, prelata, incarcare maine. Pret 950 euro. Tel 0700 000 301\n\n(rând gol) următoarea postare…'} />
-        </label>
-        <div className="form-grid three">
-          <label className="field"><span className="field-label">Link postare (opțional)</span><input type="url" value={postUrl} onChange={(e) => setPostUrl(e.target.value)} placeholder="https://www.facebook.com/groups/…/posts/…" /></label>
-          <label className="field"><span className="field-label">Autor (opțional)</span><input value={author} onChange={(e) => setAuthor(e.target.value)} /></label>
-          <label className="field"><span className="field-label">Grup (opțional)</span><input value={group} onChange={(e) => setGroup(e.target.value)} placeholder="ex. BURSA DE TRANSPORT" /></label>
+        </Field>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <Field label="Link postare (opțional)"><Input type="url" value={postUrl} onChange={(e) => setPostUrl(e.target.value)} placeholder="https://www.facebook.com/groups/…/posts/…" /></Field>
+          <Field label="Autor (opțional)"><Input value={author} onChange={(e) => setAuthor(e.target.value)} /></Field>
+          <Field label="Grup (opțional)"><Input value={group} onChange={(e) => setGroup(e.target.value)} placeholder="ex. BURSA DE TRANSPORT" /></Field>
         </div>
-        <div className="form-actions left">
-          <button className="btn primary" onClick={analyze}><Search className="ico-sm" aria-hidden /> Analizează</button>
-          <button className="btn" onClick={loadSamples}>Încarcă exemple</button>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="primary" onClick={analyze}><Search aria-hidden /> Analizează</Button>
+          <Button onClick={loadSamples}>Încarcă exemple</Button>
         </div>
-        <p className="hint">Doar cu rol de import manual: aplicația nu accesează Facebook. Postează doar anunțuri publice și respectă datele personale ale autorilor.</p>
-      </div>
+        <p className="mt-3 text-[12.5px] text-muted">Doar cu rol de import manual: aplicația nu accesează Facebook. Postează doar anunțuri publice și respectă datele personale ale autorilor.</p>
+      </Card>
 
-      {msg && <div className="alert info-alert">{msg}</div>}
+      {msg && <div role="status" className="mt-4 rounded-xl border border-info/25 bg-info-soft px-4 py-2.5 text-[13.5px] text-info">{msg}</div>}
 
       {drafts.map((d, i) => (
-        <div className={`card draft${d.include ? '' : ' off'}`} key={d.key}>
-          <div className="draft-head">
-            <label className="check"><input type="checkbox" checked={d.include} onChange={(e) => patch(d.key, { include: e.target.checked })} /> <b>Anunț {i + 1}</b></label>
-            <div className="seg">
-              <button className={d.kind === 'load' ? 'on' : ''} onClick={() => switchKind(d, 'load')}>Încărcare</button>
-              <button className={d.kind === 'truck' ? 'on' : ''} onClick={() => switchKind(d, 'truck')}>Camion liber</button>
+        <Card as="div" className={cn('mt-4 p-5', !d.include && 'opacity-60')} key={d.key}>
+          <div className="draft-head flex flex-wrap items-center gap-3">
+            <label className="inline-flex cursor-pointer items-center gap-2"><input type="checkbox" className="size-4 accent-[var(--brand)]" checked={d.include} onChange={(e) => patch(d.key, { include: e.target.checked })} /> <b className="font-display">Anunț {i + 1}</b></label>
+            <div className="inline-flex rounded-[10px] border border-line-2 bg-surface-2 p-0.5">
+              {[['load', 'Încărcare'], ['truck', 'Camion liber']].map(([k, t]) => (
+                <button key={k} className={cn('h-7 rounded-lg px-3 text-[12.5px] font-medium transition-colors', d.kind === k ? 'bg-surface text-fg shadow-sm' : 'text-muted hover:text-fg')} onClick={() => switchKind(d, k)}>{t}</button>
+              ))}
             </div>
-            <span className={`chip ${d.confidence >= 0.8 ? 'good' : d.confidence >= 0.5 ? 'mid' : 'bad'}`}>Recunoscut: {Math.round(d.confidence * 100)}%</span>
-            <button className="link" onClick={() => patch(d.key, { open: !d.open })}>{d.open ? 'Ascunde' : 'Arată'}</button>
+            <Badge tone={d.confidence >= 0.8 ? 'ok' : d.confidence >= 0.5 ? 'warn' : 'bad'} className="font-mono tnum">Recunoscut: {Math.round(d.confidence * 100)}%</Badge>
+            <button className="ml-auto text-[13px] font-medium text-brand-fg hover:underline" onClick={() => patch(d.key, { open: !d.open })}>{d.open ? 'Ascunde' : 'Arată'}</button>
           </div>
-          <blockquote className="orig">{d.text}</blockquote>
-          {d.missing.length > 0 && <div className="alert warn-alert">De completat: {d.missing.map((m) => REQUIRED_LABELS[m] || m).join(', ')}.</div>}
-          {d.warnings.map((w) => <div className="alert warn-alert" key={w}>{w}</div>)}
-          {d.dupWarn && <div className="alert error-alert">Un anunț cu acest link există deja – nu a fost salvat din nou.</div>}
+          <blockquote className="my-3 max-h-40 overflow-auto whitespace-pre-wrap rounded-lg border-l-2 border-line-2 bg-surface-2 px-3 py-2 font-mono text-[12px] leading-relaxed text-fg-2 scroll-thin">{d.text}</blockquote>
+          {d.missing.length > 0 && <div className="mb-2 rounded-lg border border-warn/30 bg-warn-soft px-3 py-2 text-[13px] text-warn">De completat: {d.missing.map((m) => REQUIRED_LABELS[m] || m).join(', ')}.</div>}
+          {d.warnings.map((w) => <div className="mb-2 rounded-lg border border-warn/30 bg-warn-soft px-3 py-2 text-[13px] text-warn" key={w}>{w}</div>)}
+          {d.dupWarn && <div className="mb-2 rounded-lg border border-bad/30 bg-bad-soft px-3 py-2 text-[13px] text-bad">Un anunț cu acest link există deja – nu a fost salvat din nou.</div>}
           {d.open && (
             <>
               <ListingFields kind={d.kind} values={d.values} errors={d.errors} onChange={(values) => patch(d.key, { values })} />
-              <div className="form-grid three">
-                <label className={`field${d.errors?.sourceUrl ? ' has-error' : ''}`}><span className="field-label">Link postare originală</span><input type="url" value={d.sourceUrl} onChange={(e) => patch(d.key, { sourceUrl: e.target.value })} placeholder="https://www.facebook.com/…" aria-invalid={!!d.errors?.sourceUrl} />{d.errors?.sourceUrl && <span className="error">{d.errors.sourceUrl}</span>}</label>
-                <label className="field"><span className="field-label">Autor</span><input value={d.author} onChange={(e) => patch(d.key, { author: e.target.value })} /></label>
-                <label className="field"><span className="field-label">Grup</span><input value={d.group} onChange={(e) => patch(d.key, { group: e.target.value })} /></label>
+              <div className="mt-4 grid gap-4 sm:grid-cols-3">
+                <Field label="Link postare originală" error={d.errors?.sourceUrl}><Input type="url" value={d.sourceUrl} onChange={(e) => patch(d.key, { sourceUrl: e.target.value })} placeholder="https://www.facebook.com/…" aria-invalid={!!d.errors?.sourceUrl} /></Field>
+                <Field label="Autor"><Input value={d.author} onChange={(e) => patch(d.key, { author: e.target.value })} /></Field>
+                <Field label="Grup"><Input value={d.group} onChange={(e) => patch(d.key, { group: e.target.value })} /></Field>
               </div>
             </>
           )}
-        </div>
+        </Card>
       ))}
 
       {drafts.length > 0 && (
-        <div className="sticky-bar">
-          <span>{drafts.filter((d) => d.include).length} din {drafts.length} selectate</span>
-          <button className="btn primary" onClick={saveAll}>Salvează anunțurile selectate</button>
+        <div className="fixed inset-x-0 bottom-[76px] z-30 flex items-center justify-between gap-3 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur lg:sticky lg:bottom-0 lg:mt-4 lg:rounded-2xl lg:border">
+          <span className="font-mono tnum text-[13px] text-fg-2">{drafts.filter((d) => d.include).length} din {drafts.length} selectate</span>
+          <Button variant="primary" onClick={saveAll}>Salvează anunțurile selectate</Button>
         </div>
       )}
     </section>

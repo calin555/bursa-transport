@@ -26,8 +26,8 @@ export default function RouteMap({ routes, onSelect, tall, label = 'Hartă rute'
     layer.current.clearLayers();
     const pts = [];
     const css = getComputedStyle(document.documentElement);
-    const blue = css.getPropertyValue('--primary').trim() || '#1d5cff';
-    const green = css.getPropertyValue('--green').trim() || '#067647';
+    const blue = css.getPropertyValue('--brand').trim() || '#f97316';
+    const green = css.getPropertyValue('--ok').trim() || '#10b981';
     for (const r of routes) {
       const a = coordsOf(r.from.city, r.from.country), b = coordsOf(r.to.city, r.to.country);
       if (!a || !b) continue;
@@ -45,5 +45,5 @@ export default function RouteMap({ routes, onSelect, tall, label = 'Hartă rute'
     return () => clearTimeout(t);
   }, [routes, onSelect]);
 
-  return <div ref={el} className={`map${tall ? ' tall' : ''}`} role="img" aria-label={label} />;
+  return <div ref={el} className={`map z-0 w-full overflow-hidden bg-surface-3 ${tall ? 'tall h-[420px] max-sm:h-[300px]' : 'h-[340px] max-sm:h-[240px]'}`} role="img" aria-label={label} />;
 }

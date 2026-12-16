@@ -4,11 +4,14 @@ import * as api from '../data/api';
 import { ocrImage, extractFields, OCR_ERR } from '../data/ocr';
 import { isExpired, expiredMessage } from '../data/mrz';
 import { EmptyState, fmtDateTime } from './ui';
+import { Badge, Button, Card, CardBody, CardHeader, Field, Input, PageHeader, Select, cn } from './kit';
 
 // Etapa 2 (activare comercială) + Etapa 3 (activare financiară). Starea fiecărui pas vine de pe server (my_onboarding);
 // interfața nu marchează nimic „verificat” singură.
 const ICON = { verified: CheckCircle2, in_review: Clock, rejected: ShieldAlert, expired: ShieldAlert, unavailable: RefreshCw, missing: FileUp, neconfigurat: Lock };
 const TONE = { verified: 'ok', in_review: 'warn', rejected: 'no', expired: 'no', unavailable: 'warn', missing: 'na', neconfigurat: 'na' };
+const BADGE_TONE = { ok: 'ok', warn: 'warn', no: 'bad', na: 'neutral' };
+const DOT = { ok: 'bg-ok text-white border-ok', warn: 'bg-warn-soft text-warn border-warn/40', no: 'bg-bad-soft text-bad border-bad/40', na: 'bg-surface-2 text-muted border-line-2' };
 const FORMS = {
   representative: { title: 'Identitatea ta (reprezentant)', help: 'Fotografiază cartea de identitate sau pașaportul. Păstrăm doar numele, tipul actului și data expirării; poza e văzută doar de echipa de verificare.',
     fields: [['full_name', 'Nume complet (ca în act)'], ['document_type', 'Tip act', ['Carte de identitate', 'Pașaport', 'Permis de conducere']], ['valid_until', 'Valabil până la', 'date']] },
@@ -34,8 +37,8 @@ export default function ActivationPage({ session, go, say }) {
     else if (!open && first) setOpen(first.key);
   }, [ob]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!session.loggedIn) return <div className="card narrow"><EmptyState icon={Lock} title="Intră în cont ca să-ți activezi firma." action={<button className="btn primary" onClick={() => go('account')}>Intră în cont</button>} /></div>;
-  if (session.needsCompany || !ob?.company) return <div className="card narrow"><EmptyState icon={Lock} title="Creează mai întâi contul firmei (durează un minut)." action={<button className="btn primary" onClick={() => go('account')}>Creează cont</button>} /></div>;
+  if (!session.loggedIn) return <Card className="mx-auto max-w-lg"><EmptyState icon={Lock} title="Intră în cont ca să-ți activezi firma." action={<Button variant="primary" className="btn primary" onClick={() => go('account')}>Intră în cont</Button>} /></Card>;
+  if (session.needsCompany || !ob?.company) return <Card className="mx-auto max-w-lg"><EmptyState icon={Lock} title="Creează mai întâi contul firmei (durează un minut)." action={<Button variant="primary" className="btn primary" onClick={() => go('account')}>Creează cont</Button>} /></Card>;
 
   const steps = (ob.steps || []).filter((s) => s.required || s.key === 'phone');
   const req = steps.filter((s) => s.required);
@@ -43,69 +46,80 @@ export default function ActivationPage({ session, go, say }) {
   const pct = req.length ? Math.round((done / req.length) * 100) : 0;
   const status = ob.company.commercial_status;
   const act = async (key, fn, okMsg) => { setBusy(key); try { await fn(); if (okMsg) say(okMsg, 'ok'); } catch (e) { say(e.message, 'err'); } finally { setBusy(''); } };
+  // pasul curent = primul pas obligatoriu neverificat
+  const currentKey = req.find((s) => s.status !== 'verified')?.key;
 
   return (
-    <section className="activation fade-in" data-testid="activation-page">
-      <div className="page-head"><div><h1>Activare cont</h1><p className="muted small">{ob.company.name} · CUI {ob.company.cui}</p></div></div>
+    <section className="activation mx-auto grid w-full max-w-3xl gap-4 animate-fade-up max-lg:pb-24" data-testid="activation-page">
+      <PageHeader className="mb-0" title="Activare cont" sub={`${ob.company.name} · CUI ${ob.company.cui}`} />
 
-      <div className="card act-summary">
-        <div className="row" style={{ justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-          <div>
-            <div className="small muted">Etapa 2 · Activare comercială</div>
-            <b data-testid="commercial-status">{{ none: 'Neactivat', pending: 'În verificare', approved: 'Activat comercial', rejected: 'Respins', suspended: 'Suspendat' }[status] || status}</b>
+      <Card className="" as="div">
+        <CardBody className="grid gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <div className="font-mono text-[11px] font-medium uppercase tracking-[.14em] text-muted">Etapa 2 · Activare comercială</div>
+              <b className="font-display text-[19px] font-semibold tracking-[-0.01em]" data-testid="commercial-status">{{ none: 'Neactivat', pending: 'În verificare', approved: 'Activat comercial', rejected: 'Respins', suspended: 'Suspendat' }[status] || status}</b>
+            </div>
+            <span className="font-mono text-[13px] text-muted tnum">{done} din {req.length} verificări</span>
           </div>
-          <span className="small muted">{done} din {req.length} verificări</span>
-        </div>
-        <div className="su-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i style={{ width: pct + '%' }} /></div>
-        {status === 'approved'
-          ? <p className="small ok-text" style={{ margin: 0 }}>Contul este activ: poți publica, licita, rezerva și contacta firme.</p>
-          : <p className="small" style={{ margin: 0 }}>Verificarea e necesară doar ca să publici, să licitezi sau să contactezi firme; până atunci poți vedea liber cursele. Completează pașii de mai jos; progresul se salvează automat și poți continua oricând. {ob.company.commercial_note ? <span className="muted">({ob.company.commercial_note})</span> : null}</p>}
-        {status !== 'approved' && <button className="btn small" style={{ justifySelf: 'start' }} onClick={() => go('loads')}>Înapoi la curse</button>}
-      </div>
+          <div className="su-progress h-2 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i className="block h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: pct + '%' }} /></div>
+          {status === 'approved'
+            ? <p className="text-[13.5px] font-medium text-ok">Contul este activ: poți publica, licita, rezerva și contacta firme.</p>
+            : <p className="text-[13.5px] text-fg-2">Verificarea e necesară doar ca să publici, să licitezi sau să contactezi firme; până atunci poți vedea liber cursele. Completează pașii de mai jos; progresul se salvează automat și poți continua oricând. {ob.company.commercial_note ? <span className="text-muted">({ob.company.commercial_note})</span> : null}</p>}
+          {status !== 'approved' && <Button size="sm" className="justify-self-start" onClick={() => go('loads')}>Înapoi la curse</Button>}
+        </CardBody>
+      </Card>
 
-      <ol className="act-steps">
-        {steps.map((s) => {
+      <ol className="act-steps grid gap-0">
+        {steps.map((s, idx) => {
           const I = ICON[s.status] || FileUp;
+          const tone = TONE[s.status] || 'na';
+          const isCur = s.key === currentKey;
           return (
-            <li key={s.key} className={`act-step ${TONE[s.status] || ''}`} data-step={s.key} data-status={s.status}>
-              <div className="act-step-head">
-                <I className="ico-sm" aria-hidden />
-                <span className="grow">{api.STEP_LABEL[s.key] || s.key}{!s.required && <span className="small muted"> · opțional</span>}</span>
-                <span className={`vbadge ${TONE[s.status] || 'na'}`}>{api.STEP_STATUS[s.status] || s.status}</span>
-              </div>
-              {s.key === 'email' && s.status !== 'verified' && <EmailStep session={session} say={say} />}
-              {s.key === 'phone' && <PhoneStep ob={ob} say={say} status={s.status} />}
-              {s.key === 'registry' && s.status !== 'verified' && (
-                <div className="act-body">
-                  <p className="small" style={{ margin: 0 }}>Verificăm automat firma în {ob.company.country === 'RO' ? 'registrul ANAF' : 'VIES (Comisia Europeană)'} – nu e nevoie de documente.</p>
-                  <button className="btn small" disabled={busy === 'reg'} onClick={() => act('reg', async () => { await api.verifyCompany(ob.company.country === 'RO' ? 'cui_anaf' : 'vies'); await api.refreshOnboarding(); }, 'Verificarea a fost rulată')}><RefreshCw className="ico-sm" aria-hidden /> Verifică acum</button>
+            <li key={s.key} className={cn('act-step relative grid grid-cols-[2.25rem_1fr] gap-x-3 pb-4', tone)} data-step={s.key} data-status={s.status} aria-current={isCur ? 'step' : undefined}>
+              {idx < steps.length - 1 && <span aria-hidden className={cn('absolute bottom-0 left-[17px] top-9 w-px', s.status === 'verified' ? 'bg-ok/50' : 'bg-line-2')} />}
+              <span className={cn('relative z-10 grid size-9 place-items-center rounded-full border', DOT[tone], isCur && 'ring-4 ring-brand/20 border-brand')}><I className="size-[18px]" aria-hidden /></span>
+              <div className={cn('min-w-0 rounded-2xl border bg-surface p-4', isCur ? 'border-brand/50' : 'border-line')}>
+                <div className="act-step-head flex flex-wrap items-center gap-2">
+                  <span className="min-w-0 flex-1 font-display text-[15px] font-semibold">{api.STEP_LABEL[s.key] || s.key}{!s.required && <span className="text-[12.5px] font-normal text-muted"> · opțional</span>}</span>
+                  <Badge tone={BADGE_TONE[tone]}>{api.STEP_STATUS[s.status] || s.status}</Badge>
                 </div>
-              )}
-              {FORMS[s.key] && s.status !== 'verified' && s.status !== 'in_review' && (
-                open === s.key
-                  ? <DocStep step={s.key} ob={ob} say={say} onDone={() => setOpen(null)} />
-                  : <div className="act-body"><button className="btn small primary" onClick={() => setOpen(s.key)}><Camera className="ico-sm" aria-hidden /> {s.status === 'missing' ? 'Completează' : 'Trimite din nou'}</button></div>
-              )}
-              {s.status === 'in_review' && <p className="small muted act-body" style={{ margin: 0 }}>Documentul e la verificare manuală. Te anunțăm când e gata.</p>}
+                {s.key === 'email' && s.status !== 'verified' && <EmailStep session={session} say={say} />}
+                {s.key === 'phone' && <PhoneStep ob={ob} say={say} status={s.status} />}
+                {s.key === 'registry' && s.status !== 'verified' && (
+                  <div className="act-body mt-3 grid gap-3">
+                    <p className="text-[13px] text-fg-2">Verificăm automat firma în {ob.company.country === 'RO' ? 'registrul ANAF' : 'VIES (Comisia Europeană)'} – nu e nevoie de documente.</p>
+                    <Button size="sm" className="justify-self-start" disabled={busy === 'reg'} onClick={() => act('reg', async () => { await api.verifyCompany(ob.company.country === 'RO' ? 'cui_anaf' : 'vies'); await api.refreshOnboarding(); }, 'Verificarea a fost rulată')}><RefreshCw aria-hidden /> Verifică acum</Button>
+                  </div>
+                )}
+                {FORMS[s.key] && s.status !== 'verified' && s.status !== 'in_review' && (
+                  open === s.key
+                    ? <DocStep step={s.key} ob={ob} say={say} onDone={() => setOpen(null)} />
+                    : <div className="act-body mt-3"><Button size="sm" variant="primary" className="btn primary" onClick={() => setOpen(s.key)}><Camera aria-hidden /> {s.status === 'missing' ? 'Completează' : 'Trimite din nou'}</Button></div>
+                )}
+                {s.status === 'in_review' && <p className="act-body mt-2 text-[13px] text-muted">Documentul e la verificare manuală. Te anunțăm când e gata.</p>}
+              </div>
             </li>
           );
         })}
       </ol>
 
       {status !== 'approved' && (
-        <div className="card">
-          <button className="btn primary wide" disabled={busy === 'req'} data-testid="request-activation" onClick={() => act('req', api.requestActivation, null).then(() => say(done === req.length ? 'Verificările sunt complete.' : 'Cererea a fost trimisă. Finalizează pașii rămași.', 'ok'))}>Trimite spre aprobare</button>
-          <p className="hint" style={{ marginBottom: 0 }}>Aprobarea e automată când toate verificările sunt confirmate și nu există semnale de risc; altfel o face un administrator.</p>
-        </div>
+        <Card as="div" className="max-lg:sticky max-lg:bottom-[84px] max-lg:z-20 max-lg:shadow-pop">
+          <CardBody className="grid gap-2">
+            <Button variant="primary" size="lg" className="btn primary w-full" disabled={busy === 'req'} data-testid="request-activation" onClick={() => act('req', api.requestActivation, null).then(() => say(done === req.length ? 'Verificările sunt complete.' : 'Cererea a fost trimisă. Finalizează pașii rămași.', 'ok'))}>Trimite spre aprobare</Button>
+            <p className="text-[12.5px] text-muted">Aprobarea e automată când toate verificările sunt confirmate și nu există semnale de risc; altfel o face un administrator.</p>
+          </CardBody>
+        </Card>
       )}
 
       <IbanCard ob={ob} say={say} />
 
       {notes.length > 0 && (
-        <div className="card">
-          <div className="card-head"><h2>Notificări</h2><button className="btn small ghost" onClick={() => api.markNotificationsRead().then(() => api.listNotifications().then(setNotes))}>Marchează citite</button></div>
-          <ul className="mini-list">{notes.slice(0, 8).map((n) => <li key={n.id} className={n.read_at ? 'muted' : ''}><b>{n.title}</b> <span className="small muted">· {fmtDateTime(n.created_at)}</span><div className="small">{n.body}</div>{n.link && <button className="link small" onClick={() => { const m = String(n.link).match(/^#\/incarcare\/([^/?#]+)/); if (m) go('load', m[1]); else window.location.hash = n.link; }}>Deschide</button>}</li>)}</ul>
-        </div>
+        <Card as="div">
+          <CardHeader title="Notificări" action={<Button size="sm" variant="ghost" onClick={() => api.markNotificationsRead().then(() => api.listNotifications().then(setNotes))}>Marchează citite</Button>} />
+          <ul className="divide-y divide-line">{notes.slice(0, 8).map((n) => <li key={n.id} className={cn('px-5 py-3 text-[13.5px]', n.read_at && 'text-muted')}><b>{n.title}</b> <span className="text-[12px] text-muted">· {fmtDateTime(n.created_at)}</span><div className="text-[13px]">{n.body}</div>{n.link && <Button variant="link" size="sm" className="text-[13px]" onClick={() => { const m = String(n.link).match(/^#\/incarcare\/([^/?#]+)/); if (m) go('load', m[1]); else window.location.hash = n.link; }}>Deschide</Button>}</li>)}</ul>
+        </Card>
       )}
     </section>
   );
@@ -117,13 +131,13 @@ function EmailStep({ session, say }) {
   const [busy, setBusy] = useState(false);
   const go = async (fn) => { setBusy(true); try { await fn(); } catch (e) { say(e.message, 'err'); } finally { setBusy(false); } };
   return (
-    <div className="act-body">
-      <p className="small" style={{ margin: 0 }}>Îți trimitem un link securizat pe <b>{session.email}</b>. Deschide-l pe acest dispozitiv.</p>
-      <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-        <button className="btn small primary" disabled={busy} data-testid="send-email-link" onClick={() => go(async () => { await api.sendEmailVerification(); setSent(true); say('Email trimis. Verifică inboxul (și Spam).', 'ok'); })}><Mail className="ico-sm" aria-hidden /> {sent ? 'Retrimite linkul' : 'Trimite linkul'}</button>
+    <div className="act-body mt-3 grid gap-3">
+      <p className="text-[13px] text-fg-2">Îți trimitem un link securizat pe <b>{session.email}</b>. Deschide-l pe acest dispozitiv.</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant="primary" className="btn primary" disabled={busy} data-testid="send-email-link" onClick={() => go(async () => { await api.sendEmailVerification(); setSent(true); say('Email trimis. Verifică inboxul (și Spam).', 'ok'); })}><Mail aria-hidden /> {sent ? 'Retrimite linkul' : 'Trimite linkul'}</Button>
         {sent && <>
-          <input className="code-input" inputMode="numeric" maxLength={8} placeholder="sau codul din email" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} aria-label="Cod din email" />
-          <button className="btn small" disabled={busy || code.length < 6} onClick={() => go(async () => { await api.verifyEmailCode(code); say('Email confirmat', 'ok'); })}>Confirmă codul</button>
+          <Input className="code-input h-8 w-44 font-mono tnum" inputMode="numeric" maxLength={8} placeholder="sau codul din email" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} aria-label="Cod din email" />
+          <Button size="sm" disabled={busy || code.length < 6} onClick={() => go(async () => { await api.verifyEmailCode(code); say('Email confirmat', 'ok'); })}>Confirmă codul</Button>
         </>}
       </div>
     </div>
@@ -134,13 +148,13 @@ function PhoneStep({ ob, say, status }) {
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const phone = ob.profile?.phone || '';
-  if (status === 'neconfigurat') return <p className="small muted act-body" style={{ margin: 0 }}>Confirmarea prin SMS nu este încă activată pe platformă. Nu e necesară acum.</p>;
+  if (status === 'neconfigurat') return <p className="act-body mt-2 text-[13px] text-muted">Confirmarea prin SMS nu este încă activată pe platformă. Nu e necesară acum.</p>;
   if (status === 'verified') return null;
   return (
-    <div className="act-body row" style={{ gap: 8, flexWrap: 'wrap' }}>
-      <button className="btn small" onClick={async () => { try { await api.sendPhoneCode(phone); setSent(true); } catch (e) { say(e.message, 'err'); } }}><Smartphone className="ico-sm" aria-hidden /> Trimite cod SMS la {phone}</button>
-      {sent && <><input className="code-input" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} aria-label="Cod SMS" />
-        <button className="btn small primary" onClick={async () => { try { await api.verifyPhoneCode(phone, code); say('Telefon confirmat', 'ok'); } catch (e) { say(e.message, 'err'); } }}>Confirmă</button></>}
+    <div className="act-body mt-3 flex flex-wrap items-center gap-2">
+      <Button size="sm" onClick={async () => { try { await api.sendPhoneCode(phone); setSent(true); } catch (e) { say(e.message, 'err'); } }}><Smartphone aria-hidden /> Trimite cod SMS la {phone}</Button>
+      {sent && <><Input className="code-input h-8 w-28 font-mono tnum" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} aria-label="Cod SMS" />
+        <Button size="sm" variant="primary" className="btn primary" onClick={async () => { try { await api.verifyPhoneCode(phone, code); say('Telefon confirmat', 'ok'); } catch (e) { say(e.message, 'err'); } }}>Confirmă</Button></>}
     </div>
   );
 }
@@ -195,27 +209,31 @@ function DocStep({ step, ob, say, onDone }) {
     } catch (x) { say(x.message, 'err'); } finally { setBusy(false); }
   };
   return (
-    <form className="act-body act-form" onSubmit={submit} data-testid={`doc-form-${step}`}>
-      <b>{cfg.title}</b>
-      <p className="small muted" style={{ margin: 0 }}>{cfg.help}</p>
-      <label className="act-upload">
-        <Camera className="ico-sm" aria-hidden /> <span>{file ? file.name : 'Fotografiază documentul sau alege un fișier'}</span>
-        <input type="file" accept="image/*,application/pdf" capture="environment" onChange={(e) => pick(e.target.files?.[0] || null)} data-testid={`doc-file-${step}`} />
+    <form className="act-body act-form mt-3 grid gap-4 border-t border-line pt-4" onSubmit={submit} data-testid={`doc-form-${step}`}>
+      <div>
+        <b className="font-display text-[15px]">{cfg.title}</b>
+        <p className="mt-1 text-[13px] text-muted">{cfg.help}</p>
+      </div>
+      <label className="act-upload relative flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-line-2 bg-surface-2 p-4 text-center text-[13.5px] text-fg-2 transition-colors focus-within:border-brand hover:border-brand hover:bg-brand-soft">
+        <Camera className="size-6 text-brand" aria-hidden /> <span className="font-medium">{file ? file.name : 'Fotografiază documentul sau alege un fișier'}</span>
+        <input className="absolute inset-0 cursor-pointer opacity-0" type="file" accept="image/*,application/pdf" capture="environment" onChange={(e) => pick(e.target.files?.[0] || null)} data-testid={`doc-file-${step}`} />
       </label>
-      {ocr && <div className="small ocr-note" data-testid="ocr-note"><ScanText className="ico-sm" aria-hidden /> {ocr}</div>}
-      {expired && <div className="expired-warn" role="alert" data-testid="expired-warn"><ShieldAlert className="ico-sm" aria-hidden /> {expiredMessage(f.valid_until)}</div>}
-      {cfg.fields.map(([k, label, kind]) => (
-        <label key={k} className="su-field">
-          <span>{label}{auto[k] && <em className="auto-tag" data-testid={`auto-${k}`}><Wand2 className="ico-sm" aria-hidden /> extras automat – verifică</em>}</span>
-          {Array.isArray(kind)
-            ? <select value={f[k] || ''} onChange={(e) => set(k, e.target.value)} required><option value="">Alege…</option>{kind.map((o) => <option key={o}>{o}</option>)}</select>
-            : <input name={k} type={kind === 'date' ? 'date' : kind === 'number' ? 'text' : 'text'} inputMode={kind === 'number' ? 'numeric' : undefined} value={f[k] || ''} onChange={(e) => set(k, e.target.value)} required className={auto[k] ? 'auto' : ''} />}
-        </label>
-      ))}
-      <div className="row" style={{ gap: 8, alignItems: 'center' }}>
-        <button className="btn primary" disabled={busy || expired} data-testid="doc-submit">{busy ? 'Se trimite…' : 'Confirm datele și trimit'}</button>
-        <button type="button" className="btn ghost" onClick={onDone}>Mai târziu</button>
-        {saved && <span className="tiny muted">Salvat automat</span>}
+      {ocr && <div className="ocr-note flex items-start gap-2 rounded-[10px] bg-info-soft px-3 py-2.5 text-[13px] text-fg-2" data-testid="ocr-note"><ScanText className="mt-0.5 size-4 shrink-0 text-info" aria-hidden /> {ocr}</div>}
+      {expired && <div className="expired-warn flex items-start gap-2 rounded-[10px] border border-bad/30 bg-bad-soft px-3 py-2.5 text-[13px] font-medium text-bad" role="alert" data-testid="expired-warn"><ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden /> {expiredMessage(f.valid_until)}</div>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {cfg.fields.map(([k, label, kind]) => (
+          <label key={k} className="block min-w-0">
+            <span className="mb-1.5 flex flex-wrap items-center gap-2 text-[12.5px] font-medium text-fg-2">{label}{auto[k] && <em className="auto-tag inline-flex items-center gap-1 rounded-md bg-brand-soft px-1.5 py-0.5 text-[11px] not-italic text-brand-fg" data-testid={`auto-${k}`}><Wand2 className="size-3" aria-hidden /> extras automat – verifică</em>}</span>
+            {Array.isArray(kind)
+              ? <Select className="h-11" value={f[k] || ''} onChange={(e) => set(k, e.target.value)} required><option value="">Alege…</option>{kind.map((o) => <option key={o}>{o}</option>)}</Select>
+              : <Input className={cn('h-11', auto[k] && 'auto border-brand/60 bg-brand-soft')} name={k} type={kind === 'date' ? 'date' : 'text'} inputMode={kind === 'number' ? 'numeric' : undefined} value={f[k] || ''} onChange={(e) => set(k, e.target.value)} required />}
+          </label>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="submit" variant="primary" className="btn primary max-sm:w-full" disabled={busy || expired} data-testid="doc-submit">{busy ? 'Se trimite…' : 'Confirm datele și trimit'}</Button>
+        <Button variant="ghost" onClick={onDone}>Mai târziu</Button>
+        {saved && <span className="text-[12px] text-muted">Salvat automat</span>}
       </div>
     </form>
   );
@@ -241,32 +259,38 @@ function IbanCard({ ob, say }) {
     catch (x) { if (!/autentific|recent/i.test(x.message)) say(x.message, 'err'); } finally { setBusy(false); }
   };
   return (
-    <div className="card" data-testid="iban-card">
-      <div className="card-head"><h2><Landmark className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /> Etapa 3 · Cont bancar (IBAN)</h2>
-        {bank && <span className={`vbadge ${bank.status === 'verificat' ? 'ok' : 'warn'}`} data-testid="iban-status">{bank.status === 'verificat' ? 'Titular verificat' : 'Titular neverificat'}</span>}</div>
-      <p className="small muted" style={{ marginTop: 0 }}>Necesar doar înainte de prima încasare. Plățile către un IBAN neverificat sunt blocate. Orice schimbare cere reconfirmarea identității și reia verificarea.</p>
-      {bank && !edit && (
-        <div className="row" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-          <span><b className="num">{bank.iban_masked}</b> · {bank.holder}</span>
-          <button className="btn small" onClick={() => setEdit(true)}>Schimbă IBAN-ul</button>
-        </div>
-      )}
-      {edit && (
-        <form className="act-form" onSubmit={save}>
-          <label className="su-field"><span>IBAN</span>
-            <span className={`su-input${valid ? ' ok' : ''}`}><input name="iban" value={api.formatIban(iban)} onChange={(e) => setIban(e.target.value)} placeholder="RO49 AAAA 1B31 0075 9384 0000" autoComplete="off" />{valid && <CheckCircle2 className="ico-sm su-ok" aria-label="IBAN valid" />}</span>
-          </label>
-          {iban.length > 8 && !valid && <span className="small" style={{ color: 'var(--red)' }}>IBAN invalid (lungime sau cifre de control).</span>}
-          <label className="su-field"><span>Titularul contului</span><input name="holder" value={holder} onChange={(e) => setHolder(e.target.value)} /></label>
-          <div className="row" style={{ gap: 8 }}>
-            <button className="btn primary" disabled={busy || !valid}>Salvează IBAN</button>
-            {bank && <button type="button" className="btn ghost" onClick={() => setEdit(false)}>Renunță</button>}
+    <Card as="div" data-testid="iban-card">
+      <CardHeader icon={Landmark} title="Etapa 3 · Cont bancar (IBAN)"
+        action={bank && <Badge tone={bank.status === 'verificat' ? 'ok' : 'warn'} data-testid="iban-status">{bank.status === 'verificat' ? 'Titular verificat' : 'Titular neverificat'}</Badge>} />
+      <CardBody className="grid gap-4">
+        <p className="text-[13px] text-muted">Necesar doar înainte de prima încasare. Plățile către un IBAN neverificat sunt blocate. Orice schimbare cere reconfirmarea identității și reia verificarea.</p>
+        {bank && !edit && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-4 py-3">
+            <span className="text-[14px]"><b className="num font-mono tnum">{bank.iban_masked}</b> · {bank.holder}</span>
+            <Button size="sm" onClick={() => setEdit(true)}>Schimbă IBAN-ul</Button>
           </div>
-          <p className="hint" style={{ margin: 0 }}>Verificarea titularului (nume ↔ IBAN) necesită un serviciu bancar autorizat, încă neconectat. Până atunci statusul rămâne „neverificat”.</p>
-        </form>
-      )}
+        )}
+        {edit && (
+          <form className="act-form grid gap-4" onSubmit={save}>
+            <label className="block">
+              <span className="mb-1.5 block text-[12.5px] font-medium text-fg-2">IBAN</span>
+              <span className={cn('su-input flex h-12 items-center gap-2.5 rounded-xl border bg-surface px-3.5 transition-[border-color,box-shadow] focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/15', valid ? 'ok border-ok/60' : 'border-line-2')}>
+                <input className="h-full min-w-0 flex-1 bg-transparent font-mono text-[15px] tnum text-fg outline-none placeholder:font-sans placeholder:text-faint" name="iban" value={api.formatIban(iban)} onChange={(e) => setIban(e.target.value)} placeholder="RO49 AAAA 1B31 0075 9384 0000" autoComplete="off" />
+                {valid && <CheckCircle2 className="size-5 shrink-0 text-ok" aria-label="IBAN valid" />}
+              </span>
+            </label>
+            {iban.length > 8 && !valid && <span className="-mt-2 text-[12.5px] text-bad">IBAN invalid (lungime sau cifre de control).</span>}
+            <Field label="Titularul contului" htmlFor="iban-holder"><Input id="iban-holder" className="h-11" name="holder" value={holder} onChange={(e) => setHolder(e.target.value)} /></Field>
+            <div className="flex flex-wrap gap-2">
+              <Button type="submit" variant="primary" className="btn primary max-sm:w-full" disabled={busy || !valid}>Salvează IBAN</Button>
+              {bank && <Button variant="ghost" onClick={() => setEdit(false)}>Renunță</Button>}
+            </div>
+            <p className="text-[12.5px] text-muted">Verificarea titularului (nume ↔ IBAN) necesită un serviciu bancar autorizat, încă neconectat. Până atunci statusul rămâne „neverificat”.</p>
+          </form>
+        )}
+      </CardBody>
       {reauth && <ReauthModal session={api.getSession()} onClose={() => setReauth(false)} onDone={() => { setReauth(false); save(); }} say={say} />}
-    </div>
+    </Card>
   );
 }
 
@@ -275,21 +299,26 @@ export function ReauthModal({ session, onClose, onDone, say }) {
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-labelledby="reauth-t" style={{ display: 'grid', placeItems: 'center', zIndex: 60 }}>
-      <div className="card" style={{ width: 'min(420px, 92vw)' }} data-testid="reauth-modal">
-        <h2 id="reauth-t"><Lock className="ico-sm" aria-hidden /> Confirmă că ești tu</h2>
-        <p className="small">Pentru modificări sensibile (IBAN, datele firmei) îți cerem să te autentifici din nou.</p>
+    <div className="fixed inset-0 z-[60] grid place-items-center bg-midnight/60 p-4 backdrop-blur-sm max-sm:items-end max-sm:p-0" role="dialog" aria-modal="true" aria-labelledby="reauth-t">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-pop animate-fade-up max-sm:rounded-b-none max-sm:pb-8" data-testid="reauth-modal">
+        <div className="flex items-start gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-fg"><Lock className="size-5" aria-hidden /></span>
+          <div>
+            <h2 id="reauth-t" className="font-display text-[18px] font-semibold tracking-[-0.01em]">Confirmă că ești tu</h2>
+            <p className="mt-1 text-[13.5px] text-muted">Pentru modificări sensibile (IBAN, datele firmei) îți cerem să te autentifici din nou.</p>
+          </div>
+        </div>
         {session.hasPassword !== false && (
-          <form className="act-form" onSubmit={async (e) => { e.preventDefault(); setBusy(true); try { await api.reauthWithPassword(pw); onDone(); } catch (x) { say(x.message, 'err'); } finally { setBusy(false); } }}>
+          <form className="act-form mt-5 grid gap-3" onSubmit={async (e) => { e.preventDefault(); setBusy(true); try { await api.reauthWithPassword(pw); onDone(); } catch (x) { say(x.message, 'err'); } finally { setBusy(false); } }}>
             <input type="email" autoComplete="username" value={session.email || ''} readOnly hidden />
-            <label className="su-field"><span>Parola</span><input type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required /></label>
-            <button className="btn primary" disabled={busy}>Confirmă</button>
+            <Field label="Parola" htmlFor="reauth-pw"><Input id="reauth-pw" className="h-11" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required /></Field>
+            <Button type="submit" variant="primary" size="lg" className="btn primary w-full" disabled={busy}>Confirmă</Button>
           </form>
         )}
-        <button className="btn wide" style={{ marginTop: 8 }} disabled={busy || sent} onClick={async () => { setBusy(true); try { await api.sendReauthLink(); setSent(true); } catch (x) { say(x.message, 'err'); } finally { setBusy(false); } }}>
-          <Mail className="ico-sm" aria-hidden /> {sent ? 'Link trimis – deschide-l, apoi reia operația' : 'Trimite-mi un link pe email'}
-        </button>
-        <button className="link small" style={{ marginTop: 8 }} onClick={onClose}>Renunță</button>
+        <Button className="mt-3 w-full" size="lg" disabled={busy || sent} onClick={async () => { setBusy(true); try { await api.sendReauthLink(); setSent(true); } catch (x) { say(x.message, 'err'); } finally { setBusy(false); } }}>
+          <Mail aria-hidden /> {sent ? 'Link trimis – deschide-l, apoi reia operația' : 'Trimite-mi un link pe email'}
+        </Button>
+        <Button variant="link" size="sm" className="mt-3 text-[13px]" onClick={onClose}>Renunță</Button>
       </div>
     </div>
   );
