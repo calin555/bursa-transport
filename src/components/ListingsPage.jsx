@@ -8,7 +8,7 @@ import { fmtDate, fmtShort, norm, openOnClick } from '../utils';
 import { useDialog } from './Dialog';
 import { isExpired } from '../validation';
 import { Badges, AuctionButton } from './ListingCard';
-import { isAuctionLoad } from '../data/auction-ui';
+import { auctionEnded, isAuctionLoad } from '../data/auction-ui';
 import { Countdown, DemoBadge, EmptyState, Place, RouteText, Skeleton, money, useToast } from './ui';
 import { isGroupage, truckFreePallets } from '../data/groupage';
 
@@ -182,6 +182,7 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
       if (f.source === 'direct' && l.source === 'facebook') return false;
       if (f.favOnly && !favs.has(l.id)) return false;
       if (f.hideExpired && (isExpired(l) || (isLoad && l.status && l.status !== 'activ'))) return false;
+      if (f.hideExpired && isLoad && auctionEnded(l)) return false;   // licitație încheiată (termenul a trecut): se vede în „Curse”, nu în bursă
       if (isLoad && f.mode) {
         const contact = isContact(l);
         if (f.mode === 'auction' && !(String(l.bidMode).includes('licitatie') && !contact)) return false;
