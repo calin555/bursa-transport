@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { ShieldAlert, ClipboardList, Download, Gavel, HelpCircle, LayoutDashboard, Menu, MessagesSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck, Sun, Truck, UserCircle, X } from 'lucide-react';
+import { ArrowRight, ShieldAlert, ClipboardList, Download, Gavel, HelpCircle, LayoutDashboard, Menu, MessagesSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck, Sun, Truck, UserCircle, X } from 'lucide-react';
 import * as api from './data/api';
 import { applyTheme, getSidebarCollapsed, getThemePref, resolveTheme, setSidebarCollapsed, setThemePref } from './data/prefs';
 import Dashboard from './components/Dashboard';
@@ -22,6 +22,7 @@ import { routePath } from './data/route-path';
 import { countVisit } from './data/visits';
 import { EmptyState, Logo, Skeleton, ToastProvider, useToast } from './components/ui';
 import NotificationBell from './components/NotificationBell';
+import { Button, Card, cn } from './components/kit';
 import { rememberContact, contactScope } from './data/contact-prefill';
 
 // pagini folosite rar: încărcate la cerere (bundle inițial mai mic)
@@ -191,7 +192,7 @@ function Shell() {
     return null;
   };
   const Gate = ({ g }) => (
-    <div className="card narrow"><EmptyState icon={UserCircle} title={g.msg} action={g.btn && <button className="btn primary" onClick={() => go(g.to || 'account')}>{g.btn}</button>} /></div>
+    <Card className="mx-auto max-w-xl"><EmptyState icon={UserCircle} title={g.msg} action={g.btn && <Button variant="primary" onClick={() => go(g.to || 'account')}>{g.btn}</Button>} /></Card>
   );
 
   const kindForm = page === 'add-load' ? 'load' : 'truck';
@@ -222,111 +223,187 @@ function Shell() {
   const initials = (session.company?.name || session.email || '?').replace(/^(SC|S\.C\.)\s+/i, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
   const sidebar = (
-    <aside className="sidebar" aria-label="Navigare principală" style={drawer ? { display: 'flex', position: 'fixed', left: 0, top: 0, width: 260, boxShadow: 'var(--shadow-pop)' } : undefined}>
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <button className="brand" onClick={() => go('dashboard')} title="Panou" aria-label="CargoBursa – Panou"><Logo variant="wordmark" height={50} onDark className="brand-full" /><Logo variant="mark" height={28} onDark className="brand-mark" /></button>
-        {drawer && <button className="icon-btn" style={{ background: 'transparent', color: '#fff', borderColor: 'transparent' }} onClick={() => setDrawer(false)} aria-label="Închide meniul"><X className="ico" /></button>}
+    <aside aria-label="Navigare principală"
+      className={cn('sidebar z-40 flex h-dvh flex-col gap-1 overflow-hidden border-r border-white/5 bg-rail px-3 py-3 text-rail-fg',
+        drawer ? 'fixed inset-y-0 left-0 w-[272px] shadow-pop animate-fade-up' : 'sticky top-0 max-lg:hidden')}>
+      <div className="flex items-center justify-between gap-2 px-1 pb-3 pt-1">
+        <button className="brand flex min-w-0 items-center" onClick={() => go('dashboard')} title="Panou" aria-label="CargoBursa – Panou">
+          {collapsed && !drawer ? <Logo variant="mark" height={30} onDark /> : <Logo variant="wordmark" height={40} onDark className="max-w-[188px]" />}
+        </button>
+        {drawer && <Button variant="ghost" size="icon-sm" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setDrawer(false)} aria-label="Închide meniul"><X /></Button>}
       </div>
-      <nav>
+      <nav className="scroll-thin -mr-1 flex-1 overflow-y-auto pr-1">
         {SIDE.map(([sec, list]) => (
-          <div key={sec}>
-            <div className="nav-sec">{sec}</div>
-            {list.map(([k, label, I, count]) => (
-              <button key={k} className={`nav-item${navActive(k) ? ' active' : ''}`} aria-current={navActive(k) ? 'page' : undefined} onClick={() => go(k)} title={collapsed ? label : undefined}>
-                <I className="ico" aria-hidden /><span className="nav-label">{label}</span>{count ? <span className={`count${k === 'messages' ? ' alert-count' : ''}`}>{count > 99 ? '99+' : count}{k === 'messages' && <span className="sr-only"> mesaje necitite</span>}</span> : null}
-              </button>
-            ))}
+          <div key={sec} className="mb-2">
+            <div className={cn('px-2.5 pb-1.5 pt-3 font-mono text-[10.5px] uppercase tracking-[.14em] text-white/35', collapsed && !drawer && 'sr-only')}>{sec}</div>
+            {list.map(([k, label, I, count]) => {
+              const on = navActive(k);
+              return (
+                <button key={k} className={cn('nav-item group relative flex h-10 w-full items-center gap-3 rounded-[10px] px-2.5 text-left text-[13.5px] font-medium transition-colors',
+                  on ? 'active bg-white/[.07] text-white' : 'text-rail-fg hover:bg-white/[.04] hover:text-white', collapsed && !drawer && 'justify-center px-0')}
+                  aria-current={on ? 'page' : undefined} onClick={() => go(k)} title={collapsed ? label : undefined}>
+                  {on && <span className="absolute inset-y-2 left-0 w-[3px] rounded-r bg-orange" aria-hidden />}
+                  <I className={cn('size-[18px] shrink-0', on ? 'text-orange' : 'text-white/45 group-hover:text-white/80')} aria-hidden />
+                  <span className={cn('nav-label truncate', collapsed && !drawer && 'sr-only')}>{label}</span>
+                  {count ? <span className={cn('count ml-auto rounded-full px-1.5 font-mono text-[10.5px] leading-5 tnum', k === 'messages' ? 'alert-count bg-orange text-white' : 'bg-white/10 text-white/70', collapsed && !drawer && 'absolute right-1 top-1 ml-0 px-1 leading-4')}>{count > 99 ? '99+' : count}{k === 'messages' && <span className="sr-only"> mesaje necitite</span>}</span> : null}
+                </button>
+              );
+            })}
           </div>
         ))}
       </nav>
-      <div className="side-foot">
-        <button className={`nav-item${page === 'account' ? ' active' : ''}`} onClick={() => go('account')} title={collapsed ? 'Cont' : undefined}><UserCircle className="ico" aria-hidden /><span className="nav-label">{session.loggedIn ? (session.company?.name || 'Contul meu') : 'Intră în cont'}</span></button>
-        {!drawer && <button className="nav-item" onClick={toggleSide} aria-label={collapsed ? 'Extinde meniul' : 'Restrânge meniul'}>{collapsed ? <PanelLeftOpen className="ico" aria-hidden /> : <PanelLeftClose className="ico" aria-hidden />}<span className="nav-label">Restrânge</span></button>}
+      <div className="grid gap-1 border-t border-white/5 pt-2">
+        <button className={cn('nav-item flex h-11 w-full items-center gap-3 rounded-[10px] px-2 text-left text-[13px] text-rail-fg hover:bg-white/[.04] hover:text-white', page === 'account' && 'active bg-white/[.07] text-white', collapsed && !drawer && 'justify-center px-0')} onClick={() => go('account')} title={collapsed ? 'Cont' : undefined}>
+          {session.loggedIn ? <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-navy font-display text-[11px] font-semibold text-white">{initials}</span> : <UserCircle className="size-[18px] shrink-0" aria-hidden />}
+          <span className={cn('nav-label min-w-0 flex-1 truncate', collapsed && !drawer && 'sr-only')}>{session.loggedIn ? (session.company?.name || 'Contul meu') : 'Intră în cont'}</span>
+        </button>
+        {!drawer && <button className={cn('nav-item flex h-9 w-full items-center gap-3 rounded-[10px] px-2.5 text-[12.5px] text-white/40 hover:bg-white/[.04] hover:text-white', collapsed && 'justify-center px-0')} onClick={toggleSide} aria-label={collapsed ? 'Extinde meniul' : 'Restrânge meniul'}>{collapsed ? <PanelLeftOpen className="size-4" aria-hidden /> : <PanelLeftClose className="size-4" aria-hidden />}<span className={cn('nav-label', collapsed && 'sr-only')}>Restrânge</span></button>}
       </div>
     </aside>
   );
 
-  return (
-    <div  className={`shell${collapsed && !drawer ? ' collapsed' : ''}`}>
-      <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Sari la conținut</a>
-      {sidebar}
-      {drawer && <div className="overlay" style={{ zIndex: 29 }} onClick={() => setDrawer(false)} />}
-      <div className="main">
-        <header className="topbar">
-          <button className="icon-btn mobile-brand" onClick={() => setDrawer(true)} aria-label="Deschide meniul"><Menu className="ico" /></button>
-          <button className="mobile-brand brand" style={{ padding: 0, color: 'var(--text)' }} onClick={() => go('dashboard')} aria-label="CargoBursa"><Logo variant="mark" height={28} /></button>
-          <div className="crumb">{landing ? 'Acasă' : TITLES[page]}</div>
-          <div className="top-actions">
-            {session.loggedIn && session.company ? (
-              <span className="role-chip" title={session.isAdmin ? `Cont administrator · firma ta este înregistrată ca ${session.companyTypeLabel || 'firmă'}` : 'Tipul firmei tale'} data-testid="role-chip">{session.typeLabel}</span>
-            ) : (
-              session.loggedIn
-                ? <button className="btn small primary login-btn" onClick={() => go('account')}>Înregistrează firma</button>
-                : <><button className="btn small login-btn" onClick={() => go('account')}>Intră în cont</button><button className="btn small primary login-btn" onClick={() => go('signup')}>Cont gratuit</button></>
-            )}
-            {needsActivation && <button className="btn small activate-btn" onClick={() => go('activation')} data-testid="activate-chip">{session.commercial === 'pending' ? 'În verificare' : <>Activează<span className="hide-xs"> contul</span></>}</button>}
-            {session.loggedIn && <NotificationBell session={session} go={go} />}
-            <button className="icon-btn theme-toggle" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Comută pe tema luminoasă' : 'Comută pe tema întunecată'} title="Temă luminoasă / întunecată">
-              {theme === 'dark' ? <Sun className="ico" /> : <Moon className="ico" />}
-            </button>
-            {session.loggedIn && <button className="user-chip" onClick={() => go('account')} aria-label="Contul meu"><span className="avatar-sm">{initials}</span><span>{session.company?.name || session.email}</span></button>}
-          </div>
-        </header>
-
-        <main id="main" className="container" tabIndex={-1}>
-          {loading || !ready ? (
-            page === 'loads' || page === 'trucks' ? <div className="card"><Skeleton rows={8} /></div>
-              : <><div className="kpis">{[0, 1, 2, 3].map((i) => <div key={i} className="sk sk-kpi" />)}</div><div className="card"><Skeleton rows={6} /></div></>
-          ) : (
-            <ErrorBoundary key={page + (route.param || '')}>
-              <Suspense fallback={<Skeleton />}>
-              {page === 'notfound' && <NotFound go={go} />}
-              {landing && <Landing items={shownItems} go={go} onOpen={openItem} />}
-              {page === 'dashboard' && !landing && <Dashboard items={shownItems} session={session} go={go} onOpen={openItem} companies={companies} />}
-              {page === 'loads' && <ListingsPage kind="load" preset={route.param} items={shownItems.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
-              {page === 'trucks' && <ListingsPage kind="truck" items={shownItems.filter((l) => l.kind === 'truck')} onOpen={openItem} onAdd={() => go('add-truck')} companies={companies} session={session} go={go} onChanged={refresh} />}
-              {page === 'mine' && gate(null) && <Gate g={gate(null)} />}
-              {page === 'mine' && !gate(null) && <MyListings items={items} session={session} onOpen={openItem} onEdit={startEdit} onDelete={remove} go={go} companies={companies} />}
-              {formGate && <Gate g={formGate} />}
-              {(page === 'add-load' || page === 'add-truck') && !formGate && (
-                <ListingForm key={(editing?.id || 'new') + kindForm} kind={editing ? editing.kind : kindForm} initial={editing}
-                  onSave={editing ? saveEdit : saveNew(kindForm)} onCancel={() => go(editing ? 'mine' : kindForm === 'load' ? 'loads' : 'trucks')} />
-              )}
-              {page === 'import' && (session.isAdmin ? <FacebookImport items={items} onSaveMany={saveMany} go={go} /> : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Pagină disponibilă doar administratorilor" /></div>)}
-              {page === 'load' && String(route.param || '').startsWith('demo-vizitator-') && (!session.loggedIn
-                ? <DemoLoadPreview l={demoLoads.find((d) => d.id === route.param)} go={go} onClose={() => go('loads')} />
-                : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Acesta a fost un exemplu demonstrativ" action={<button className="btn primary" onClick={() => go('loads')}>Vezi cursele reale</button>}>Cursele demonstrative apar doar vizitatorilor. În contul tău vezi doar cursele reale.</EmptyState></div>)}
-              {page === 'load' && !String(route.param || '').startsWith('demo-vizitator-') && <LoadDetail key={route.param} id={route.param} session={session} go={go} onChanged={refresh} say={say} />}
-              {page === 'account' && <AccountPage session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
-              {page === 'signup' && <AccountPage key="signup" initialTab="signup" session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
-              {page === 'activation' && <ActivationPage session={session} go={go} say={say} />}
-              {(page === 'terms' || page === 'privacy') && <LegalPage kind={page} />}
-              {page === 'company' && <CompanyProfile key={route.param} id={route.param} items={items} go={go} onOpen={openItem} session={session} say={say} />}
-              {page === 'messages' && <MessagesPage key={session.companyId || 'x'} items={items} session={session} companies={companies} go={go} param={route.param} dmTick={dmTick} onRead={refreshUnread} />}
-              {page === 'help' && <HelpPage go={go} />}
-              {page === 'contact' && <ContactPage go={go} />}
-              {page === 'incidents' && <IncidentsPage key={route.param || 'list'} session={session} go={go} say={say} param={route.param} companies={companies} />}
-              {page === 'admin' && (session.isAdmin ? <AdminPage key={route.param || 'admin'} param={route.param} go={go} say={say} companies={companies} onChanged={refresh} /> : <div className="card narrow"><EmptyState icon={ShieldCheck} title="Pagină disponibilă doar administratorilor" /></div>)}
-              </Suspense>
-            </ErrorBoundary>
-          )}
-        </main>
-
-        <footer className="footer">
-          <span>CargoBursa · licitație inversă pentru transport marfă · EUR, km</span>
-          <span>Anunțurile marcate „D” (date demonstrative) sunt exemple, nu firme reale · <button className="link small" onClick={() => go('help')}>Ajutor</button> · <button className="link small" onClick={() => go('terms')}>Termeni</button> · <button className="link small" onClick={() => go('privacy')}>Confidențialitate</button> · <button className="link small" onClick={() => go('contact')}>Contact</button>{analyticsEnabled && <> · <button className="link small" onClick={() => setStorageSettingsOpen(true)}>Preferințe cookie</button></>}</span>
-        </footer>
+  const themeBtn = (
+    <Button variant="ghost" size="icon" className="theme-toggle" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Comută pe tema luminoasă' : 'Comută pe tema întunecată'} title="Temă luminoasă / întunecată">
+      {theme === 'dark' ? <Sun /> : <Moon />}
+    </Button>
+  );
+  const footer = (
+    <footer className="footer mt-auto border-t border-line px-5 py-6 text-[12.5px] text-muted max-lg:pb-28 sm:px-8">
+      <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-6 gap-y-2">
+        <span className="font-display font-semibold text-fg-2">CargoBursa</span>
+        <span>Licitație inversă pentru transport marfă · EUR, km</span>
+        <span className="basis-full sm:basis-auto">Anunțurile marcate „D” (date demonstrative) sunt exemple, nu firme reale</span>
+        <span className="flex flex-wrap gap-x-4 gap-y-1 sm:ml-auto">
+          {[['help', 'Ajutor'], ['terms', 'Termeni'], ['privacy', 'Confidențialitate'], ['contact', 'Contact']].map(([k, l]) => <button key={k} className="link hover:text-fg" onClick={() => go(k)}>{l}</button>)}
+          {analyticsEnabled && <button className="link hover:text-fg" onClick={() => setStorageSettingsOpen(true)}>Preferințe cookie</button>}
+        </span>
       </div>
-
-      <nav className="bottom-nav" aria-label="Navigare mobilă">
-        {BOTTOM.map(([k, label, I]) => (
-          <button key={k} className={navActive(k) ? 'active' : ''} aria-current={navActive(k) ? 'page' : undefined} onClick={() => go(k)}><I className="ico" aria-hidden /><span>{label}</span>{k === 'messages' && unread ? <span className="bn-badge">{unread > 99 ? '99+' : unread}<span className="sr-only"> mesaje necitite</span></span> : null}</button>
-        ))}
-      </nav>
-
+    </footer>
+  );
+  const body = loading || !ready ? (
+    page === 'loads' || page === 'trucks' ? <Skeleton rows={8} />
+      : <><div className="kpis mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="sk sk-kpi h-24 animate-pulse rounded-2xl bg-surface-2" />)}</div><Skeleton rows={6} /></>
+  ) : (
+    <ErrorBoundary key={page + (route.param || '')}>
+      <Suspense fallback={<Skeleton />}>
+      {page === 'notfound' && <NotFound go={go} />}
+      {landing && <Landing items={shownItems} go={go} onOpen={openItem} theme={theme} />}
+      {page === 'dashboard' && !landing && <Dashboard items={shownItems} session={session} go={go} onOpen={openItem} companies={companies} />}
+      {page === 'loads' && <ListingsPage kind="load" preset={route.param} items={shownItems.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
+      {page === 'trucks' && <ListingsPage kind="truck" items={shownItems.filter((l) => l.kind === 'truck')} onOpen={openItem} onAdd={() => go('add-truck')} companies={companies} session={session} go={go} onChanged={refresh} />}
+      {page === 'mine' && gate(null) && <Gate g={gate(null)} />}
+      {page === 'mine' && !gate(null) && <MyListings items={items} session={session} onOpen={openItem} onEdit={startEdit} onDelete={remove} go={go} companies={companies} />}
+      {formGate && <Gate g={formGate} />}
+      {(page === 'add-load' || page === 'add-truck') && !formGate && (
+        <ListingForm key={(editing?.id || 'new') + kindForm} kind={editing ? editing.kind : kindForm} initial={editing}
+          onSave={editing ? saveEdit : saveNew(kindForm)} onCancel={() => go(editing ? 'mine' : kindForm === 'load' ? 'loads' : 'trucks')} />
+      )}
+      {page === 'import' && (session.isAdmin ? <FacebookImport items={items} onSaveMany={saveMany} go={go} /> : <Card className="mx-auto max-w-xl"><EmptyState icon={ShieldCheck} title="Pagină disponibilă doar administratorilor" /></Card>)}
+      {page === 'load' && String(route.param || '').startsWith('demo-vizitator-') && (!session.loggedIn
+        ? <DemoLoadPreview l={demoLoads.find((d) => d.id === route.param)} go={go} onClose={() => go('loads')} />
+        : <Card className="mx-auto max-w-xl"><EmptyState icon={ShieldCheck} title="Acesta a fost un exemplu demonstrativ" action={<Button variant="primary" onClick={() => go('loads')}>Vezi cursele reale</Button>}>Cursele demonstrative apar doar vizitatorilor. În contul tău vezi doar cursele reale.</EmptyState></Card>)}
+      {page === 'load' && !String(route.param || '').startsWith('demo-vizitator-') && <LoadDetail key={route.param} id={route.param} session={session} go={go} onChanged={refresh} say={say} />}
+      {page === 'account' && <AccountPage session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
+      {page === 'signup' && <AccountPage key="signup" initialTab="signup" session={session} go={go} say={say} theme={theme} onTheme={(p) => setTheme(setThemePref(p))} />}
+      {page === 'activation' && <ActivationPage session={session} go={go} say={say} />}
+      {(page === 'terms' || page === 'privacy') && <LegalPage kind={page} />}
+      {page === 'company' && <CompanyProfile key={route.param} id={route.param} items={items} go={go} onOpen={openItem} session={session} say={say} />}
+      {page === 'messages' && <MessagesPage key={session.companyId || 'x'} items={items} session={session} companies={companies} go={go} param={route.param} dmTick={dmTick} onRead={refreshUnread} />}
+      {page === 'help' && <HelpPage go={go} />}
+      {page === 'contact' && <ContactPage go={go} />}
+      {page === 'incidents' && <IncidentsPage key={route.param || 'list'} session={session} go={go} say={say} param={route.param} companies={companies} />}
+      {page === 'admin' && (session.isAdmin ? <AdminPage key={route.param || 'admin'} param={route.param} go={go} say={say} companies={companies} onChanged={refresh} /> : <Card className="mx-auto max-w-xl"><EmptyState icon={ShieldCheck} title="Pagină disponibilă doar administratorilor" /></Card>)}
+      </Suspense>
+    </ErrorBoundary>
+  );
+  const overlays = (
+    <>
       <StorageNotice settingsOpen={storageSettingsOpen} closeSettings={() => setStorageSettingsOpen(false)} />
       {demoOpen && <DemoLoadPreview l={demoOpen} go={go} onClose={() => setDemoOpen(null)} />}
       {open && <DetailModal l={open} onClose={() => setOpen(null)} company={companies[open.carrierId]} onCompany={(id) => go('company', id)} />}
+    </>
+  );
+  const skip = <a className="skip-link absolute -top-12 left-2 z-[200] rounded-lg bg-brand px-3 py-2 font-semibold text-white focus:top-2" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Sari la conținut</a>;
+
+  // pagina publică (vizitator pe „Acasă”): navigare de site, fără bara laterală
+  if (landing) {
+    return (
+      <div className="shell landing-shell flex min-h-dvh flex-col bg-bg">
+        {skip}
+        <header className="topbar sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-xl">
+          <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-6 px-5 sm:px-8">
+            <button onClick={() => go('dashboard')} aria-label="CargoBursa" className="shrink-0"><Logo variant="wordmark" height={36} /></button>
+            <nav className="hidden items-center gap-1 md:flex" aria-label="Secțiuni">
+              {[['loads', 'Licitații'], ['trucks', 'Camioane libere'], ['help', 'Cum funcționează']].map(([k, l]) => <Button key={k} variant="ghost" size="sm" onClick={() => go(k)}>{l}</Button>)}
+            </nav>
+            <div className="top-actions ml-auto flex items-center gap-1.5 sm:gap-2">
+              {themeBtn}
+              <Button variant="ghost" size="sm" className="login-btn max-sm:hidden" onClick={() => go('account')}>Intră în cont</Button>
+              <Button variant="primary" size="sm" className="login-btn" onClick={() => go('signup')}>Cont gratuit<ArrowRight /></Button>
+            </div>
+          </div>
+        </header>
+        <main id="main" tabIndex={-1} className="flex-1 outline-none">{body}</main>
+        {footer}
+        <MobileNav items={BOTTOM} active={navActive} go={go} unread={unread} />
+        {overlays}
+      </div>
+    );
+  }
+
+  return (
+    <div className={cn('shell grid min-h-dvh lg:grid-cols-[var(--side)_1fr]', collapsed && !drawer && 'collapsed')} style={{ '--side': collapsed ? '72px' : '248px' }}>
+      {skip}
+      {sidebar}
+      {drawer && <div className="overlay fixed inset-0 z-30 bg-midnight/60 backdrop-blur-sm" onClick={() => setDrawer(false)} />}
+      <div className="main flex min-w-0 flex-col">
+        <header className="topbar sticky top-0 z-20 border-b border-line bg-bg/80 backdrop-blur-xl">
+          <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-6">
+            <Button variant="ghost" size="icon" className="mobile-brand lg:hidden" onClick={() => setDrawer(true)} aria-label="Deschide meniul"><Menu /></Button>
+            <button className="mobile-brand lg:hidden" onClick={() => go('dashboard')} aria-label="CargoBursa"><Logo variant="mark" height={26} /></button>
+            <div className="crumb min-w-0 truncate font-display text-[15px] font-semibold max-lg:hidden">{TITLES[page]}</div>
+            <div className="top-actions ml-auto flex items-center gap-1.5 sm:gap-2">
+              {session.loggedIn && session.company ? (
+                <span className="role-chip inline-flex h-7 items-center rounded-full border border-line-2 px-2.5 text-[12px] font-medium text-fg-2 max-sm:hidden" title={session.isAdmin ? `Cont administrator · firma ta este înregistrată ca ${session.companyTypeLabel || 'firmă'}` : 'Tipul firmei tale'} data-testid="role-chip">{session.typeLabel}</span>
+              ) : (
+                session.loggedIn
+                  ? <Button size="sm" variant="primary" className="login-btn" onClick={() => go('account')}>Înregistrează firma</Button>
+                  : <><Button size="sm" variant="ghost" className="login-btn" onClick={() => go('account')}>Intră în cont</Button><Button size="sm" variant="primary" className="login-btn" onClick={() => go('signup')}>Cont gratuit</Button></>
+              )}
+              {needsActivation && <Button size="sm" variant="secondary" className="activate-btn border-brand/40 text-brand-fg" onClick={() => go('activation')} data-testid="activate-chip">{session.commercial === 'pending' ? 'În verificare' : <>Activează<span className="max-sm:hidden"> contul</span></>}</Button>}
+              {session.loggedIn && (page === 'dashboard' || page === 'loads' || page === 'trucks') && <Button size="sm" variant="primary" className="max-md:hidden" onClick={() => go('add-load')}><Plus />Publică încărcare</Button>}
+              {session.loggedIn && <NotificationBell session={session} go={go} />}
+              {themeBtn}
+              {session.loggedIn && <button className="user-chip hidden h-9 items-center gap-2 rounded-full border border-line-2 pl-1 pr-3 text-[13px] font-medium hover:bg-surface-2 xl:inline-flex" onClick={() => go('account')} aria-label="Contul meu"><span className="avatar-sm grid size-7 place-items-center rounded-full bg-navy font-display text-[11px] font-semibold text-white">{initials}</span><span className="max-w-40 truncate">{session.company?.name || session.email}</span></button>}
+            </div>
+          </div>
+        </header>
+
+        <main id="main" className="container mx-auto w-full max-w-[1400px] flex-1 px-3 py-5 outline-none sm:px-6 sm:py-7 max-lg:pb-28" tabIndex={-1}>
+          {body}
+        </main>
+        {footer}
+      </div>
+
+      <MobileNav items={BOTTOM} active={navActive} go={go} unread={unread} />
+      {overlays}
     </div>
+  );
+}
+
+// bara de navigare mobilă (stil aplicație nativă)
+function MobileNav({ items, active, go, unread }) {
+  return (
+    <nav className="bottom-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/85 px-2 pb-[max(env(safe-area-inset-bottom),10px)] pt-1.5 backdrop-blur-xl lg:hidden" aria-label="Navigare mobilă">
+      {items.map(([k, label, I]) => {
+        const on = active(k);
+        return (
+          <button key={k} className={cn('relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[10.5px] font-semibold', on ? 'active text-brand' : 'text-muted')} aria-current={on ? 'page' : undefined} onClick={() => go(k)}>
+            <I className="size-[22px]" strokeWidth={on ? 2.2 : 1.8} aria-hidden /><span>{label}</span>
+            {k === 'messages' && unread ? <span className="bn-badge absolute right-[calc(50%-20px)] top-0.5 min-w-4 rounded-full bg-orange px-1 font-mono text-[10px] leading-4 text-white">{unread > 99 ? '99+' : unread}<span className="sr-only"> mesaje necitite</span></span> : null}
+          </button>
+        );
+      })}
+    </nav>
   );
 }
