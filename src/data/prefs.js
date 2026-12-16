@@ -12,7 +12,7 @@ export function resolveTheme(pref = getThemePref()) {
 export function applyTheme(pref = getThemePref()) {
   const t = resolveTheme(pref);
   document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#060b16' : '#0a1730');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#0b1120' : '#0b1120');
   return t;
 }
 export function setThemePref(pref) { set(THEME_KEY, pref); return applyTheme(pref); }

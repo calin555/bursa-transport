@@ -43,14 +43,14 @@ describe('curse demonstrative doar pentru vizitatori', () => {
     expect(out.slice(0, 3).map((l) => l.id)).toEqual(['r1', 'fb-1', 't1']);
     expect(out.slice(3).every((l) => l.demo)).toBe(true);
     expect(out.filter((l) => l.visitorDemo).length).toBe(8);
-    expect(out.some((l) => l.id === 'db-demo')).toBe(false);
+    expect(out[3].id).toBe('db-demo');
   });
 
-  it('utilizatorul autentificat (orice rol) vede doar cursele reale și cele de pe Facebook, zero demonstrative', () => {
+  it('utilizatorul autentificat (orice rol) vede cursele reale, apoi doar demonstrativele de pe server, fără cele generate local', () => {
     for (const session of [{ loggedIn: true }, { loggedIn: true, role: 'carrier' }, { loggedIn: true, isAdmin: true }, { loggedIn: true, isTest: true }]) {
       const out = withVisitorDemo([...real, oldDemo], session, visitorDemoLoads('2026-12-13'));
-      expect(out.map((l) => l.id)).toEqual(['r1', 'fb-1', 't1']);
-      expect(out.filter((l) => l.demo || l.visitorDemo).length).toBe(0);
+      expect(out.map((l) => l.id)).toEqual(['r1', 'fb-1', 't1', 'db-demo']);
+      expect(out.filter((l) => l.visitorDemo).length).toBe(0);
     }
   });
 
@@ -59,11 +59,11 @@ describe('curse demonstrative doar pentru vizitatori', () => {
     expect(demoLast([d[0], real[0], d[1], real[1]]).map((l) => l.id)).toEqual(['r1', 'fb-1', d[0].id, d[1].id]);
   });
 
-  it('marcajul afișat este „Date demonstrative”, același ca în subsol', () => {
+  it('marcajul afișat este „D” (date demonstrative), ca în subsol', () => {
     const card = fs.readFileSync(new URL('../../src/components/ListingCard.jsx', import.meta.url), 'utf8');
     const preview = fs.readFileSync(new URL('../../src/components/DemoLoadPreview.jsx', import.meta.url), 'utf8');
     expect(card).toContain('{l.demo && <span className="badge demo"');
-    expect(card).toContain('Date demonstrative</span>');
+    expect(card).toContain('>D</span>');
     expect(preview).toContain('<DemoBadge />');
     expect(preview).toContain('Creează cont gratuit');
   });

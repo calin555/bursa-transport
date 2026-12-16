@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 import { createHash } from 'node:crypto';
 import { loadEnv } from 'vite';
 
@@ -67,6 +68,6 @@ function csp(mode) {
 
 export default defineConfig(({ mode }) => ({
   base: BASE,
-  plugins: [react(), seoFiles(), csp(mode)],
+  plugins: [react(), tailwindcss(), seoFiles(), csp(mode)],
   build: { rollupOptions: { output: { manualChunks: { supabase: ['@supabase/supabase-js'], react: ['react', 'react-dom'] } } } },
 }));

@@ -8,7 +8,7 @@ import { dedupeFeed } from '../parser/dedupe';
 
 let feedCache = null;
 export function feedToListing(raw) {
-  const e = publicFeedEntry(raw);   // și un fișier vechi, cu date de contact, se afișează fără ele
+  const e = publicFeedEntry(raw);   // doar telefonul rămâne; fără nume, autor, email
   const { type, groupName, postUrl, author, postedAt, text, confidence, missing, ...fields } = e;
   const l = {
     ...fields, id: e.id, kind: type, source: 'facebook', readOnly: true, bidMode: 'contact', status: 'activ',

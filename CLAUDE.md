@@ -27,7 +27,7 @@ npm run test:e2e*    # Playwright (vezi package.json) – doar când se cere sau
 1. **Securitate și date personale (GDPR)**
    - Nu comite niciodată chei secrete (`service_role`, `sb_secret_…`, parole DB). `.env` conține DOAR cheia publishable.
    - Orice tabel nou are RLS activat + politici + test în `supabase/tests/sql/`.
-   - Feed-ul public nu conține nume, telefoane, autori; textele trec prin `privacy.js`. Linkurile externe se validează (doar `https://…facebook.com/` pentru postări).
+   - Feed-ul public nu conține nume, autori sau emailuri; textele trec prin `privacy.js`. Telefonul anunțului se păstrează (Sună / WhatsApp), decizia proprietarului din 15.12.2026. Linkurile externe se validează (doar `https://…facebook.com/` pentru postări).
    - Nu folosi `dangerouslySetInnerHTML` și nu construi HTML din input utilizator.
 2. **Baza de date**
    - Schimbări de schemă = **migrație nouă** `supabase/migrations/YYYYMMDDHHMMSS_descriere.sql`. Nu edita migrații deja comise.

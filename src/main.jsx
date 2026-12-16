@@ -1,11 +1,13 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
+import '@fontsource-variable/space-grotesk';
+import '@fontsource/jetbrains-mono/500.css';
 import App from './App';
 import { applyTheme } from './data/prefs';
 import { initMonitoring } from './data/monitoring';
 import ErrorBoundary from './components/ErrorBoundary';
-import './styles.css';
+import './index.css';
 
 applyTheme();
 initMonitoring();

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Calculator } from 'lucide-react';
 import { money } from './ui';
+import { Badge, Card, CardHeader, Input, cn } from './kit';
 import { isGroupage, truckShare, groupageCost, loadSpacePallets, STD_PALLETS, STD_TONS } from '../data/groupage';
 
 const KEY = 'bt:calc';
@@ -29,34 +30,34 @@ export default function MarginCalc({ km, load, revenue: rev0, revenueLabel }) {
   const be = km ? cost / km : 0;
   const space = grp ? loadSpacePallets(load) : null;
   return (
-    <div className="card calc">
-      <div className="card-head"><Calculator className="ico" aria-hidden /><h2>Calculator marjă</h2><span className="badge" title="Calcul din valorile tale">Estimare</span></div>
-      <div className="form-grid">
-        <label className="field"><span className="field-label">Preț cursă (EUR)</span><input inputMode="decimal" value={revenue} onChange={(e) => setRevenue(e.target.value.replace(/[^\d.,]/g, ''))} aria-describedby="calc-rev" /></label>
-        <label className="field"><span className="field-label">Km goi până la încărcare</span><input inputMode="decimal" value={v.empty} onChange={set('empty')} placeholder="0" /></label>
-        <label className="field"><span className="field-label">Cost fix / km (EUR)</span><input inputMode="decimal" value={v.costKm} onChange={set('costKm')} /></label>
-        <label className="field"><span className="field-label">Consum (l / 100 km)</span><input inputMode="decimal" value={v.cons} onChange={set('cons')} /></label>
-        <label className="field"><span className="field-label">Motorină (EUR / l)</span><input inputMode="decimal" value={v.fuel} onChange={set('fuel')} /></label>
-        <label className="field"><span className="field-label">Taxe drum total (EUR)</span><input inputMode="decimal" value={v.tolls} onChange={set('tolls')} placeholder="0" /></label>
-        {grp && <label className="field"><span className="field-label">Capacitate camion (paleți)</span><input inputMode="numeric" value={v.capPallets} onChange={set('capPallets')} /></label>}
-        {grp && <label className="field"><span className="field-label">Sarcină utilă (t)</span><input inputMode="decimal" value={v.capTons} onChange={set('capTons')} /></label>}
+    <Card className="calc">
+      <CardHeader icon={Calculator} title="Calculator marjă" action={<Badge title="Calcul din valorile tale">Estimare</Badge>} />
+      <div className="form-grid grid gap-3.5 p-5 sm:grid-cols-2">
+        <label className="field block min-w-0"><span className="mb-1.5 block text-[12.5px] font-medium text-fg-2">Preț cursă (EUR)</span><Input className="font-mono tnum" inputMode="decimal" value={revenue} onChange={(e) => setRevenue(e.target.value.replace(/[^\d.,]/g, ''))} aria-describedby="calc-rev" /></label>
+        <label className="field block min-w-0"><span className="mb-1.5 block text-[12.5px] font-medium text-fg-2">Km goi până la încărcare</span><Input className="font-mono tnum" inputMode="decimal" value={v.empty} onChange={set('empty')} placeholder="0" /></label>
+        <label className="field block min-w-0"><span className="mb-1.5 block text-[12.5px] font-medium text-fg-2">Cost fix / km (EUR)</span><Input className="font-mono tnum" inputMode="decimal" value={v.costKm} onChange={set('costKm')} /></label>
+        <label className="field block min-w-0"><span className="mb-1.5 block text-[12.5px] font-medium text-fg-2">Consum (l / 100 km)</span><Input className="font-mono tnum" inputMode="decimal" value={v.cons} onChange={set('cons')} /></label>
+        <label className="field block min-w-0"><span className="mb-1.5 block text-[12.5px] font-medium text-fg-2">Motorină (EUR / l)</span><Input className="font-mono tnum" inputMode="decimal" value={v.fuel} onChange={set('fuel')} /></label>
+        <label className="field block min-w-0"><span className="mb-1.5 block text-[12.5px] font-medium text-fg-2">Taxe drum total (EUR)</span><Input className="font-mono tnum" inputMode="decimal" value={v.tolls} onChange={set('tolls')} placeholder="0" /></label>
+        {grp && <label className="field block min-w-0"><span className="mb-1.5 block text-[12.5px] font-medium text-fg-2">Capacitate camion (paleți)</span><Input className="font-mono tnum" inputMode="numeric" value={v.capPallets} onChange={set('capPallets')} /></label>}
+        {grp && <label className="field block min-w-0"><span className="mb-1.5 block text-[12.5px] font-medium text-fg-2">Sarcină utilă (t)</span><Input className="font-mono tnum" inputMode="decimal" value={v.capTons} onChange={set('capTons')} /></label>}
       </div>
-      <p id="calc-rev" className="hint" style={{ margin: 0 }}>{revenueLabel}</p>
-      <div className="result" aria-live="polite">
-        <div><span>Distanță calculată</span><b>{total.toLocaleString('ro-RO')} km</b></div>
-        <div><span>Combustibil</span><b>{money(Math.round(fuel))}</b></div>
-        <div><span>Cost fix (șofer, leasing, asigurări)</span><b>{money(Math.round(fixed))}</b></div>
+      {revenueLabel && <p id="calc-rev" className="hint px-5 pb-4 text-[12px] text-muted">{revenueLabel}</p>}
+      <div className="result mx-5 mb-4 divide-y divide-white/10 overflow-hidden rounded-xl bg-midnight px-4 py-1 text-white dark:border dark:border-line" aria-live="polite">
+        <div className="flex items-baseline justify-between gap-4 py-2.5"><span className="text-[12.5px] text-white/60">Distanță calculată</span><b className="text-right font-mono text-[13.5px] font-semibold tnum">{total.toLocaleString('ro-RO')} km</b></div>
+        <div className="flex items-baseline justify-between gap-4 py-2.5"><span className="text-[12.5px] text-white/60">Combustibil</span><b className="text-right font-mono text-[13.5px] font-semibold tnum">{money(Math.round(fuel))}</b></div>
+        <div className="flex items-baseline justify-between gap-4 py-2.5"><span className="text-[12.5px] text-white/60">Cost fix (șofer, leasing, asigurări)</span><b className="text-right font-mono text-[13.5px] font-semibold tnum">{money(Math.round(fixed))}</b></div>
         {grp ? (<>
-          <div><span>Cost cursă întreagă</span><b>{money(Math.round(tripCost))}</b></div>
-          <div><span>Cota grupajului din camion</span><b>{share != null ? `${Math.round(share * 100)}%` : 'nespecificat'}</b></div>
-          <div><span>Cost alocat grupajului</span><b>{alloc ? money(Math.round(cost)) : 'nespecificat'}</b></div>
-          {alloc?.perPallet ? <div><span>Cost pe palet</span><b>{money(Math.round(alloc.perPallet))}</b></div> : null}
-        </>) : <div><span>Cost total estimat</span><b>{money(Math.round(cost))}</b></div>}
-        <div><span>Marjă estimată</span><b className={margin >= 0 ? 'ok-text' : 'bad-text'}>{r ? `${money(Math.round(margin))} (${pct.toFixed(1)}%)` : '—'}</b></div>
-        <div><span>Prag de rentabilitate</span><b>{be && (!grp || alloc) ? `${be.toFixed(2)} €/km${space && alloc ? ` · ${money(Math.round(cost / space))}/palet` : ''}` : '—'}</b></div>
+          <div className="flex items-baseline justify-between gap-4 py-2.5"><span className="text-[12.5px] text-white/60">Cost cursă întreagă</span><b className="text-right font-mono text-[13.5px] font-semibold tnum">{money(Math.round(tripCost))}</b></div>
+          <div className="flex items-baseline justify-between gap-4 py-2.5"><span className="text-[12.5px] text-white/60">Cota grupajului din camion</span><b className="text-right font-mono text-[13.5px] font-semibold tnum">{share != null ? `${Math.round(share * 100)}%` : 'nespecificat'}</b></div>
+          <div className="flex items-baseline justify-between gap-4 py-2.5"><span className="text-[12.5px] text-white/60">Cost alocat grupajului</span><b className="text-right font-mono text-[13.5px] font-semibold tnum">{alloc ? money(Math.round(cost)) : 'nespecificat'}</b></div>
+          {alloc?.perPallet ? <div className="flex items-baseline justify-between gap-4 py-2.5"><span className="text-[12.5px] text-white/60">Cost pe palet</span><b className="text-right font-mono text-[13.5px] font-semibold tnum">{money(Math.round(alloc.perPallet))}</b></div> : null}
+        </>) : <div className="flex items-baseline justify-between gap-4 py-2.5"><span className="text-[12.5px] text-white/60">Cost total estimat</span><b className="text-right font-mono text-[13.5px] font-semibold tnum">{money(Math.round(cost))}</b></div>}
+        <div className="flex items-baseline justify-between gap-4 py-2.5"><span className="text-[12.5px] text-white/60">Marjă estimată</span><b className={cn('text-right font-mono text-[15px] font-semibold tnum', margin >= 0 ? 'ok-text text-emerald' : 'bad-text text-red-400')}>{r ? `${money(Math.round(margin))} (${pct.toFixed(1)}%)` : '—'}</b></div>
+        <div className="flex items-baseline justify-between gap-4 py-2.5"><span className="text-[12.5px] text-white/60">Prag de rentabilitate</span><b className="text-right font-mono text-[13.5px] font-semibold tnum">{be && (!grp || alloc) ? `${be.toFixed(2)} €/km${space && alloc ? ` · ${money(Math.round(cost / space))}/palet` : ''}` : '—'}</b></div>
       </div>
-      {grp && <p className="hint" style={{ margin: 0 }}>Grupaj: costul cursei se împarte după spațiul ocupat sau după greutate (care e mai mare). Restul camionului îl poți umple cu alte mărfuri.{space == null && !load?.weight ? ' Lipsesc paleții, metrii și greutatea – cota nu se poate calcula.' : ''}</p>}
-      <p className="hint" style={{ margin: 0 }}>Estimare orientativă din valorile introduse de tine (salvate doar în acest browser). Nu include TVA, ADR, staționări sau alte costuri neprevăzute.</p>
-    </div>
+      {grp && <p className="hint px-5 pb-3 text-[12px] text-muted">Grupaj: costul cursei se împarte după spațiul ocupat sau după greutate (care e mai mare). Restul camionului îl poți umple cu alte mărfuri.{space == null && !load?.weight ? ' Lipsesc paleții, metrii și greutatea – cota nu se poate calcula.' : ''}</p>}
+      <p className="hint px-5 pb-5 text-[12px] text-muted">Estimare orientativă din valorile introduse de tine (salvate doar în acest browser). Nu include TVA, ADR, staționări sau alte costuri neprevăzute.</p>
+    </Card>
   );
 }

@@ -309,19 +309,16 @@ describe('import: înlocuire engleză → română, --rebuild, --ro-only, fără
     clean();
   });
 
-  it('feed-ul public are amprente, dar nu telefon, nume sau autor', () => {
+  it('feed-ul public are amprente și telefonul anunțului, dar nu nume sau autor', () => {
     fresh();
     const raw = writeRaw('ro.json', [post({ postUrl: urlRo, text: roText })]);
     const [e] = run(raw);
     expect(e.authorHash).toMatch(/^[0-9a-f]{10}$/);
     expect(e.phoneHash).toMatch(/^[0-9a-f]{10}$/);
-    expect(e).not.toHaveProperty('phone');
+    expect(e.phone).toMatch(/742111222$/);
     expect(e).not.toHaveProperty('author');
     expect(e).not.toHaveProperty('contactName');
-    const json = JSON.stringify(e);
-    expect(json).not.toContain('742 111 222');
-    expect(json).not.toContain('742111222');
-    expect(json).not.toContain('Ana');
+    expect(JSON.stringify(e)).not.toContain('Ana');
     clean();
   });
 });

@@ -8,18 +8,11 @@ import { currentPrice } from './ListingsPage';
 import { Countdown, DemoBadge, EmptyState, RouteText, money, timeAgo } from './ui';
 import { openOnClick } from '../utils';
 import { isGroupage } from '../data/groupage';
+import Recommended from './Recommended';
+import { listingRoutes } from '../data/map-routes';
+import { Button, Card, CardHeader, EuropeMap, PageHeader, Pill, Stat, StatStrip, cn } from './kit';
 
 const AWARDED = ['atribuit', 'in_tranzit', 'livrat'];
-
-function Kpi({ icon: I, label, value, unit, sub, onClick }) {
-  return (
-    <button className="kpi" onClick={onClick}>
-      <span className="kpi-label"><I className="ico-sm" aria-hidden />{label}</span>
-      <span className="kpi-value">{value}{unit && <small>{unit}</small>}</span>
-      <span className="kpi-sub">{sub}</span>
-    </button>
-  );
-}
 
 export default function Dashboard({ items, session, go, onOpen, extraOn }) {
   const [myBids, setMyBids] = useState([]);
@@ -84,118 +77,128 @@ export default function Dashboard({ items, session, go, onOpen, extraOn }) {
 
   const name = session.company?.name;
   const fmtD = (x) => x.toLocaleDateString('ro-RO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const routes = useMemo(() => listingRoutes(items, 16), [items]);
+  const urgentN = d.soon.filter((l) => Date.parse(l.bidDeadline) - api.serverNow() < 3 * 3600e3).length;
+  const th = 'px-4 py-2.5 text-left text-[11.5px] font-medium uppercase tracking-[.06em] text-muted';
+  const banner = 'welcome info-alert flex flex-wrap items-center gap-4 rounded-2xl border border-brand/25 bg-brand-soft p-4 sm:p-5';
 
   return (
-    <section className="fade-in">
-      <div className="page-head">
-        <div>
-          <h1>Panou operațional</h1>
-          <p className="muted small">{name ? `${name} · ${session.typeLabel || ''}` : session.loggedIn ? 'Cont fără firmă înregistrată' : 'Vizitator'} · date live din platformă</p>
-        </div>
-        <div className="head-btns">
-          {session.companyId && <><button className="btn primary" onClick={() => go('add-load')}><Plus className="ico-sm" aria-hidden /> Publică marfă</button><button className="btn primary" onClick={() => go('add-truck')}><Plus className="ico-sm" aria-hidden /> Publică camion</button></>}
-          {session.canBid && <button className="btn" onClick={() => go('loads')}><Gavel className="ico-sm" aria-hidden /> Licitează</button>}
-          {!session.role && <button className="btn primary welcome-hide-m" onClick={() => go('account')}>{session.loggedIn ? 'Înregistrează firma' : 'Intră în cont / Cont nou'}</button>}
-          <button className="btn" onClick={() => go('help')}><HelpCircle className="ico-sm" aria-hidden /> Ajutor</button>
-        </div>
-      </div>
+    <section className="animate-fade-up max-lg:pb-24">
+      <PageHeader eyebrow="Centru de comandă" title="Panou operațional"
+        sub={`${name ? `${name} · ${session.typeLabel || ''}` : session.loggedIn ? 'Cont fără firmă înregistrată' : 'Vizitator'} · date live din platformă`}
+        actions={<>
+          {session.companyId && <><Button variant="primary" onClick={() => go('add-load')}><Plus aria-hidden /> Publică marfă</Button><Button variant="primary" onClick={() => go('add-truck')}><Plus aria-hidden /> Publică camion</Button></>}
+          {session.canBid && <Button onClick={() => go('loads')}><Gavel aria-hidden /> Licitează</Button>}
+          {!session.role && <Button variant="primary" className="welcome-hide-m" onClick={() => go('account')}>{session.loggedIn ? 'Înregistrează firma' : 'Intră în cont / Cont nou'}</Button>}
+          <Button onClick={() => go('help')}><HelpCircle aria-hidden /> Ajutor</Button>
+        </>} />
 
-      {session.loggedIn && session.companyId && !session.canAct && !session.blocked && (
-        <div className="card welcome info-alert" data-testid="explore-first">
-          <User className="ico" aria-hidden />
-          <div className="grow">
-            <b>{session.commercial === 'pending' ? 'Contul e în verificare.' : 'Contul e creat. Poți explora bursa.'}</b>
-            <p>Vezi cursele și camioanele libere de acum. Ca să licitezi, să publici sau să contactezi firme, finalizezi verificarea firmei și a reprezentantului (câteva minute, o singură dată).</p>
+      <div className="grid gap-4">
+        {session.loggedIn && session.companyId && !session.canAct && !session.blocked && (
+          <div className={banner} data-testid="explore-first">
+            <User className="size-5 shrink-0 text-brand" aria-hidden />
+            <div className="min-w-0 flex-1 basis-[220px]">
+              <b className="text-[14.5px] font-semibold">{session.commercial === 'pending' ? 'Contul e în verificare.' : 'Contul e creat. Poți explora bursa.'}</b>
+              <p className="mt-1 text-[13px] leading-relaxed text-fg-2">Vezi cursele și camioanele libere de acum. Ca să licitezi, să publici sau să contactezi firme, finalizezi verificarea firmei și a reprezentantului (câteva minute, o singură dată).</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => go('loads')}>Vezi cursele</Button>
+              <Button variant="primary" onClick={() => go('activation')}>{session.commercial === 'pending' ? 'Vezi stadiul' : 'Verifică firma'}</Button>
+            </div>
           </div>
-          <div className="head-btns">
-            <button className="btn" onClick={() => go('loads')}>Vezi cursele</button>
-            <button className="btn primary" onClick={() => go('activation')}>{session.commercial === 'pending' ? 'Vezi stadiul' : 'Verifică firma'}</button>
+        )}
+
+        {(!session.loggedIn || session.needsCompany) && (
+          <div className={banner}>
+            <User className="size-5 shrink-0 text-brand" aria-hidden />
+            <div className="min-w-0 flex-1 basis-[220px]">
+              <b className="text-[14.5px] font-semibold">{!session.loggedIn ? 'Poți vedea bursa fără cont.' : (extraOn ? 'Pentru bursa de transport: înregistrează-ți firma.' : 'Mai ai un pas: înregistrează-ți firma.')}</b>
+              <p className="mt-1 text-[13px] leading-relaxed text-fg-2">{!session.loggedIn ? 'Ca să licitezi sau să publici, intră în cont și înregistrează-ți firma (Expeditor sau Transportator).' : 'Alege rolul Expeditor sau Transportator ca să publici sau să licitezi.'}{extraOn && session.loggedIn ? ' Pentru colete pe traseu (CargoExtra) nu ai nevoie de firmă.' : ''}</p>
+            </div>
+            <Button variant="primary" onClick={() => go(session.loggedIn ? 'account' : 'signup')}>{session.loggedIn ? 'Înregistrează firma' : 'Creează cont gratuit'}</Button>
           </div>
-        </div>
-      )}
+        )}
 
-      {(!session.loggedIn || session.needsCompany) && (
-        <div className="card welcome info-alert" style={{ background: 'var(--primary-soft)' }}>
-          <User className="ico" aria-hidden />
-          <div className="grow">
-            <b>{!session.loggedIn ? 'Poți vedea bursa fără cont.' : (extraOn ? 'Pentru bursa de transport: înregistrează-ți firma.' : 'Mai ai un pas: înregistrează-ți firma.')}</b>
-            <p>{!session.loggedIn ? 'Ca să licitezi sau să publici, intră în cont și înregistrează-ți firma (Expeditor sau Transportator).' : 'Alege rolul Expeditor sau Transportator ca să publici sau să licitezi.'}{extraOn && session.loggedIn ? ' Pentru colete pe traseu (CargoExtra) nu ai nevoie de firmă.' : ''}</p>
+        <StatStrip>
+          <Stat icon={Package} label="Încărcături disponibile" value={d.loads.length} sub={`${d.fb} din Facebook · ${d.demoLoads} demonstrative`} onClick={() => go('loads')} />
+          <Stat icon={Gavel} label="Licitații active" value={d.auctions.length} tone={urgentN ? 'brand' : 'muted'} sub={`${urgentN} se închid în < 3 h · ${d.demoAuctions} demonstrative`} onClick={() => go('loads', 'licitatii')} />
+          <Stat icon={Truck} label="Camioane disponibile" value={d.trucks.length} sub={`${d.demoTrucks} demonstrative`} onClick={() => go('trucks')} />
+          <Stat icon={Euro} label="Medie EUR/km (curse atribuite)" value={d.avgKm ? `${d.avgKm.toFixed(2)} €/km` : '—'}
+            sub={d.avgKm ? `${d.awarded.length} curse${d.awardedDemo ? `, din care ${d.awardedDemo} demonstrative` : ''} · ${d.period ? `${fmtD(d.period[0])}–${fmtD(d.period[1])}` : ''}` : 'Nicio cursă atribuită încă'} onClick={() => go('loads')} />
+        </StatStrip>
+
+        <div className="dash-grid grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="grid min-w-0 gap-4">
+            <div className="relative min-h-[300px] overflow-hidden rounded-2xl border border-line bg-[linear-gradient(180deg,var(--surface),var(--bg-2))] sm:min-h-[380px]">
+              <EuropeMap routes={routes} box={[-7, 34, 36.5, 58.5]} />
+              <div className="absolute left-4 top-4 flex flex-wrap gap-2"><Pill live>Rute din bursă</Pill><Pill className="font-mono">{routes.length} rute</Pill></div>
+            </div>
+
+            <Card>
+              <CardHeader icon={Sparkles} title="Încărcături recomandate" sub={d.recBasis} />
+              {d.rec.length === 0 ? <EmptyState icon={Sparkles} title="Nicio recomandare acum">{session.canBid ? 'Publică un camion liber ca să primești potriviri după tip și locație.' : 'Nu există licitații deschise.'}</EmptyState> : (
+                <ul className="mini-list divide-y divide-line">
+                  {d.rec.map((l) => { const p = currentPrice(l); return (
+                    <li key={l.id} className="flex cursor-pointer items-center gap-4 px-5 py-3 transition-colors hover:bg-surface-2" {...openOnClick(() => onOpen(l))}>
+                      <div className="grid min-w-0 flex-1 gap-1">
+                        <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} />
+                        <span className="text-[12.5px] text-muted">{l.weight ? `${l.weight} t · ` : ''}{vehicleLabels(l)} · încărcare {l.loadDate ? l.loadDate.split('-').reverse().slice(0, 2).join('.') : '—'} {l.demo && <DemoBadge />}</span>
+                      </div>
+                      <div className="meta-r shrink-0 text-right"><b className="block font-mono text-[14.5px] font-semibold tnum">{p.sealed ? 'ascuns' : money(p.v)}</b><span className="font-mono text-[12px] text-muted tnum">{p.v && l.distanceKm ? `${(p.v / l.distanceKm).toFixed(2)} €/km` : p.label}</span></div>
+                    </li>
+                  ); })}
+                </ul>
+              )}
+            </Card>
+
+            <Card>
+              <CardHeader icon={Activity} title="Curse recente" sub="anunțuri noi" />
+              {d.recent.length === 0 ? <EmptyState icon={Inbox} title="Nicio activitate" /> : (
+                <div className="scroll-thin overflow-x-auto">
+                  <table className="activity w-full border-collapse text-[13px]">
+                    <thead><tr className="border-b border-line"><th className={th}>Tip</th><th className={th}>Rută</th><th className={cn(th, 'text-right')}>Publicat</th></tr></thead>
+                    <tbody>
+                      {d.recent.map((l) => (
+                        <tr key={l.id} className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-2" {...openOnClick(() => onOpen(l))}>
+                          <td className="whitespace-nowrap px-4 py-2.5"><span className="dot inline-flex items-center gap-2 text-fg-2">{l.source === 'facebook' ? <Share2 className="size-3.5 text-info" aria-hidden /> : l.kind === 'load' ? <Package className="size-3.5 text-brand" aria-hidden /> : <Truck className="size-3.5 text-emerald" aria-hidden />}{l.kind === 'load' ? 'Încărcare' : 'Camion liber'}</span></td>
+                          <td className="px-4 py-2.5 font-medium">{l.kind === 'load' ? `${placeLabel(l.fromCity, l.fromPostalCode) || '?'} → ${placeLabel(l.toCity, l.toPostalCode) || l.toCountry || '?'}` : `${placeLabel(l.locCity, l.locPostalCode) || '?'} → ${placeLabel(l.destCity, l.destPostalCode) || 'oriunde'}`}</td>
+                          <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono text-[12px] text-muted tnum">{timeAgo(l.createdAt)}{l.source === 'facebook' ? ' · Facebook' : ''}{l.demo ? ' · demonstrativ' : ''}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
           </div>
-          <button className="btn primary" onClick={() => go(session.loggedIn ? 'account' : 'signup')}>{session.loggedIn ? 'Înregistrează firma' : 'Creează cont gratuit'}</button>
-        </div>
-      )}
 
-      <div className="kpis">
-        <Kpi icon={Package} label="Încărcături disponibile" value={d.loads.length} sub={`${d.fb} din Facebook · ${d.demoLoads} demonstrative`} onClick={() => go('loads')} />
-        <Kpi icon={Gavel} label="Licitații active" value={d.auctions.length} sub={`${d.soon.filter((l) => Date.parse(l.bidDeadline) - api.serverNow() < 3 * 3600e3).length} se închid în < 3 h · ${d.demoAuctions} demonstrative`} onClick={() => go('loads')} />
-        <Kpi icon={Truck} label="Camioane disponibile" value={d.trucks.length} sub={`${d.demoTrucks} demonstrative`} onClick={() => go('trucks')} />
-        <Kpi icon={Euro} label="Medie EUR/km (curse atribuite)" value={d.avgKm ? d.avgKm.toFixed(2) : '—'} unit={d.avgKm ? '€/km' : ''}
-          sub={d.avgKm ? `${d.awarded.length} curse${d.awardedDemo ? `, din care ${d.awardedDemo} demonstrative` : ''} · ${d.period ? `${fmtD(d.period[0])}–${fmtD(d.period[1])}` : ''}` : 'Nicio cursă atribuită încă'} onClick={() => go('loads')} />
-      </div>
-
-      <div className="dash-grid">
-        <div>
-          <div className="card">
-            <div className="card-head"><Clock className="ico" aria-hidden /><h2>Licitații care expiră curând</h2><span className="right"><button className="link small" onClick={() => go('loads')}>Toate <ArrowRight className="ico-sm" aria-hidden style={{ verticalAlign: -2 }} /></button></span></div>
-            {d.soon.length === 0 ? <EmptyState icon={Gavel} title="Nicio licitație deschisă acum">Licitațiile noi apar aici în timp real.</EmptyState> : (
-              <ul className="mini-list">
-                {d.soon.map((l) => { const p = currentPrice(l); return (
-                  <li key={l.id} {...openOnClick(() => onOpen(l))}>
-                    <div className="grow" style={{ display: 'grid', gap: 2 }}>
+          <div className="grid min-w-0 gap-4">
+            <Card>
+              <CardHeader icon={Clock} title="Licitații live" sub="se închid în curând" action={<button className="link inline-flex items-center gap-1 text-[12.5px] font-semibold text-brand-fg hover:underline" onClick={() => go('loads', 'licitatii')}>Toate <ArrowRight className="size-3.5" aria-hidden /></button>} />
+              {d.soon.length === 0 ? <EmptyState icon={Gavel} title="Nicio licitație deschisă acum">Licitațiile noi apar aici în timp real.</EmptyState> : (
+                <ul className="mini-list divide-y divide-line">
+                  {d.soon.map((l) => { const p = currentPrice(l); return (
+                    <li key={l.id} className="grid cursor-pointer grid-cols-[1fr_auto] gap-x-3 gap-y-1 px-5 py-3 transition-colors hover:bg-surface-2" {...openOnClick(() => onOpen(l))}>
                       <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} />
-                      <span className="muted small">{l.distanceKm ? `${l.distanceKm} km · ` : ''}{vehicleLabels(l)} · {l.bidCount || 0} oferte {l.demo && <DemoBadge />}</span>
-                    </div>
-                    <div className="meta-r"><b>{p.sealed ? 'ascuns' : money(p.v)}</b><Countdown iso={l.bidDeadline} compact /></div>
-                  </li>
-                ); })}
-              </ul>
-            )}
-          </div>
+                      <b className="text-right font-mono text-[14px] font-semibold tnum">{p.sealed ? 'ascuns' : money(p.v)}</b>
+                      <span className="text-[12px] text-muted">{l.distanceKm ? `${l.distanceKm} km · ` : ''}{vehicleLabels(l)} · <span className="tnum">{l.bidCount || 0}</span> oferte {l.demo && <DemoBadge />}</span>
+                      <span className="text-right"><Countdown iso={l.bidDeadline} compact /></span>
+                    </li>
+                  ); })}
+                </ul>
+              )}
+            </Card>
 
-          <div className="card">
-            <div className="card-head"><Sparkles className="ico" aria-hidden /><h2>Încărcături recomandate</h2><span className="sub">{d.recBasis}</span></div>
-            {d.rec.length === 0 ? <EmptyState icon={Sparkles} title="Nicio recomandare acum">{session.canBid ? 'Publică un camion liber ca să primești potriviri după tip și locație.' : 'Nu există licitații deschise.'}</EmptyState> : (
-              <ul className="mini-list">
-                {d.rec.map((l) => { const p = currentPrice(l); return (
-                  <li key={l.id} {...openOnClick(() => onOpen(l))}>
-                    <div className="grow" style={{ display: 'grid', gap: 2 }}>
-                      <RouteText from={placeLabel(l.fromCity, l.fromPostalCode)} fromC={l.fromCountry} to={placeLabel(l.toCity, l.toPostalCode)} toC={l.toCountry} />
-                      <span className="muted small">{l.weight ? `${l.weight} t · ` : ''}{vehicleLabels(l)} · încărcare {l.loadDate ? l.loadDate.split('-').reverse().slice(0, 2).join('.') : '—'} {l.demo && <DemoBadge />}</span>
-                    </div>
-                    <div className="meta-r"><b>{p.sealed ? 'ascuns' : money(p.v)}</b><span className="muted">{p.v && l.distanceKm ? `${(p.v / l.distanceKm).toFixed(2)} €/km` : p.label}</span></div>
-                  </li>
-                ); })}
-              </ul>
-            )}
-          </div>
-        </div>
-
-        <div>
-          <div className="card">
-            <div className="card-head"><TrendingUp className="ico" aria-hidden /><h2>Statisticile mele</h2></div>
-            {mine ? <div className="stat-rows">{mine.map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
-              : <EmptyState icon={User} title="Fără statistici personale">{session.loggedIn ? 'Înregistrează o firmă ca să vezi ofertele și cursele tale.' : 'Intră în cont ca să vezi ofertele și cursele tale.'}</EmptyState>}
-            {mine && <button className="btn small wide" style={{ marginTop: 10 }} onClick={() => go('mine')}>Vezi cursele mele</button>}
-          </div>
-
-          <div className="card">
-            <div className="card-head"><Activity className="ico" aria-hidden /><h2>Activitate recentă</h2><span className="sub">anunțuri noi</span></div>
-            {d.recent.length === 0 ? <EmptyState icon={Inbox} title="Nicio activitate" /> : (
-              <ul className="activity">
-                {d.recent.map((l) => (
-                  <li key={l.id} {...openOnClick(() => onOpen(l))} style={{ cursor: 'pointer' }}>
-                    <span className="dot">{l.source === 'facebook' ? <Share2 className="ico-sm" aria-hidden /> : l.kind === 'load' ? <Package className="ico-sm" aria-hidden /> : <Truck className="ico-sm" aria-hidden />}</span>
-                    <div className="grow">
-                      <div>{l.kind === 'load' ? 'Încărcare' : 'Camion liber'} {l.kind === 'load' ? `${placeLabel(l.fromCity, l.fromPostalCode) || '?'} → ${placeLabel(l.toCity, l.toPostalCode) || l.toCountry || '?'}` : `${placeLabel(l.locCity, l.locPostalCode) || '?'} → ${placeLabel(l.destCity, l.destPostalCode) || 'oriunde'}`}</div>
-                      <div className="muted small">{timeAgo(l.createdAt)}{l.source === 'facebook' ? ' · Facebook' : ''}{l.demo ? ' · demonstrativ' : ''}</div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <Card>
+              <CardHeader icon={TrendingUp} title="Statisticile mele" />
+              {mine ? <div className="stat-rows divide-y divide-line">{mine.map(([k, v]) => <div key={k} className="flex items-baseline justify-between gap-3 px-5 py-2.5 text-[13px]"><span className="text-muted">{k}</span><b className="font-mono text-[15px] font-semibold tnum">{v}</b></div>)}</div>
+                : <EmptyState icon={User} title="Fără statistici personale">{session.loggedIn ? 'Înregistrează o firmă ca să vezi ofertele și cursele tale.' : 'Intră în cont ca să vezi ofertele și cursele tale.'}</EmptyState>}
+              {mine && <div className="border-t border-line p-3"><Button className="w-full" size="sm" onClick={() => go('mine')}>Vezi cursele mele</Button></div>}
+            </Card>
           </div>
         </div>
       </div>
+      <Recommended />
     </section>
   );
 }

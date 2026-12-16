@@ -1,6 +1,7 @@
 // Termeni și condiții + Politica de confidențialitate (versiunea curentă se salvează la acceptare, cu data și ora).
 import * as api from '../data/api';
 import { analyticsEnabled } from '../data/analytics';
+import { Badge } from './kit';
 import { OPERATOR, CONTACT_EMAIL, CONTACT_PHONE, shown } from '../data/site-info';
 
 const OP = `${shown(OPERATOR.name)} (CUI ${shown(OPERATOR.cui)}, Reg. Com. ${shown(OPERATOR.regCom)}, sediul: ${shown(OPERATOR.address)})`;
@@ -34,11 +35,20 @@ export default function LegalPage({ kind }) {
   const terms = kind === 'terms';
   const list = terms ? TERMS : PRIVACY;
   return (
-    <article className="card narrow legal" data-testid={terms ? 'terms-page' : 'privacy-page'}>
-      <h1>{terms ? 'Termeni și condiții' : 'Politica de confidențialitate'}</h1>
-      <p className="small muted">Versiunea {api.TERMS_VERSION}</p>
-      <p className="legal-draft" data-testid="legal-draft"><b>Document în curs de revizuire juridică.</b> Textul descrie fidel cum funcționează platforma, dar urmează să fie verificat de un avocat; versiunea finală va fi publicată aici, cu dată nouă, și ți se va cere din nou acceptul dacă se schimbă ceva important.</p>
-      {list.map(([h, p]) => (<section key={h}><h2>{h}</h2><p>{p}</p></section>))}
+    <article className="mx-auto max-w-3xl animate-fade-up" data-testid={terms ? 'terms-page' : 'privacy-page'}>
+      <header className="mb-6 border-b border-line pb-6">
+        <Badge tone="outline" className="mb-3 font-mono tnum">Versiunea {api.TERMS_VERSION}</Badge>
+        <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.03em] sm:text-[36px]">{terms ? 'Termeni și condiții' : 'Politica de confidențialitate'}</h1>
+      </header>
+      <p className="mb-8 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-[13.5px] leading-relaxed text-fg-2" data-testid="legal-draft"><b className="text-warn">Document în curs de revizuire juridică.</b> Textul descrie fidel cum funcționează platforma, dar urmează să fie verificat de un avocat; versiunea finală va fi publicată aici, cu dată nouă, și ți se va cere din nou acceptul dacă se schimbă ceva important.</p>
+      <div className="space-y-7">
+        {list.map(([h, p], i) => (
+          <section key={h} className="grid gap-1 sm:grid-cols-[2.5rem_1fr] sm:gap-x-3">
+            <span className="font-mono tnum text-[12px] leading-8 text-faint">{String(i + 1).padStart(2, '0')}</span>
+            <div><h2 className="font-display text-[18px] font-semibold tracking-[-0.01em]">{h}</h2><p className="mt-1.5 text-[15px] leading-[1.75] text-fg-2">{p}</p></div>
+          </section>
+        ))}
+      </div>
     </article>
   );
 }

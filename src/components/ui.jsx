@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowRight, Ban, CheckCircle2, Circle, CircleCheck, Cloc
 import { serverNow } from '../data/clock';
 import { FLAGS } from '../data/flags';
 import { countryName } from '../data/constants';
+import { cn } from './kit/cn';
 
 export const money = (n) => (n == null || n === '' ? '—' : `${Number(n).toLocaleString('ro-RO')} €`);
 export const perKmText = (price, km) => (price && km ? `${(Number(price) / Number(km)).toFixed(2)} €/km` : '');
@@ -40,19 +41,19 @@ export function Countdown({ iso, compact }) {
   const r = remaining(iso, now);
   const urgent = r && Date.parse(iso) - now < URGENT_MS;
   return (
-    <span className={`countdown${urgent ? ' urgent' : ''}${r ? '' : ' closed'}`} aria-label={r ? `Timp rămas ${r}` : 'Licitație încheiată'}>
-      <Clock className="ico-sm" aria-hidden /> {r ? (compact ? r.replace(/ \d+s$/, '') : r) : 'Încheiată'}
+    <span className={cn('countdown inline-flex items-center gap-1.5 whitespace-nowrap font-mono text-[12.5px] tnum', urgent ? 'urgent text-brand' : r ? 'text-fg-2' : 'closed text-muted')} aria-label={r ? `Timp rămas ${r}` : 'Licitație încheiată'}>
+      <Clock className="size-3.5 shrink-0" aria-hidden /> {r ? (compact ? r.replace(/ \d+s$/, '') : r) : 'Încheiată'}
     </span>
   );
 }
 
 export function Stars({ value, count, small }) {
-  if (value == null) return <span className="stars muted">fără evaluări</span>;
+  if (value == null) return <span className="stars text-[12.5px] text-muted">fără evaluări</span>;
   const full = Math.round(value);
   return (
-    <span className={`stars${small ? ' small' : ''}`} title={`${value} din 5`} aria-label={`Rating ${Number(value).toFixed(1)} din 5`}>
-      {[1, 2, 3, 4, 5].map((i) => <Star key={i} className={`ico-sm${i <= full ? '' : ' off'}`} fill={i <= full ? 'currentColor' : 'none'} aria-hidden style={{ verticalAlign: -2 }} />)}
-      <b> {Number(value).toFixed(1)}</b>{count != null && <span className="muted"> ({count})</span>}
+    <span className={cn('stars inline-flex items-center gap-0.5 text-amber-500', small ? 'text-[12px]' : 'text-[13px]')} title={`${value} din 5`} aria-label={`Rating ${Number(value).toFixed(1)} din 5`}>
+      {[1, 2, 3, 4, 5].map((i) => <Star key={i} className={cn(small ? 'size-3' : 'size-3.5', i > full && 'text-faint')} fill={i <= full ? 'currentColor' : 'none'} aria-hidden />)}
+      <b className="ml-1 font-mono font-medium text-fg tnum">{Number(value).toFixed(1)}</b>{count != null && <span className="text-muted"> ({count})</span>}
     </span>
   );
 }
@@ -76,12 +77,12 @@ export function VerifyBadges({ c, full }) {
   }
   const Ico = (ok, cls) => (ok ? CircleCheck : cls ? Ban : Circle);
   return (
-    <span className="vbadges">
-      {c.isTest && <span className="vbadge test" title="Cont de test – nu este o firmă reală verificată">Cont de test</span>}
+    <span className={cn('vbadges flex flex-wrap gap-1.5', full && 'flex-col items-start')}>
+      {c.isTest && <span className="vbadge test inline-flex h-6 items-center rounded-md border border-warn/30 bg-warn-soft px-2 text-[12px] font-medium text-warn" title="Cont de test – nu este o firmă reală verificată">Cont de test</span>}
       {items.map(([ok, label, title, cls]) => {
         if (!(full || ok || cls)) return null;
         const I = Ico(ok, cls);
-        return <span key={label} className={`vbadge ${ok ? 'ok' : cls || 'na'}`} title={title}><I className="ico-sm" aria-hidden /> {full ? title : label}</span>;
+        return <span key={label} className={cn(`vbadge ${ok ? 'ok' : cls || 'na'} inline-flex min-h-6 items-center gap-1.5 rounded-md border px-2 py-0.5 text-[12px] font-medium`, ok ? 'border-ok/25 bg-ok-soft text-ok' : cls ? 'border-bad/25 bg-bad-soft text-bad' : 'border-line-2 bg-surface-2 text-muted')} title={title}><I className="size-3.5 shrink-0" aria-hidden /> {full ? title : label}</span>;
       })}
     </span>
   );
@@ -96,7 +97,8 @@ export function loadStatusLabel(l, now = serverNow()) {
 export function StatusChip({ l }) {
   const label = loadStatusLabel(l);
   const cls = { 'Licitație deschisă': 'open', 'Licitație închisă': 'closed', Publicat: 'open', Atribuit: 'awarded', 'În tranzit': 'transit', Livrat: 'done', Anulat: 'closed' }[label] || '';
-  return <span className={`status-chip ${cls}`}>{label}</span>;
+  const tone = { open: 'border-ok/25 bg-ok-soft text-ok', closed: 'border-line-2 bg-surface-2 text-muted', awarded: 'border-brand/30 bg-brand-soft text-brand-fg', transit: 'border-info/25 bg-info-soft text-info', done: 'border-ok/25 bg-ok-soft text-ok' }[cls] || 'border-line-2 bg-surface-2 text-fg-2';
+  return <span className={cn(`status-chip ${cls} inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[12px] font-semibold`, tone)}>{cls === 'open' && <span className="size-1.5 rounded-full bg-current" aria-hidden />}{label}</span>;
 }
 export const BID_STATUS = { activa: 'Activă', contraoferta: 'Contraofertă', acceptata: 'Acceptată', respinsa: 'Respinsă', retrasa: 'Retrasă' };
 
@@ -108,52 +110,53 @@ const LOGO_RATIO = { mark: 277 / 192, wordmark: 599 / 160, full: 898 / 240 };
 export function Logo({ variant = 'mark', height = 30, onDark = false, className = '' }) {
   const src = (dark) => `${import.meta.env.BASE_URL}brand/logo-${variant}${dark ? '-dark' : ''}.png`;
   const dims = { height, width: Math.round(height * LOGO_RATIO[variant]) };
-  if (onDark) return <img className={`logo ${className}`} src={src(true)} alt="CargoBursa" {...dims} decoding="async" />;
+  if (onDark) return <img className={cn('logo block h-auto max-w-full', className)} src={src(true)} alt="CargoBursa" {...dims} decoding="async" />;
   return (
-    <span className={`logo ${className}`} role="img" aria-label="CargoBursa">
-      <img className="logo-light" src={src(false)} alt="" {...dims} decoding="async" />
-      <img className="logo-dark" src={src(true)} alt="" {...dims} decoding="async" />
+    <span className={cn('logo inline-flex shrink-0 leading-none', className)} role="img" aria-label="CargoBursa">
+      <img className="logo-light block h-auto max-w-full dark:hidden" src={src(false)} alt="" {...dims} decoding="async" />
+      <img className="logo-dark hidden h-auto max-w-full dark:block" src={src(true)} alt="" {...dims} decoding="async" />
     </span>
   );
 }
 
 export function Flag({ code }) {
   const src = FLAGS[code];
-  if (!src) return code ? <span className="badge" style={{ height: 16, padding: '0 4px' }}>{code}</span> : null;
-  return <img className="flag" src={src} alt={countryName(code)} title={countryName(code)} width="18" height="12" loading="lazy" />;
+  if (!src) return code ? <span className="inline-flex h-4 items-center rounded border border-line-2 px-1 font-mono text-[10px] text-fg-2">{code}</span> : null;
+  return <img className="flag inline-block h-3 w-[18px] shrink-0 rounded-[2px] object-cover shadow-[0_0_0_1px_rgb(0_0_0/.08)]" src={src} alt={countryName(code)} title={countryName(code)} width="18" height="12" loading="lazy" />;
 }
 export function Place({ city, country, sub }) {
   return (
-    <span className="place"><Flag code={country} /><b>{city || countryName(country) || 'nespecificat'}</b>{sub ? <small>{sub}</small> : country ? <small>{country}</small> : null}</span>
+    <span className="place inline-flex min-w-0 items-center gap-1.5"><Flag code={country} /><b className="truncate font-semibold text-fg">{city || countryName(country) || 'nespecificat'}</b>{sub ? <small className="truncate text-[12px] text-muted">{sub}</small> : country ? <small className="font-mono text-[11px] text-muted">{country}</small> : null}</span>
   );
 }
 export function RouteText({ from, fromC, to, toC }) {
   return (
-    <span className="route-txt"><Place city={from} country={fromC} /><ArrowRight className="ico-sm sep" aria-hidden /><Place city={to} country={toC} /></span>
+    <span className="route-txt inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1"><Place city={from} country={fromC} /><ArrowRight className="size-3.5 shrink-0 text-faint" aria-hidden /><Place city={to} country={toC} /></span>
   );
 }
 
 export function DemoBadge({ title = 'Date demonstrative – nu sunt tranzacții reale' }) {
-  return <span className="badge demo" title={title}>Date demonstrative</span>;
+  return <span className="badge demo inline-flex h-5 items-center rounded border border-amber-500/40 bg-amber-500/10 px-1.5 font-mono text-[10.5px] font-semibold text-amber-600 dark:text-amber-400" title={title} aria-label={title}>D</span>;
 }
 
 export function TestBadge({ title = 'Cont de test – nu este o firmă reală verificată' }) {
-  return <span className="badge test" title={title}>Cont de test</span>;
+  return <span className="badge test inline-flex h-5 items-center rounded border border-warn/30 bg-warn-soft px-1.5 text-[11px] font-medium text-warn" title={title}>Cont de test</span>;
 }
 
 export function EmptyState({ icon: I = Info, title, children, action }) {
   return (
-    <div className="empty-state" role="status">
-      <div className="ico-wrap"><I className="ico" aria-hidden /></div>
-      {title && <b>{title}</b>}
-      {children && <p>{children}</p>}
-      {action}
+    <div className="empty-state flex flex-col items-center gap-2 px-6 py-12 text-center" role="status">
+      <div className="mb-1 grid size-12 place-items-center rounded-2xl border border-line bg-surface-2 text-muted"><I className="size-5" aria-hidden /></div>
+      {title && <b className="max-w-md font-display text-[16px] font-semibold text-fg">{title}</b>}
+      {children && <p className="max-w-md text-[13.5px] leading-relaxed text-muted">{children}</p>}
+      {action && <div className="mt-2">{action}</div>}
     </div>
   );
 }
 
 export function Skeleton({ rows = 5, kind = 'row' }) {
-  return <div aria-busy="true" aria-label="Se încarcă">{Array.from({ length: rows }, (_, i) => <div key={i} className={`sk sk-${kind}`} />)}</div>;
+  const h = { row: 'h-14', kpi: 'h-24', line: 'h-4' }[kind] || 'h-14';
+  return <div aria-busy="true" aria-label="Se încarcă" className="grid gap-2 p-1">{Array.from({ length: rows }, (_, i) => <div key={i} className={cn(`sk sk-${kind} animate-pulse rounded-xl bg-surface-2`, h)} />)}</div>;
 }
 
 /* ---------- toasts ---------- */
@@ -172,13 +175,13 @@ export function ToastProvider({ children }) {
   return (
     <ToastCtx.Provider value={api}>
       {children}
-      <div className="toasts" aria-live="polite" role="status">
+      <div className="toasts fixed inset-x-3 bottom-[88px] z-[100] flex flex-col items-center gap-2 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:items-end" aria-live="polite" role="status">
         {list.map((t) => {
           const Ic = I[t.type] || Info;
           return (
-            <div key={t.id} className={`toast ${t.type}`}>
-              <Ic className="ico" aria-hidden /><span className="grow">{t.text}</span>
-              <button className="fav-btn" aria-label="Închide notificarea" onClick={() => setList((l) => l.filter((x) => x.id !== t.id))}><X className="ico-sm" /></button>
+            <div key={t.id} className={cn(`toast ${t.type} flex w-full max-w-sm animate-fade-up items-start gap-3 rounded-xl border border-line-2 bg-surface px-4 py-3 text-[13.5px] text-fg shadow-pop`)}>
+              <Ic className={cn('mt-0.5 size-4 shrink-0', { ok: 'text-ok', err: 'text-bad', info: 'text-brand' }[t.type])} aria-hidden /><span className="min-w-0 flex-1">{t.text}</span>
+              <button className="fav-btn -m-1 grid size-6 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg" aria-label="Închide notificarea" onClick={() => setList((l) => l.filter((x) => x.id !== t.id))}><X className="size-3.5" /></button>
             </div>
           );
         })}
