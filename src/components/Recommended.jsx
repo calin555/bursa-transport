@@ -9,7 +9,9 @@ export default function Recommended() {
       <div className="reco-grid">
         {RECOMMENDED.map((r) => (
           <a key={r.id} className="reco-item" href={r.url} target="_blank" rel="noopener noreferrer">
-            <span className="reco-mark" style={{ background: r.color }} aria-hidden>{r.short}</span>
+            {r.logo
+              ? <span className="reco-logo"><img src={`${import.meta.env.BASE_URL}${r.logo}`} alt={`Logo ${r.name}`} loading="lazy" /></span>
+              : <span className="reco-mark" style={{ background: r.color }} aria-hidden>{r.short}</span>}
             <span className="reco-txt"><b>{r.name}</b><span className="muted small">{r.desc}</span></span>
             <ExternalLink className="ico-sm reco-ext" aria-hidden />
           </a>

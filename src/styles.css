@@ -836,5 +836,7 @@ section > h2 { margin: 20px 0 8px; } section > h2:first-of-type { margin-top: 4p
 .reco-item { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; background: var(--surface); }
 .reco-item:hover { border-color: var(--primary); }
 .reco-mark { flex: 0 0 48px; height: 48px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: .8rem; letter-spacing: .02em; }
+.reco-logo { flex: 0 0 72px; height: 56px; border-radius: 10px; background: #fff; display: grid; place-items: center; padding: 4px; border: 1px solid var(--line); }
+.reco-logo img { max-width: 62px; max-height: 46px; width: auto; height: auto; object-fit: contain; display: block; }
 .reco-txt { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .reco-ext { color: var(--faint); }
