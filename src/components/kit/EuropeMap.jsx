@@ -24,7 +24,7 @@ const LAND = [
   [55.7, 12.6], [56.2, 9.5], [57.7, 12], [59.3, 18.1], [58.4, 15.6], [56.1, 13.6], [59.9, 10.8], [60.4, 5.3], [61.5, 10], [60.2, 24.9], [61.5, 23.8], [60.7, 15],
 ];
 
-function MapSvg({ routes = [], width = 760, height = 520, box = [-11, 34, 35.5, 60.5], labels = true, dot = 1.25, step = 0.55, animate = true }) {
+function MapSvg({ routes = [], width = 760, height = 520, box = [-11, 34, 35.5, 60.5], labels = true, dot = 1.25, step = 0.55, animate = true, align = 'xMidYMid' }) {
   const [lo0, lo1, la0, la1] = box;
   const X = (lo) => ((lo - lo0) / (lo1 - lo0)) * width;
   const Y = (la) => ((la1 - la) / (la1 - la0)) * height;
@@ -46,7 +46,7 @@ function MapSvg({ routes = [], width = 760, height = 520, box = [-11, 34, 35.5, 
   for (const p of paths) { cities.set(`${p.x1},${p.y1}`, [p.x1, p.y1, p.fromLabel]); cities.set(`${p.x2},${p.y2}`, [p.x2, p.y2, p.toLabel]); }
   const color = (k) => (k === 'truck' ? 'var(--color-emerald)' : 'var(--color-orange)');
   return (
-    <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full" aria-hidden>
+    <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio={`${align} slice`} className="absolute inset-0 size-full" aria-hidden>
       <g fill="var(--land)">{dots.map(([x, y], i) => <circle key={i} cx={x.toFixed(1)} cy={y.toFixed(1)} r={dot} />)}</g>
       {paths.map((p) => (
         <g key={p.id || p.i}>

@@ -73,7 +73,7 @@
   --ok: #059669; --ok-soft: #e7f8f1; --warn: #b45309; --warn-soft: #fef3e2; --bad: #dc2626; --bad-soft: #fdecec;
   --info: #1d4ed8; --info-soft: #e8efff;
   --rail: #0b1120; --rail-2: #172554; --rail-fg: #a5b1c8;
-  --land: rgb(23 37 84 / .16);
+  --land: rgb(23 37 84 / .22);
   color-scheme: light;
 }
 [data-theme='dark'] {
@@ -84,7 +84,7 @@
   --ok: #34d399; --ok-soft: rgb(16 185 129 / .13); --warn: #fbbf24; --warn-soft: rgb(245 158 11 / .13); --bad: #fb7185; --bad-soft: rgb(244 63 94 / .13);
   --info: #93b4ff; --info-soft: rgb(59 130 246 / .14);
   --rail: #080d1a; --rail-2: #162038; --rail-fg: #8b98b2;
-  --land: rgb(148 163 184 / .3);
+  --land: rgb(148 163 184 / .34);
   color-scheme: dark;
 }
 
