@@ -8,6 +8,7 @@ import { CONTACT_EMAIL, OPERATOR, mailtoHref, shown } from '../data/site-info';
 import { biddingOpen } from '../data/api';
 import { Logo, RouteText, timeAgo } from './ui';
 import { openOnClick } from '../utils';
+import Recommended from './Recommended';
 
 // Prima pagină pentru vizitatorii neautentificați (/). Doar date reale (vezi realLoads în data/landing.js);
 // numerele se afișează doar când sunt > 0 (fără „0 licitații” mari pe ecran).
@@ -95,6 +96,7 @@ export default function Landing({ items, go, onOpen }) {
         <div><Globe2 className="ico-sm" aria-hidden /><span>Transport rutier în România și în Uniunea Europeană · prețuri în EUR</span></div>
         <div><BadgeCheck className="ico-sm" aria-hidden /><span>12 luni gratuit pentru primii înscriși, fără card bancar. Poți vedea cursele fără cont.</span></div>
       </div>
+      <Recommended />
     </section>
   );
 }

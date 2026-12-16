@@ -8,6 +8,7 @@ import { currentPrice } from './ListingsPage';
 import { Countdown, DemoBadge, EmptyState, RouteText, money, timeAgo } from './ui';
 import { openOnClick } from '../utils';
 import { isGroupage } from '../data/groupage';
+import Recommended from './Recommended';
 
 const AWARDED = ['atribuit', 'in_tranzit', 'livrat'];
 
@@ -196,6 +197,7 @@ export default function Dashboard({ items, session, go, onOpen }) {
           </div>
         </div>
       </div>
+      <Recommended />
     </section>
   );
 }
