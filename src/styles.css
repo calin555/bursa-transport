@@ -866,3 +866,21 @@ section > h2 { margin: 20px 0 8px; } section > h2:first-of-type { margin-top: 4p
   .lcard-act .countdown.urgent { background: var(--red-soft); }
   .lcard-act > .btn, .lcard-act > .qb > .btn { border-radius: 10px; padding: 10px; }
 }
+
+/* Varianta B (aleasă): căutare pe fundal bleumarin cu accent portocaliu, carduri cu bară portocalie */
+.qs { background: linear-gradient(150deg, #0f172a, #1e3a8a); border: 0; color: #fff; }
+.qs .field-label { color: #cbd5e1; }
+.qs input { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); color: #fff; color-scheme: dark; }
+.qs input::placeholder { color: #94a3b8; }
+.qs-tabs { background: rgba(255,255,255,.08); }
+.qs-tabs button { color: #cbd5e1; }
+.qs-tabs button.on { background: #f97316; color: #fff; box-shadow: none; }
+.qs .btn.primary.qs-go { background: #f97316; border-color: #f97316; color: #fff; }
+.qs .btn.primary.qs-go:hover { background: #ea580c; border-color: #ea580c; }
+.qs .qs-reset { color: #fdba74; }
+@media (max-width: 960px) {
+  .board-cards .lcard { border-left: 5px solid #f97316; border-radius: 10px; }
+  .lc-price b { color: #ea580c; }
+  .lcard-act > .btn.primary, .lcard-act > .qb > .btn.primary { background: #0f172a; border-color: #0f172a; color: #fff; }
+  [data-theme='dark'] .lcard-act > .btn.primary, [data-theme='dark'] .lcard-act > .qb > .btn.primary { background: #f97316; border-color: #f97316; }
+}
