@@ -77,6 +77,31 @@ function QuickBid({ l, session, go, onDone }) {
   );
 }
 
+// Căutare rapidă (sus pe pagină): Mărfuri / Camioane, încărcare, descărcare, de la data, tone; aplică la „Caută”.
+function QuickSearch({ isLoad, f, setF, go }) {
+  const [d, setD] = useState({ from: f.from, to: f.to, dateFrom: f.dateFrom, minWeight: f.minWeight });
+  useEffect(() => { setD({ from: f.from, to: f.to, dateFrom: f.dateFrom, minWeight: f.minWeight }); }, [f.from, f.to, f.dateFrom, f.minWeight]);
+  const ch = (k) => (e) => setD({ ...d, [k]: k === 'minWeight' ? e.target.value.replace(/[^\d.,]/g, '') : e.target.value });
+  const active = f.from || f.to || f.dateFrom || f.minWeight;
+  const submit = (e) => { e.preventDefault(); setF({ ...f, ...d, from: d.from.trim(), to: d.to.trim() }); };
+  return (
+    <form className="card qs" onSubmit={submit} role="search" aria-label={isLoad ? 'Caută marfă' : 'Caută camion'} data-testid="quick-search">
+      <div className="qs-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={isLoad} className={isLoad ? 'on' : ''} onClick={() => !isLoad && go?.('loads')}>Mărfuri</button>
+        <button type="button" role="tab" aria-selected={!isLoad} className={!isLoad ? 'on' : ''} onClick={() => isLoad && go?.('trucks')}>Camioane</button>
+      </div>
+      <div className="qs-grid">
+        <label className="field qs-wide"><span className="field-label">{isLoad ? 'Încărcare' : 'Locația camionului'}</span><input value={d.from} onChange={ch('from')} placeholder="oraș sau țară, ex. Cluj" /></label>
+        <label className="field qs-wide"><span className="field-label">{isLoad ? 'Descărcare' : 'Destinație'}</span><input value={d.to} onChange={ch('to')} placeholder="oraș sau țară, ex. Germania" /></label>
+        <label className="field"><span className="field-label">Începând cu data de</span><input type="date" value={d.dateFrom} onChange={ch('dateFrom')} /></label>
+        <label className="field"><span className="field-label">Tone (minim)</span><input inputMode="decimal" value={d.minWeight} onChange={ch('minWeight')} placeholder="ex. 10" /></label>
+      </div>
+      <button className="btn primary qs-go" type="submit"><Search className="ico-sm" aria-hidden /> {isLoad ? 'Caută marfă' : 'Caută camion'}</button>
+      {active && <button type="button" className="link small qs-reset" onClick={() => setF({ ...f, from: '', to: '', dateFrom: '', minWeight: '' })}><X className="ico-sm" aria-hidden /> Șterge căutarea</button>}
+    </form>
+  );
+}
+
 function SortTh({ k, sort, setSort, children, right }) {
   const [key, dir] = sort.split(':');
   const on = key === k;
@@ -235,6 +260,8 @@ export default function ListingsPage({ kind, items, onOpen, onAdd, companies = {
           <p className="map-note">Linii drepte între orașe (distanță estimată, nu traseu rutier). Linia întreruptă rar = poziție aproximativă (oraș necunoscut, centrul țării). Primele {routes.length} rezultate.</p>
         </div>
       )}
+
+      <QuickSearch isLoad={isLoad} f={f} setF={setF} go={go} />
 
       <div className="card flush">
         <div className="toolbar">
