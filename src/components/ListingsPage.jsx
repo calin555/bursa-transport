@@ -127,6 +127,14 @@ function SortTh({ k, sort, setSort, children, right }) {
   );
 }
 
+// memoria căutării (sessionStorage; dacă nu e disponibil, pornim de la zero)
+function readSearchMem(key) {
+  try { return JSON.parse(sessionStorage.getItem(key)) || {}; } catch { return {}; }
+}
+function writeSearchMem(key, patch) {
+  try { sessionStorage.setItem(key, JSON.stringify({ ...readSearchMem(key), ...patch })); } catch { /* ignorăm */ }
+}
+
 // etichetă + control în filtrele avansate
 const FL = ({ label, children }) => <label className="block min-w-0"><span className="mb-1.5 block text-[12.5px] font-medium text-fg-2">{label}</span>{children}</label>;
 
@@ -136,9 +144,23 @@ export default function ListingsPage({ kind, preset, items, onOpen, onAdd, compa
   const uid = session.uid;
   const toast = useToast();
   // #/incarcaturi/licitatii (din panou, „Licitații active”): doar licitațiile deschise
-  const [f, setF] = useState(() => (isLoad && preset === 'licitatii' ? { ...emptyFilters, mode: 'auction' } : emptyFilters));
-  const [sort, setSort] = useState(isLoad ? 'deadline:asc' : 'date:asc');
-  const [showFilters, setShowFilters] = useState(false);
+  // căutarea se păstrează pe durata sesiunii: la „înapoi” din detaliu revii la aceleași rezultate
+  const memKey = `bt:search:${kind}:${preset || ''}`;
+  const mem = useRef(null);
+  if (mem.current === null) mem.current = readSearchMem(memKey);
+  const [f, setF] = useState(() => (mem.current.f ? { ...emptyFilters, ...mem.current.f } : isLoad && preset === 'licitatii' ? { ...emptyFilters, mode: 'auction' } : emptyFilters));
+  const [sort, setSort] = useState(() => mem.current.sort || (isLoad ? 'deadline:asc' : 'date:asc'));
+  const [showFilters, setShowFilters] = useState(() => !!mem.current.showFilters);
+  useEffect(() => { writeSearchMem(memKey, { f, sort, showFilters }); }, [memKey, f, sort, showFilters]);
+  // poziția în listă: o salvăm la ieșire și o refacem după ce sosesc rezultatele
+  const scrollDone = useRef(false);
+  useEffect(() => () => writeSearchMem(memKey, { scrollY: window.scrollY }), [memKey]);
+  useEffect(() => {
+    if (scrollDone.current || !items.length) return;
+    scrollDone.current = true;
+    const y = mem.current.scrollY;
+    if (y > 0) requestAnimationFrame(() => window.scrollTo(0, y));
+  }, [items.length]);
   const [showMap, setShowMap] = useState(false);
   const [favs, setFavs] = useState(() => getFavs(uid));
   const [saved, setSaved] = useState(() => getSaved(uid));
