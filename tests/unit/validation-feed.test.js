@@ -40,7 +40,15 @@ describe('feed Facebook (public/data/facebook-posts.json)', () => {
   });
   it('se transformă în anunțuri read-only, fără licitație', () => {
     const list = parseFeed(raw);
-    expect(list.length).toBe(raw.length);
+    // parseFeed deduplică din nou la citire. Dacă fișierul conține duplicate apropiate, ele sunt scoase la citire,
+    // deci nu cerem list.length === raw.length (asta a blocat publicarea pe 17.12); cerem ca tot ce e în listă să vină
+    // din fișier, fără duplicate, și ca fișierul să fie deja deduplicat (import:fb aplică și deduplicarea site-ului).
+    const ids = new Set(raw.map((e) => e && e.id));
+    expect(list.length).toBeLessThanOrEqual(raw.length);
+    for (const l of list) expect(ids.has(l.id)).toBe(true);
+    expect(new Set(list.map((l) => l.id)).size).toBe(list.length);
+    const dropped = raw.filter((e) => e && e.id && !list.some((l) => l.id === e.id)).map((e) => e.id);
+    expect(dropped, 'intrări din feed eliminate la citire (duplicate sau invalide)').toEqual([]);
     for (const l of list) { expect(l.readOnly).toBe(true); expect(l.bidMode).toBe('contact'); expect(l.source).toBe('facebook'); }
     expect(parseFeed(null)).toEqual([]);
     expect(parseFeed([{ id: 'x', type: 'spam' }])).toEqual([]);

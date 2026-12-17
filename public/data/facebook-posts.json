@@ -4121,32 +4121,6 @@
     "phoneHash": "fd62df3eab"
   },
   {
-    "id": "fb-29c055849ca8",
-    "groupName": "BURSA DE TRANSPORT",
-    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
-    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29251357327899079/",
-    "postedAt": "2026-12-13T09:12:00+02:00",
-    "text": "Platforma libera în Constanța cu deplasare în Tara indiferent de ora [contact ascuns]",
-    "type": "truck",
-    "locCity": "Constanța",
-    "locCountry": "RO",
-    "destCity": "",
-    "destCountry": "",
-    "availDate": "",
-    "vehicleType": "platforma",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "Platforma libera în Constanța cu deplasare în Tara indiferent de ora [contact ascuns]",
-    "confidence": 0.6,
-    "missing": [
-      "availDate",
-      "capacity"
-    ],
-    "authorHash": "b9acd4452d",
-    "phoneHash": "f5ca414797"
-  },
-  {
     "id": "fb-c9052a2769c9",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/",

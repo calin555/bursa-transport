@@ -258,9 +258,31 @@ export function runImport(argv = process.argv.slice(2)) {
   });
 
   // duplicate între grupuri (aceeași persoană, aceeași cursă) – înainte de eliminarea autorului/telefonului
-  const dedup = dedupeFeed([...added, ...kept].map((e) => ({ ...e, postedAt: normalizePostedAt(englishDateToIso(e.postedAt)) })));
+  let dedup = dedupeFeed([...added, ...kept].map((e) => ({ ...e, postedAt: normalizePostedAt(englishDateToIso(e.postedAt)) })));
   stats.crossGroupDuplicates = dedup.removed.length;
+
+  // Site-ul aplică din nou dedupeFeed la citire (parseFeed din src/data/feed.js), pe anunțurile transformate de
+  // feedToListing, care nu mai au postedAt, deci fereastra de zile nu se mai aplică acolo. Scoatem de aici tot ce ar
+  // scoate site-ul, ca fișierul public să fie deja deduplicat exact cum îl vede site-ul (altfel testul feed-ului din CI
+  // pică și publicarea se oprește). Repetăm, pentru că scoaterea unei intrări poate schimba grupurile de duplicate.
+  // (Nu importăm feed.js direct: folosește importuri fără extensie, pe care Node nu le rezolvă.)
+  const asShownOnSite = (entries) => {
+    const view = entries.map(publicFeedEntry)
+      .filter((e) => e && e.id && (e.type === 'load' || e.type === 'truck') && feedQuality(e).ok)
+      .map(({ postedAt, ...rest }) => rest);
+    return new Set(dedupeFeed(view).kept.map((l) => l.id));
+  };
+  const siteHidden = [];
+  for (let pass = 0; pass < 10; pass++) {
+    const shown = asShownOnSite(dedup.kept);
+    const hidden = dedup.kept.filter((e) => !shown.has(e.id));
+    if (!hidden.length) break;
+    siteHidden.push(...hidden);
+    dedup = { ...dedup, kept: dedup.kept.filter((e) => shown.has(e.id)) };
+  }
+  stats.crossGroupDuplicates += siteHidden.length;
   for (const d of dedup.removed) console.log('  duplicat scos: ' + d.removed.id + ' (' + (d.removed.groupName || '') + ') = ' + d.kept.id + ' (' + (d.kept.groupName || '') + ')');
+  for (const e of siteHidden) console.log('  duplicat scos (ca pe site): ' + e.id + ' (' + (e.groupName || '') + ')');
 
   // fișierul e public: rămâne telefonul anunțului; fără nume, autor, email – vezi src/parser/privacy.js
   const result = dedup.kept.map(publicFeedEntry).sort((a, b) => {
