@@ -171,9 +171,9 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
     <section className={cn('detail-page animate-fade-up', bidBarShown && 'max-lg:pb-24')}>
       <button className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted transition-colors hover:text-fg" onClick={() => go('loads')}><ArrowLeft className="size-4" aria-hidden /> Înapoi la licitații</button>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="detail-main grid min-w-0 gap-5">
-          <header className="">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr]">
+        {/* ordine pe mobil: titlu → licitare → hartă și detalii; pe desktop licitarea stă în coloana din dreapta */}
+        <header className="min-w-0 lg:col-start-1 lg:row-start-1">
             <div className="flex flex-wrap items-center gap-2">
               <Eyebrow>Încărcare {l.id.startsWith('demo') ? '' : <span className="tnum">#{l.id.slice(0, 6)}</span>}</Eyebrow>
               {rt === 'SUBSCRIBED' && <span className="rt-live inline-flex items-center gap-1.5 rounded-full border border-ok/25 bg-ok-soft px-2 py-0.5 font-mono text-[11px] font-medium text-ok" title="Actualizări în timp real active"><span className="live-dot" aria-hidden />live</span>}
@@ -191,140 +191,9 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
               {l.pallets ? <span className="inline-flex items-center gap-1.5"><Package className="size-4 text-muted" aria-hidden />{l.pallets} paleți</span> : null}
             </div>
             <div className="mt-3.5 flex flex-wrap items-center gap-2"><StatusChip l={l} /><Badges l={l} />{sealed && <Badge tone="info"><Lock aria-hidden /> Confidențială</Badge>}</div>
-          </header>
+        </header>
 
-          <Card className="overflow-hidden rounded-3xl">
-            <CardHeader icon={MapPin} title="Rută" sub={km ? `${km} km · distanță estimată` : 'distanță estimată'} />
-            <Suspense fallback={<div className="h-[340px] animate-pulse bg-surface-2 max-sm:h-[240px]" />}>
-              <RouteMap routes={[{ id: l.id, from: { city: l.fromCity, country: l.fromCountry }, to: { city: l.toCity, country: l.toCountry } }]} label={`Hartă: ${l.fromCity} – ${l.toCity}`} />
-            </Suspense>
-            <p className={cn(hintCls, 'map-note px-5 py-3 text-[11.5px]')}>Linie dreaptă între puncte – nu este traseul rutier. Distanța afișată este estimată (haversine × factor rutier) sau declarată de expeditor.</p>
-          </Card>
-
-          {!contactOnly && (
-            <Card>
-              <CardHeader title="Status cursă" />
-              <CardBody>
-                <ol className="grid grid-cols-4 gap-2">
-                  {STEPS.map((st, i) => {
-                    const done = i <= stepIdx;
-                    return (
-                      <li key={st} className={cn('relative grid min-w-0 gap-2', done && 'done')}>
-                        <span className="flex items-center gap-2">
-                          <span className={cn('grid size-7 shrink-0 place-items-center rounded-full border font-mono text-[12px] font-semibold', done ? 'border-emerald bg-emerald text-white' : 'border-line-2 bg-surface-2 text-muted')}>{i < stepIdx || l.status === 'livrat' ? <Check className="size-3.5" aria-hidden /> : i + 1}</span>
-                          {i < STEPS.length - 1 && <span className={cn('h-0.5 flex-1 rounded-full', i < stepIdx ? 'bg-emerald' : 'bg-line')} aria-hidden />}
-                        </span>
-                        <span className="min-w-0"><b className={cn('block text-[13px] font-semibold', done ? 'text-fg' : 'text-muted')}>{st === 'activ' ? (isAuction ? 'Licitație' : 'Publicat') : STATUS_LABEL[st]}</b>{histAt(st) && <small className="block font-mono text-[11px] text-muted tnum">{fmtDateTime(histAt(st))}</small>}</span>
-                      </li>
-                    );
-                  })}
-                </ol>
-                {l.status === 'anulat' && <div className="mt-4 rounded-xl border border-bad/25 bg-bad-soft px-4 py-3 text-[13.5px] text-bad" role="alert">Încărcarea a fost anulată de expeditor.</div>}
-              </CardBody>
-            </Card>
-          )}
-
-          <Card>
-            <CardHeader title="Detalii încărcare" />
-            <dl className="-mt-px grid overflow-hidden rounded-b-2xl sm:grid-cols-2">
-              <Row k="Încărcare" v={`${place(l.fromCity, l.fromCountry, l.fromPostalCode)} · ${fmtDate(l.loadDate)}${l.loadWindow ? ' · ' + l.loadWindow : ''}`} />
-              <Row k="Descărcare" v={`${place(l.toCity, l.toCountry, l.toPostalCode)}${l.unloadDate ? ' · ' + fmtDate(l.unloadDate) : ''}${l.unloadWindow ? ' · ' + l.unloadWindow : ''}`} />
-              <Row k="Tip încărcătură" v={isGroupage(l) ? 'Grupaj (LTL) – parțial' : 'Complet (FTL) – camion întreg'} />
-              <Row k="Greutate" v={hasVal(l.weight) ? `${l.weight} t` : 'nespecificat'} />
-              <Row k="Paleți" v={l.pallets} />
-              {isGroupage(l) && <Row k="Metri de podea" v={l.ldm ? `${l.ldm} m din 13,6` : ''} />}
-              <Row k="Volum" v={l.volume ? `${l.volume} m³` : ''} />
-              <Row k="Vehicul necesar" v={vehicleLabels(l)} />
-              <Row k={contactOnly ? 'Preț' : 'Buget orientativ'} v={l.price ? `${money(l.price)}${km ? ` · ${perKm(l.price, km).toFixed(2)} €/km` : ''}` : 'Negociabil'} />
-              {!contactOnly && <Row k="Termen de plată" v={l.paymentTerms ? `${l.paymentTerms} zile de la CMR${Number(l.paymentTerms) <= 7 ? ' (plată rapidă)' : ''}` : 'nespecificat'} />}
-              {isAuction && <Row k="Pas minim" v={money(l.minDecrement)} />}
-              {isAuction && <Row k="Atribuire" v={l.autoAward ? 'automată, cea mai mică ofertă' : 'aleasă de expeditor'} />}
-            </dl>
-            {l.source !== 'facebook' && l.notes ? <p className="border-t border-line px-5 py-4 text-[13.5px] text-fg-2"><b className="text-fg">Observații:</b> {l.notes}</p> : null}
-          </Card>
-
-          {isAuction && !contactOnly && (
-            <Card>
-              <CardHeader icon={TrendingDown} title="Evoluția ofertelor" action={<span className="flex items-center gap-2">{l.demo && <DemoBadge />}<span className="text-[12px] text-muted">sursă: jurnal server</span></span>} />
-              <CardBody>
-                {!session.loggedIn ? <EmptyState icon={Lock} title="Disponibil după autentificare">Graficul și istoricul ofertelor sunt vizibile firmelor înregistrate.</EmptyState>
-                  : chartEvents.length === 0 ? <EmptyState icon={TrendingDown} title="Nicio ofertă încă">Graficul apare după prima ofertă.</EmptyState>
-                  : <BidChart events={chartEvents} budget={l.price} />}
-                {session.loggedIn && !events.length && chartEvents.length > 0 && <p className={cn(hintCls, 'mt-3')}>Construit din ofertele curente (fără jurnal de evenimente pentru această licitație).</p>}
-                {session.loggedIn && hideBest && <p className={cn(hintCls, 'mt-3')}>Licitație confidențială: graficul conține doar ofertele tale.</p>}
-              </CardBody>
-            </Card>
-          )}
-
-          {ins && !isGroupage(l) && (
-            <Card>
-              <CardHeader icon={TrendingUp} title="Tarif mediu pe rută" action={<DemoBadge title="Calcul care include istoric sintetic demonstrativ" />} />
-              <CardBody className="grid gap-4">
-                <div className="grid grid-cols-3 gap-3">
-                  {[[`${ins.avgPerKm.toFixed(2)} €/km`, 'medie'], [`${ins.minPerKm.toFixed(2)}–${ins.maxPerKm.toFixed(2)}`, 'interval €/km'], [money(ins.suggested), `estimat pentru ${km} km`]].map(([v, k]) => (
-                    <div key={k} className="min-w-0 rounded-xl border border-line bg-surface-2 px-3 py-3"><b className="block truncate font-mono text-[17px] font-semibold tnum sm:text-[19px]">{v}</b><span className="mt-1 block text-[11.5px] text-muted">{k}</span></div>
-                  ))}
-                </div>
-                <p className={hintCls}>Bază: {ins.basis}{ins.n ? `, ${ins.n} curse în ultimele 30 de zile` : ''}. Include istoric demonstrativ până când platforma are suficiente curse reale atribuite. Tarif all-in, fără TVA.</p>
-              </CardBody>
-            </Card>
-          )}
-
-          {isAuction && session.loggedIn && events.length > 0 && (
-            <Card>
-              <CardHeader icon={History} title="Istoric oferte" action={<span className="text-[12px] text-muted">{events.length} evenimente</span>} />
-              <CardBody className="grid gap-3">
-                <p className={hintCls}>Jurnal imuabil, scris de server la fiecare ofertă (nu poate fi modificat sau șters).{hideBest ? ' La licitația confidențială vezi doar evenimentele tale.' : ''}</p>
-                <ol className="-mx-2 max-h-96 overflow-y-auto scroll-thin">
-                  {events.slice(0, 40).map((e) => (
-                    <li key={e.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-2 py-2 text-[13px] hover:bg-surface-2">
-                      <small className="w-[112px] shrink-0 font-mono text-[11.5px] text-muted tnum">{fmtDateTime(e.at)}</small>
-                      <b className="font-semibold">{companies[e.carrierId]?.name || 'Transportator'}</b> <span className="text-muted">{EVENT_LABEL[e.event] || e.event}</span>
-                      {e.price != null && <b className="bid-price ml-auto font-mono tnum">{money(e.price)}</b>}
-                      {e.source === 'proxy' && <Badge size="sm" tone="info"><Bot aria-hidden /> automat</Badge>}
-                    </li>
-                  ))}
-                </ol>
-              </CardBody>
-            </Card>
-          )}
-
-          {!contactOnly && (
-            <Card>
-              <CardHeader icon={MessageSquare} title="Întrebări și mesaje" action={<span className="font-mono text-[12px] text-muted tnum">{msgs.length}</span>} />
-              <CardBody className="grid gap-4">
-                {msgs.length === 0 && <p className="text-[13px] text-muted">Nicio întrebare încă.</p>}
-                {msgs.length > 0 && (
-                  <div className="grid gap-2.5">
-                    {msgs.map((m) => (
-                      <div key={m.id} className={cn('msg max-w-[92%] rounded-2xl border px-3.5 py-2.5', m.fromShipper ? 'from-shipper border-brand/25 bg-brand-soft' : 'border-line bg-surface-2')}>
-                        <div className="flex flex-wrap items-center gap-2 text-[13px]"><b>{m.fromShipper && !m.companyId ? 'Expeditor' : companies[m.companyId]?.name || 'Firmă'}</b> {m.fromShipper && <Badge size="sm" tone="brand">expeditor</Badge>} <small className="text-[11.5px] text-muted">{timeAgo(m.createdAt)}</small></div>
-                        <p className="mt-1 whitespace-pre-line text-[14px] text-fg-2">{m.text}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {!session.companyId && session.live && <p className={hintCls}>Întrebările sunt vizibile firmelor înregistrate. <button className={linkCls} onClick={() => go('account')}>Intră în cont</button></p>}
-                {(session.companyId || !session.live) && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const t = e.target.elements.msg.value; act(() => api.sendMessage(l.id, t), 'Mesaj trimis'); e.target.reset(); }}>
-                  <Input name="msg" aria-label="Mesaj" placeholder={isOwner && anonToCarriers ? 'Răspunde ca „Expeditor” (numele firmei rămâne ascuns până la atribuire)…' : `Scrie ca ${companies[session.companyId]?.name || 'firma ta'}…`} />
-                  <Button type="submit" variant="secondary">Trimite</Button>
-                </form>}
-                <p className={hintCls}>{isOwner && anonToCarriers ? 'Până la atribuire rămâi anonim: nu scrie numele firmei sau telefonul în răspunsuri.' : 'Nu publica telefonul înainte de atribuire; datele de contact se deschid automat după rezervare.'}</p>
-              </CardBody>
-            </Card>
-          )}
-
-          {l.source === 'facebook' && (
-            <Card className="grid gap-3 p-5">
-              <div className="text-[13.5px]"><strong>Sursă:</strong> {l.sourceGroup ? `grupul „${l.sourceGroup}”` : 'Facebook'}{l.sourceAuthor ? ` · ${l.sourceAuthor}` : ''}</div>
-              {l.sourceUrl && <a className={cn(linkCls, 'inline-flex items-center gap-1.5 text-[13.5px]')} href={l.sourceUrl} target="_blank" rel="noopener noreferrer">Vezi postarea originală <ExternalLink className="size-3.5" aria-hidden /></a>}
-              {(l.sourceText || l.notes) && <details open className="rounded-xl border border-line bg-surface-2 px-3.5 py-2.5 text-[13.5px]"><summary className="cursor-pointer font-medium">Text original</summary><p className="mt-2 whitespace-pre-line text-fg-2">{l.sourceText || l.notes}</p></details>}
-              <p className={hintCls}>Anunț preluat din Facebook: nu acceptă oferte online. Detaliile au fost extrase automat – verifică-le în postarea originală.</p>
-            </Card>
-          )}
-        </div>
-
-        <aside className="detail-side grid min-w-0 gap-5 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 scroll-thin">
+        <aside className="detail-side grid min-w-0 gap-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 scroll-thin">
           {contactOnly ? (
             <Card>
               <CardHeader icon={Phone} title="Contact" />
@@ -491,6 +360,138 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
           {isGroupage(l) && l.status === 'activ' && <GroupageTrucks l={l} go={go} />}
           {km ? <MarginCalc km={km} load={l} revenue={calcRevenue} revenueLabel={l.status !== 'activ' ? 'Preț inițial: prețul final al cursei.' : !hideBest && best ? 'Preț inițial: cea mai bună ofertă curentă. Modifică-l cu oferta ta.' : 'Preț inițial: bugetul / prețul afișat. Modifică-l cu oferta ta.'} /> : null}
         </aside>
+
+        <div className="detail-main grid min-w-0 gap-5 lg:col-start-1 lg:row-start-2">
+          <Card className="overflow-hidden rounded-3xl">
+            <CardHeader icon={MapPin} title="Rută" sub={km ? `${km} km · distanță estimată` : 'distanță estimată'} />
+            <Suspense fallback={<div className="h-[340px] animate-pulse bg-surface-2 max-sm:h-[240px]" />}>
+              <RouteMap routes={[{ id: l.id, from: { city: l.fromCity, country: l.fromCountry }, to: { city: l.toCity, country: l.toCountry } }]} label={`Hartă: ${l.fromCity} – ${l.toCity}`} />
+            </Suspense>
+            <p className={cn(hintCls, 'map-note px-5 py-3 text-[11.5px]')}>Linie dreaptă între puncte – nu este traseul rutier. Distanța afișată este estimată (haversine × factor rutier) sau declarată de expeditor.</p>
+          </Card>
+
+          {!contactOnly && (
+            <Card>
+              <CardHeader title="Status cursă" />
+              <CardBody>
+                <ol className="grid grid-cols-4 gap-2">
+                  {STEPS.map((st, i) => {
+                    const done = i <= stepIdx;
+                    return (
+                      <li key={st} className={cn('relative grid min-w-0 gap-2', done && 'done')}>
+                        <span className="flex items-center gap-2">
+                          <span className={cn('grid size-7 shrink-0 place-items-center rounded-full border font-mono text-[12px] font-semibold', done ? 'border-emerald bg-emerald text-white' : 'border-line-2 bg-surface-2 text-muted')}>{i < stepIdx || l.status === 'livrat' ? <Check className="size-3.5" aria-hidden /> : i + 1}</span>
+                          {i < STEPS.length - 1 && <span className={cn('h-0.5 flex-1 rounded-full', i < stepIdx ? 'bg-emerald' : 'bg-line')} aria-hidden />}
+                        </span>
+                        <span className="min-w-0"><b className={cn('block text-[13px] font-semibold', done ? 'text-fg' : 'text-muted')}>{st === 'activ' ? (isAuction ? 'Licitație' : 'Publicat') : STATUS_LABEL[st]}</b>{histAt(st) && <small className="block font-mono text-[11px] text-muted tnum">{fmtDateTime(histAt(st))}</small>}</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+                {l.status === 'anulat' && <div className="mt-4 rounded-xl border border-bad/25 bg-bad-soft px-4 py-3 text-[13.5px] text-bad" role="alert">Încărcarea a fost anulată de expeditor.</div>}
+              </CardBody>
+            </Card>
+          )}
+
+          <Card>
+            <CardHeader title="Detalii încărcare" />
+            <dl className="-mt-px grid overflow-hidden rounded-b-2xl sm:grid-cols-2">
+              <Row k="Încărcare" v={`${place(l.fromCity, l.fromCountry, l.fromPostalCode)} · ${fmtDate(l.loadDate)}${l.loadWindow ? ' · ' + l.loadWindow : ''}`} />
+              <Row k="Descărcare" v={`${place(l.toCity, l.toCountry, l.toPostalCode)}${l.unloadDate ? ' · ' + fmtDate(l.unloadDate) : ''}${l.unloadWindow ? ' · ' + l.unloadWindow : ''}`} />
+              <Row k="Tip încărcătură" v={isGroupage(l) ? 'Grupaj (LTL) – parțial' : 'Complet (FTL) – camion întreg'} />
+              <Row k="Greutate" v={hasVal(l.weight) ? `${l.weight} t` : 'nespecificat'} />
+              <Row k="Paleți" v={l.pallets} />
+              {isGroupage(l) && <Row k="Metri de podea" v={l.ldm ? `${l.ldm} m din 13,6` : ''} />}
+              <Row k="Volum" v={l.volume ? `${l.volume} m³` : ''} />
+              <Row k="Vehicul necesar" v={vehicleLabels(l)} />
+              <Row k={contactOnly ? 'Preț' : 'Buget orientativ'} v={l.price ? `${money(l.price)}${km ? ` · ${perKm(l.price, km).toFixed(2)} €/km` : ''}` : 'Negociabil'} />
+              {!contactOnly && <Row k="Termen de plată" v={l.paymentTerms ? `${l.paymentTerms} zile de la CMR${Number(l.paymentTerms) <= 7 ? ' (plată rapidă)' : ''}` : 'nespecificat'} />}
+              {isAuction && <Row k="Pas minim" v={money(l.minDecrement)} />}
+              {isAuction && <Row k="Atribuire" v={l.autoAward ? 'automată, cea mai mică ofertă' : 'aleasă de expeditor'} />}
+            </dl>
+            {l.source !== 'facebook' && l.notes ? <p className="border-t border-line px-5 py-4 text-[13.5px] text-fg-2"><b className="text-fg">Observații:</b> {l.notes}</p> : null}
+          </Card>
+
+          {isAuction && !contactOnly && (
+            <Card>
+              <CardHeader icon={TrendingDown} title="Evoluția ofertelor" action={<span className="flex items-center gap-2">{l.demo && <DemoBadge />}<span className="text-[12px] text-muted">sursă: jurnal server</span></span>} />
+              <CardBody>
+                {!session.loggedIn ? <EmptyState icon={Lock} title="Disponibil după autentificare">Graficul și istoricul ofertelor sunt vizibile firmelor înregistrate.</EmptyState>
+                  : chartEvents.length === 0 ? <EmptyState icon={TrendingDown} title="Nicio ofertă încă">Graficul apare după prima ofertă.</EmptyState>
+                  : <BidChart events={chartEvents} budget={l.price} />}
+                {session.loggedIn && !events.length && chartEvents.length > 0 && <p className={cn(hintCls, 'mt-3')}>Construit din ofertele curente (fără jurnal de evenimente pentru această licitație).</p>}
+                {session.loggedIn && hideBest && <p className={cn(hintCls, 'mt-3')}>Licitație confidențială: graficul conține doar ofertele tale.</p>}
+              </CardBody>
+            </Card>
+          )}
+
+          {ins && !isGroupage(l) && (
+            <Card>
+              <CardHeader icon={TrendingUp} title="Tarif mediu pe rută" action={<DemoBadge title="Calcul care include istoric sintetic demonstrativ" />} />
+              <CardBody className="grid gap-4">
+                <div className="grid grid-cols-3 gap-3">
+                  {[[`${ins.avgPerKm.toFixed(2)} €/km`, 'medie'], [`${ins.minPerKm.toFixed(2)}–${ins.maxPerKm.toFixed(2)}`, 'interval €/km'], [money(ins.suggested), `estimat pentru ${km} km`]].map(([v, k]) => (
+                    <div key={k} className="min-w-0 rounded-xl border border-line bg-surface-2 px-3 py-3"><b className="block truncate font-mono text-[17px] font-semibold tnum sm:text-[19px]">{v}</b><span className="mt-1 block text-[11.5px] text-muted">{k}</span></div>
+                  ))}
+                </div>
+                <p className={hintCls}>Bază: {ins.basis}{ins.n ? `, ${ins.n} curse în ultimele 30 de zile` : ''}. Include istoric demonstrativ până când platforma are suficiente curse reale atribuite. Tarif all-in, fără TVA.</p>
+              </CardBody>
+            </Card>
+          )}
+
+          {isAuction && session.loggedIn && events.length > 0 && (
+            <Card>
+              <CardHeader icon={History} title="Istoric oferte" action={<span className="text-[12px] text-muted">{events.length} evenimente</span>} />
+              <CardBody className="grid gap-3">
+                <p className={hintCls}>Jurnal imuabil, scris de server la fiecare ofertă (nu poate fi modificat sau șters).{hideBest ? ' La licitația confidențială vezi doar evenimentele tale.' : ''}</p>
+                <ol className="-mx-2 max-h-96 overflow-y-auto scroll-thin">
+                  {events.slice(0, 40).map((e) => (
+                    <li key={e.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-2 py-2 text-[13px] hover:bg-surface-2">
+                      <small className="w-[112px] shrink-0 font-mono text-[11.5px] text-muted tnum">{fmtDateTime(e.at)}</small>
+                      <b className="font-semibold">{companies[e.carrierId]?.name || 'Transportator'}</b> <span className="text-muted">{EVENT_LABEL[e.event] || e.event}</span>
+                      {e.price != null && <b className="bid-price ml-auto font-mono tnum">{money(e.price)}</b>}
+                      {e.source === 'proxy' && <Badge size="sm" tone="info"><Bot aria-hidden /> automat</Badge>}
+                    </li>
+                  ))}
+                </ol>
+              </CardBody>
+            </Card>
+          )}
+
+          {!contactOnly && (
+            <Card>
+              <CardHeader icon={MessageSquare} title="Întrebări și mesaje" action={<span className="font-mono text-[12px] text-muted tnum">{msgs.length}</span>} />
+              <CardBody className="grid gap-4">
+                {msgs.length === 0 && <p className="text-[13px] text-muted">Nicio întrebare încă.</p>}
+                {msgs.length > 0 && (
+                  <div className="grid gap-2.5">
+                    {msgs.map((m) => (
+                      <div key={m.id} className={cn('msg max-w-[92%] rounded-2xl border px-3.5 py-2.5', m.fromShipper ? 'from-shipper border-brand/25 bg-brand-soft' : 'border-line bg-surface-2')}>
+                        <div className="flex flex-wrap items-center gap-2 text-[13px]"><b>{m.fromShipper && !m.companyId ? 'Expeditor' : companies[m.companyId]?.name || 'Firmă'}</b> {m.fromShipper && <Badge size="sm" tone="brand">expeditor</Badge>} <small className="text-[11.5px] text-muted">{timeAgo(m.createdAt)}</small></div>
+                        <p className="mt-1 whitespace-pre-line text-[14px] text-fg-2">{m.text}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {!session.companyId && session.live && <p className={hintCls}>Întrebările sunt vizibile firmelor înregistrate. <button className={linkCls} onClick={() => go('account')}>Intră în cont</button></p>}
+                {(session.companyId || !session.live) && <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const t = e.target.elements.msg.value; act(() => api.sendMessage(l.id, t), 'Mesaj trimis'); e.target.reset(); }}>
+                  <Input name="msg" aria-label="Mesaj" placeholder={isOwner && anonToCarriers ? 'Răspunde ca „Expeditor” (numele firmei rămâne ascuns până la atribuire)…' : `Scrie ca ${companies[session.companyId]?.name || 'firma ta'}…`} />
+                  <Button type="submit" variant="secondary">Trimite</Button>
+                </form>}
+                <p className={hintCls}>{isOwner && anonToCarriers ? 'Până la atribuire rămâi anonim: nu scrie numele firmei sau telefonul în răspunsuri.' : 'Nu publica telefonul înainte de atribuire; datele de contact se deschid automat după rezervare.'}</p>
+              </CardBody>
+            </Card>
+          )}
+
+          {l.source === 'facebook' && (
+            <Card className="grid gap-3 p-5">
+              <div className="text-[13.5px]"><strong>Sursă:</strong> {l.sourceGroup ? `grupul „${l.sourceGroup}”` : 'Facebook'}{l.sourceAuthor ? ` · ${l.sourceAuthor}` : ''}</div>
+              {l.sourceUrl && <a className={cn(linkCls, 'inline-flex items-center gap-1.5 text-[13.5px]')} href={l.sourceUrl} target="_blank" rel="noopener noreferrer">Vezi postarea originală <ExternalLink className="size-3.5" aria-hidden /></a>}
+              {(l.sourceText || l.notes) && <details open className="rounded-xl border border-line bg-surface-2 px-3.5 py-2.5 text-[13.5px]"><summary className="cursor-pointer font-medium">Text original</summary><p className="mt-2 whitespace-pre-line text-fg-2">{l.sourceText || l.notes}</p></details>}
+              <p className={hintCls}>Anunț preluat din Facebook: nu acceptă oferte online. Detaliile au fost extrase automat – verifică-le în postarea originală.</p>
+            </Card>
+          )}
+        </div>
       </div>
 
       {bidBarShown && (
