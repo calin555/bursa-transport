@@ -19,6 +19,49 @@ const lbl = 'text-[11px] font-medium uppercase tracking-[.08em] text-muted';
 const hintCls = 'text-[12.5px] leading-relaxed text-muted';
 const linkCls = 'font-semibold text-fg underline-offset-4 hover:text-brand-fg hover:underline';
 
+// greutate lizibilă: sub 1 t în kg (0.8 t → 800 kg)
+const fmtWeight = (w) => { const n = Number(w); if (!hasVal(w) || !Number.isFinite(n)) return 'nespecificat'; return n < 1 ? `${Math.round(n * 1000)} kg` : `${String(n).replace('.', ',')} t`; };
+const fmtDayDate = (d) => { if (!d) return 'nespecificat'; const x = new Date(`${String(d).slice(0, 10)}T12:00:00`); if (Number.isNaN(x.getTime())) return fmtDate(d); const day = x.toLocaleDateString('ro-RO', { weekday: 'long' }); return `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${fmtDate(d)}`; };
+
+// Anunțuri fără licitație (ex. preluate din Facebook): rezumat structurat, afișat sus, plus textul original citat.
+function ContactSummary({ l, km }) {
+  const rows = [
+    ['Încărcare', `${place(l.fromCity, l.fromCountry, l.fromPostalCode)}`, `${fmtDayDate(l.loadDate)}${l.loadWindow ? ` · ${l.loadWindow}` : ''}`],
+    ['Descărcare', l.toCity ? place(l.toCity, l.toCountry, l.toPostalCode) : orUnspec(countryName(l.toCountry)), l.unloadDate ? `${fmtDayDate(l.unloadDate)}${l.unloadWindow ? ` · ${l.unloadWindow}` : ''}` : 'dată nespecificată'],
+    ['Distanță', km ? `aprox. ${km} km` : 'nespecificat', km ? 'estimare, nu traseu rutier' : ''],
+    ['Greutate', fmtWeight(l.weight), ''],
+    ['Paleți', l.pallets ? `${l.pallets} ${Number(l.pallets) === 1 ? 'palet' : 'paleți'}` : 'nespecificat', ''],
+    ['Vehicul', vehicleLabels(l) || 'nespecificat', ''],
+    ...(l.source === 'facebook' ? [] : [['Tip transport', isGroupage(l) ? 'Grupaj (LTL) – parțial' : 'Complet (FTL)', '']]),
+    ['Preț', l.price ? money(l.price) : 'La negociere', l.price && km ? `${perKm(l.price, km).toFixed(2)} €/km` : ''],
+  ];
+  const text = l.sourceText || l.notes;
+  return (
+    <Card className="contact-summary mt-5 overflow-hidden" data-testid="contact-summary">
+      <CardHeader icon={Package} title="Detalii cursă" sub={l.source === 'facebook' ? 'extrase automat din anunț' : undefined} />
+      <dl className="grid grid-cols-2">
+        {rows.map(([k, v, sub]) => (
+          <div key={k} className="min-w-0 border-t border-line px-4 py-3 sm:px-5 [&:nth-child(even)]:border-l">
+            <dt className={lbl}>{k}</dt>
+            <dd className={cn('mt-1 break-words text-[14.5px] font-semibold', v === 'nespecificat' ? 'font-normal text-muted' : 'text-fg')}>{v}</dd>
+            {sub ? <dd className="text-[12.5px] text-muted">{sub}</dd> : null}
+          </div>
+        ))}
+      </dl>
+      {text ? (
+        <div className="border-t border-line px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className={lbl}>Anunțul original</span>
+            {l.sourceUrl && <a className={cn(linkCls, 'inline-flex items-center gap-1.5 text-[13px]')} href={l.sourceUrl} target="_blank" rel="noopener noreferrer">Vezi pe Facebook <ExternalLink className="size-3.5" aria-hidden /></a>}
+          </div>
+          <blockquote className="mt-2 whitespace-pre-line border-l-2 border-brand/50 pl-3.5 text-[14px] italic leading-relaxed text-fg-2">{text}</blockquote>
+          {l.source === 'facebook' && <p className="mt-2 text-[12px] text-muted">Sursă: {l.sourceGroup ? `grupul „${l.sourceGroup}”` : 'Facebook'}. Verifică detaliile cu expeditorul înainte de a confirma cursa.</p>}
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
 // Camioane libere cu loc pentru acest grupaj (aceeași țară de plecare, destinație și tip compatibile).
 function GroupageTrucks({ l, go }) {
   const [list, setList] = useState(null);
@@ -185,12 +228,13 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
             </h1>
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[13px] text-fg-2 tnum">
               <span className="inline-flex items-center gap-1.5"><RouteIcon className="size-4 text-muted" aria-hidden />{km ? `${km} km (estimat)` : 'distanță nespecificată'}</span>
-              <span className="inline-flex items-center gap-1.5"><Weight className="size-4 text-muted" aria-hidden />{hasVal(l.weight) ? `${l.weight} t` : 'nespecificat'}</span>
+              <span className="inline-flex items-center gap-1.5"><Weight className="size-4 text-muted" aria-hidden />{fmtWeight(l.weight)}</span>
               <span className="inline-flex items-center gap-1.5"><Truck className="size-4 text-muted" aria-hidden />{vehicleLabels(l)}</span>
               <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-4 text-muted" aria-hidden />{fmtDate(l.loadDate)}{l.unloadDate ? ` → ${fmtDate(l.unloadDate)}` : ''}</span>
               {l.pallets ? <span className="inline-flex items-center gap-1.5"><Package className="size-4 text-muted" aria-hidden />{l.pallets} paleți</span> : null}
             </div>
             <div className="mt-3.5 flex flex-wrap items-center gap-2"><StatusChip l={l} /><Badges l={l} />{sealed && <Badge tone="info"><Lock aria-hidden /> Confidențială</Badge>}</div>
+            {contactOnly && <ContactSummary l={l} km={km} />}
         </header>
 
         <aside className="detail-side grid min-w-0 gap-5 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1 scroll-thin">
@@ -204,7 +248,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                     <Button as="a" variant="primary" href="#/activare">Activează contul</Button></div>
                 ) : (
                   <div className="grid gap-3">
-                    <div className="flex flex-wrap items-center gap-2 text-[14px] font-medium"><User className="size-4 text-muted" aria-hidden /> {orUnspec(l.contactName)}{hasVal(l.phone) && <span className="font-mono text-[13px] text-fg-2 tnum">{l.phone}</span>}</div>
+                    <div className="flex flex-wrap items-center gap-2 text-[14px] font-medium"><User className="size-4 text-muted" aria-hidden /> {hasVal(l.contactName) ? l.contactName : 'Expeditor'}{hasVal(l.phone) && <span className="font-mono text-[13px] text-fg-2 tnum">{l.phone}</span>}</div>
                     <div className="grid gap-2">
                       {hasVal(l.phone) ? (<>
                         <Button as="a" variant="primary" className={contactBtn} href={telHref(l.phone)}><Phone aria-hidden /> Sună</Button>
@@ -393,7 +437,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
             </Card>
           )}
 
-          <Card>
+          {!contactOnly && <Card>
             <CardHeader title="Detalii încărcare" />
             <dl className="-mt-px grid overflow-hidden rounded-b-2xl sm:grid-cols-2">
               <Row k="Încărcare" v={`${place(l.fromCity, l.fromCountry, l.fromPostalCode)} · ${fmtDate(l.loadDate)}${l.loadWindow ? ' · ' + l.loadWindow : ''}`} />
@@ -410,7 +454,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
               {isAuction && <Row k="Atribuire" v={l.autoAward ? 'automată, cea mai mică ofertă' : 'aleasă de expeditor'} />}
             </dl>
             {l.source !== 'facebook' && l.notes ? <p className="border-t border-line px-5 py-4 text-[13.5px] text-fg-2"><b className="text-fg">Observații:</b> {l.notes}</p> : null}
-          </Card>
+          </Card>}
 
           {isAuction && !contactOnly && (
             <Card>
@@ -431,7 +475,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
               <CardBody className="grid gap-4">
                 <div className="grid grid-cols-3 gap-3">
                   {[[`${ins.avgPerKm.toFixed(2)} €/km`, 'medie'], [`${ins.minPerKm.toFixed(2)}–${ins.maxPerKm.toFixed(2)}`, 'interval €/km'], [money(ins.suggested), `estimat pentru ${km} km`]].map(([v, k]) => (
-                    <div key={k} className="min-w-0 rounded-xl border border-line bg-surface-2 px-3 py-3"><b className="block truncate font-mono text-[17px] font-semibold tnum sm:text-[19px]">{v}</b><span className="mt-1 block text-[11.5px] text-muted">{k}</span></div>
+                    <div key={k} className="min-w-0 rounded-xl border border-line bg-surface-2 px-3 py-3"><b className="block break-words font-mono text-[14px] font-semibold leading-tight tnum sm:text-[19px]">{v}</b><span className="mt-1 block text-[11.5px] text-muted">{k}</span></div>
                   ))}
                 </div>
                 <p className={hintCls}>Bază: {ins.basis}{ins.n ? `, ${ins.n} curse în ultimele 30 de zile` : ''}. Include istoric demonstrativ până când platforma are suficiente curse reale atribuite. Tarif all-in, fără TVA.</p>
@@ -483,7 +527,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
             </Card>
           )}
 
-          {l.source === 'facebook' && (
+          {l.source === 'facebook' && !contactOnly && (
             <Card className="grid gap-3 p-5">
               <div className="text-[13.5px]"><strong>Sursă:</strong> {l.sourceGroup ? `grupul „${l.sourceGroup}”` : 'Facebook'}{l.sourceAuthor ? ` · ${l.sourceAuthor}` : ''}</div>
               {l.sourceUrl && <a className={cn(linkCls, 'inline-flex items-center gap-1.5 text-[13.5px]')} href={l.sourceUrl} target="_blank" rel="noopener noreferrer">Vezi postarea originală <ExternalLink className="size-3.5" aria-hidden /></a>}
