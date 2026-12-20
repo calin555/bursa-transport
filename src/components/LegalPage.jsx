@@ -36,11 +36,10 @@ export default function LegalPage({ kind }) {
   const list = terms ? TERMS : PRIVACY;
   return (
     <article className="mx-auto max-w-3xl animate-fade-up" data-testid={terms ? 'terms-page' : 'privacy-page'}>
-      <header className="mb-6 border-b border-line pb-6">
+      <header className="mb-8 border-b border-line pb-6">
         <Badge tone="outline" className="mb-3 font-mono tnum">Versiunea {api.TERMS_VERSION}</Badge>
         <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.03em] sm:text-[36px]">{terms ? 'Termeni și condiții' : 'Politica de confidențialitate'}</h1>
       </header>
-      <p className="mb-8 rounded-xl border border-warn/30 bg-warn-soft px-4 py-3 text-[13.5px] leading-relaxed text-fg-2" data-testid="legal-draft"><b className="text-warn">Document în curs de revizuire juridică.</b> Textul descrie fidel cum funcționează platforma, dar urmează să fie verificat de un avocat; versiunea finală va fi publicată aici, cu dată nouă, și ți se va cere din nou acceptul dacă se schimbă ceva important.</p>
       <div className="space-y-7">
         {list.map(([h, p], i) => (
           <section key={h} className="grid gap-1 sm:grid-cols-[2.5rem_1fr] sm:gap-x-3">
