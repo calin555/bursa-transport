@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowRight, ShieldAlert, ClipboardList, Download, Gavel, HelpCircle, LayoutDashboard, Menu, MessagesSquare, Moon, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck, Sun, Truck, UserCircle, X } from 'lucide-react';
+import { ArrowRight, ShieldAlert, ClipboardList, Download, Gavel, HelpCircle, LayoutDashboard, Menu, MessagesSquare, Moon, Package, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck, Sun, Truck, UserCircle, X } from 'lucide-react';
 import * as api from './data/api';
 import { applyTheme, getSidebarCollapsed, getThemePref, resolveTheme, setSidebarCollapsed, setThemePref } from './data/prefs';
 import Dashboard from './components/Dashboard';
@@ -7,6 +7,7 @@ import Landing from './components/Landing';
 import DemoLoadPreview from './components/DemoLoadPreview';
 import { isVisitorDemo, visitorDemoLoads, withVisitorDemo } from './data/demo-visitor-loads';
 import ListingsPage from './components/ListingsPage';
+import { isAuctionLoad } from './data/auction-ui';
 import ListingForm from './components/ListingForm';
 import MyListings from './components/MyListings';
 import DetailModal from './components/DetailModal';
@@ -36,7 +37,7 @@ const ContactPage = lazy(() => import('./components/ContactPage'));
 const IncidentsPage = lazy(() => import('./components/IncidentsPage'));
 
 const ROUTES = {
-  dashboard: 'panou', loads: 'incarcaturi', trucks: 'camioane', mine: 'activitatea-mea',
+  dashboard: 'panou', loads: 'incarcaturi', cargo: 'marfuri', trucks: 'camioane', mine: 'activitatea-mea',
   'add-load': 'adauga-incarcare', 'add-truck': 'adauga-camion', import: 'import-facebook',
   load: 'incarcare', company: 'firma', account: 'cont', admin: 'admin', messages: 'mesaje', help: 'ajutor',
   activation: 'activare', signup: 'inregistrare', terms: 'termeni', privacy: 'confidentialitate', contact: 'contact', incidents: 'incidente',
@@ -57,7 +58,7 @@ function parseHash() {
   try { p = param ? decodeURIComponent(param) : null; } catch { return { page: 'notfound', param: null }; }
   return { page: BY_HASH[seg] || 'dashboard', param: p };
 }
-const TITLES = { dashboard: 'Panou', loads: 'Licitații', trucks: 'Camioane libere', mine: 'Cursele mele', 'add-load': 'Încărcare nouă', 'add-truck': 'Camion liber nou', import: 'Import Facebook', load: 'Licitație', company: 'Profil firmă', account: 'Cont', admin: 'Administrare', messages: 'Mesaje', incidents: 'Centrul de incidente', help: 'Ajutor', activation: 'Activare cont', signup: 'Cont nou', terms: 'Termeni și condiții', privacy: 'Confidențialitate', notfound: 'Pagină inexistentă' };
+const TITLES = { dashboard: 'Panou', loads: 'Licitații', cargo: 'Mărfuri', trucks: 'Camioane libere', mine: 'Cursele mele', 'add-load': 'Încărcare nouă', 'add-truck': 'Camion liber nou', import: 'Import Facebook', load: 'Licitație', company: 'Profil firmă', account: 'Cont', admin: 'Administrare', messages: 'Mesaje', incidents: 'Centrul de incidente', help: 'Ajutor', activation: 'Activare cont', signup: 'Cont nou', terms: 'Termeni și condiții', privacy: 'Confidențialitate', notfound: 'Pagină inexistentă' };
 
 export default function App() {
   return <ToastProvider><DialogProvider><Shell /></DialogProvider></ToastProvider>;
@@ -201,12 +202,14 @@ function Shell() {
   // cursele demonstrative apar doar pentru vizitatorii neautentificați; după autentificare rămân doar cele reale (platformă + Facebook)
   const shownItems = useMemo(() => withVisitorDemo(items, session, demoLoads), [items, session, demoLoads]);
   const activeLoads = shownItems.filter((l) => l.kind === 'load' && !l.demo && api.listedAuction(l)).length;
-  const navActive = (k) => page === k || (k === 'loads' && page === 'load') || (k === 'mine' && (page === 'add-load' || page === 'add-truck'));
+  const curLoad = page === 'load' ? shownItems.find((x) => x.id === route.param) : null;
+  const navActive = (k) => page === k || (page === 'load' && k === (curLoad && !isAuctionLoad(curLoad) ? 'cargo' : 'loads')) || (k === 'mine' && (page === 'add-load' || page === 'add-truck'));
 
   const SIDE = [
     ['Operațiuni', [
       ['dashboard', session.loggedIn ? 'Panou' : 'Acasă', LayoutDashboard],
       ['loads', 'Licitații', Gavel, activeLoads],
+      ['cargo', 'Mărfuri', Package],
       ['trucks', 'Camioane libere', Truck],
       ['mine', 'Cursele mele', ClipboardList],
       ['messages', 'Mesaje', MessagesSquare, unread],
@@ -219,7 +222,7 @@ function Shell() {
       ['help', 'Ajutor', HelpCircle],
     ]],
   ];
-  const BOTTOM = [['dashboard', session.loggedIn ? 'Panou' : 'Acasă', LayoutDashboard], ['loads', 'Licitații', Gavel], ['mine', 'Curse', ClipboardList], ['messages', 'Mesaje', MessagesSquare], ['account', 'Cont', UserCircle]];
+  const BOTTOM = [['dashboard', session.loggedIn ? 'Panou' : 'Acasă', LayoutDashboard], ['loads', 'Licitații', Gavel], ['cargo', 'Mărfuri', Package], ['mine', 'Curse', ClipboardList], ['messages', 'Mesaje', MessagesSquare], ['account', 'Cont', UserCircle]];
   const initials = (session.company?.name || session.email || '?').replace(/^(SC|S\.C\.)\s+/i, '').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
 
   const sidebar = (
@@ -289,7 +292,8 @@ function Shell() {
       {page === 'notfound' && <NotFound go={go} />}
       {landing && <Landing items={shownItems} go={go} onOpen={openItem} theme={theme} />}
       {page === 'dashboard' && !landing && <Dashboard items={shownItems} session={session} go={go} onOpen={openItem} companies={companies} />}
-      {page === 'loads' && <ListingsPage kind="load" preset={route.param} items={shownItems.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
+      {page === 'loads' && <ListingsPage kind="load" scope="auction" preset={route.param} items={shownItems.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
+      {page === 'cargo' && <ListingsPage kind="load" scope="other" items={shownItems.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
       {page === 'trucks' && <ListingsPage kind="truck" items={shownItems.filter((l) => l.kind === 'truck')} onOpen={openItem} onAdd={() => go('add-truck')} companies={companies} session={session} go={go} onChanged={refresh} />}
       {page === 'mine' && gate(null) && <Gate g={gate(null)} />}
       {page === 'mine' && !gate(null) && <MyListings items={items} session={session} onOpen={openItem} onEdit={startEdit} onDelete={remove} go={go} companies={companies} />}
@@ -394,7 +398,7 @@ function Shell() {
 // bara de navigare mobilă (stil aplicație nativă)
 function MobileNav({ items, active, go, unread }) {
   return (
-    <nav className="bottom-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/85 px-2 pb-[max(env(safe-area-inset-bottom),10px)] pt-1.5 backdrop-blur-xl lg:hidden" aria-label="Navigare mobilă">
+    <nav className="bottom-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-surface/85 px-2 pb-[max(env(safe-area-inset-bottom),10px)] pt-1.5 backdrop-blur-xl lg:hidden" aria-label="Navigare mobilă">
       {items.map(([k, label, I]) => {
         const on = active(k);
         return (
