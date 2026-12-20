@@ -52,9 +52,10 @@ try {
     await G.getByTestId('not-found').waitFor({ timeout: 10000 });
     return true;
   });
-  await step('Termeni + Confidențialitate: marcate „în curs de revizuire juridică”; politica explică stocarea și jurnalul de erori', async () => {
-    await go(G, '#/termeni'); await G.getByTestId('legal-draft').waitFor();
-    await go(G, '#/confidentialitate'); await G.getByTestId('legal-draft').waitFor();
+  await step('Termeni + Confidențialitate: publicate ca versiune finală; politica explică stocarea și jurnalul de erori', async () => {
+    await go(G, '#/termeni'); await G.getByTestId('terms-page').waitFor();
+    await go(G, '#/confidentialitate'); await G.getByTestId('privacy-page').waitFor();
+    if (await G.getByTestId('legal-draft').count()) return false;
     const t = await G.content();
     return t.includes('Stocare în browser') && t.includes('Jurnal de erori');
   });

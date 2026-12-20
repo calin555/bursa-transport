@@ -39,7 +39,7 @@ Actualizat: 6 decembrie 2026. Marcaje:
 - [GATA] Consimțămintele (termeni + confidențialitate, cu versiune, dată și browser) se salvează la înregistrare și nu pot fi modificate.
 - [GATA] Export de date („Cont → Datele mele” → descarcă JSON), cerere de ștergere și coadă GDPR în Admin.
 - [GATA] Ștergerea unui cont nu mai e blocată de tabelele de consimțăminte.
-- [GATA ACUM] Paginile Termeni și Confidențialitate sunt marcate vizibil „Document în curs de revizuire juridică”.
+- [GATA] Termenii și Politica de confidențialitate (versiunea 2026-12-05) sunt publicate ca versiune finală, la decizia operatorului (20.12.2026); mențiunea „Document în curs de revizuire juridică” a fost scoasă.
 - [GATA ACUM] Politica de confidențialitate explică stocarea din browser și jurnalul de erori (păstrat 30 de zile, fără IP).
 - [GATA ACUM] Informare despre stocare la prima vizită. Site-ul folosește doar stocare strict necesară (sesiune, temă, preferințe) și **nicio** urmărire sau reclamă, deci nu e nevoie de banner de consimțământ, doar de informare (ePrivacy art. 5(3)). Dacă vei adăuga Google Analytics, Meta Pixel etc., va fi nevoie de un banner de consimțământ real.
 - [CALIN] **Avocat:** revizuirea Termenilor, a Politicii de confidențialitate și a unui DPA cu furnizorii.
