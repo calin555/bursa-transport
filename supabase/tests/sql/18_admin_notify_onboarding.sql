@@ -24,6 +24,13 @@ select t_ok((select count(*) from email_outbox where to_email = 'na-admin@test.r
 select t_ok((select body from email_outbox where to_email = 'na-admin@test.ro' and subject like '%Cerere de aprobare%' order by id desc limit 1) like '%na-client@test.ro%', 'emailul conține emailul contului și datele firmei');
 select t_ok((select count(*) from email_outbox where to_email = 'na-client@test.ro' and subject like '%Cerere de aprobare%') = 0, 'clientul nu primește emailul de admin');
 
+-- retrimiterea anunță din nou (o dată la 30 de minute)
+set role authenticated; select as_user('a8100000-0000-0000-0000-000000000002');
+select request_commercial_activation() as st_b \gset
+select request_commercial_activation() as st_c \gset
+reset role;
+select t_ok((select count(*) from email_outbox where to_email = 'na-admin@test.ro' and subject like 'CargoBursa: Cerere de aprobare (retrimisă): NA Client SRL') = 1, 'retrimiterea trimite un singur email nou în 30 de minute');
+
 -- 2) document încărcat (buletin)
 insert into company_documents(company_id, kind, storage_path, file_name, mime, size_bytes, uploaded_by)
 values (:'cl', 'representative_id', :'cl' || '/buletin-test.pdf', 'buletin.pdf', 'application/pdf', 1000, 'a8100000-0000-0000-0000-000000000002');
