@@ -398,7 +398,7 @@ function Shell() {
 // bara de navigare mobilă (stil aplicație nativă)
 function MobileNav({ items, active, go, unread }) {
   return (
-    <nav className="bottom-nav fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-surface/85 px-2 pb-[max(env(safe-area-inset-bottom),10px)] pt-1.5 backdrop-blur-xl lg:hidden" aria-label="Navigare mobilă">
+    <nav className={cn('bottom-nav fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-surface/85 px-2 pb-[max(env(safe-area-inset-bottom),10px)] pt-1.5 backdrop-blur-xl lg:hidden', items.length > 5 ? 'grid-cols-6' : 'grid-cols-5')} aria-label="Navigare mobilă">
       {items.map(([k, label, I]) => {
         const on = active(k);
         return (
