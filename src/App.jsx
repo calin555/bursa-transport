@@ -331,15 +331,15 @@ function Shell() {
       <div className="shell landing-shell flex min-h-dvh flex-col bg-bg">
         {skip}
         <header className="topbar sticky top-0 z-40 border-b border-line bg-bg/80 backdrop-blur-xl">
-          <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-6 px-5 sm:px-8">
-            <button onClick={() => go('dashboard')} aria-label="CargoBursa" className="shrink-0"><Logo variant="wordmark" height={36} /></button>
+          <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-3 px-3 sm:gap-6 sm:px-8">
+            <button onClick={() => go('dashboard')} aria-label="CargoBursa" className="shrink-0"><span className="sm:hidden"><Logo variant="mark" height={30} /></span><span className="max-sm:hidden"><Logo variant="wordmark" height={36} /></span></button>
             <nav className="hidden items-center gap-1 md:flex" aria-label="Secțiuni">
               {[['loads', 'Licitații'], ['trucks', 'Camioane libere'], ['help', 'Cum funcționează']].map(([k, l]) => <Button key={k} variant="ghost" size="sm" onClick={() => go(k)}>{l}</Button>)}
             </nav>
             <div className="top-actions ml-auto flex items-center gap-1.5 sm:gap-2">
               {themeBtn}
-              <Button variant="ghost" size="sm" className="login-btn max-sm:hidden" onClick={() => go('account')}>Intră în cont</Button>
-              <Button variant="primary" size="sm" className="login-btn" onClick={() => go('signup')}>Cont gratuit<ArrowRight /></Button>
+              <Button variant="secondary" size="sm" className="login-btn sm:border-transparent sm:bg-transparent sm:shadow-none" onClick={() => go('account')}>Intră în cont</Button>
+              <Button variant="primary" size="sm" className="login-btn" onClick={() => go('signup')}>Cont gratuit<ArrowRight className="max-sm:hidden" /></Button>
             </div>
           </div>
         </header>
