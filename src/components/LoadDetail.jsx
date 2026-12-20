@@ -364,20 +364,22 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                         const c = companies[b.carrierId];
                         const cmp = compareToMarket(b.price, km, ins);
                         const mine = b.carrierId === session.companyId;
+                        // ceilalți licitatori nu văd cine a mai licitat: doar „Licitator” (expeditorul și adminul văd firma)
+                        const anon = !mine && !isOwner && !session.isAdmin;
                         return (
                           <div key={b.id} className={cn(`bid st-${b.status} grid gap-2 rounded-xl border p-3.5`, mine ? 'me border-brand/40 bg-brand-soft' : 'border-line bg-surface')}>
                             <div className="flex items-center gap-3">
                               <span className={cn('grid size-6 shrink-0 place-items-center rounded-md font-mono text-[11px] font-semibold tnum', i === 0 ? 'bg-emerald text-white' : 'bg-surface-3 text-muted')} title="Loc în clasament">{i + 1}</span>
-                              {c ? <button className={cn(linkCls, 'min-w-0 flex-1 truncate text-left text-[14px]')} onClick={() => go('company', b.carrierId)}>{c.name}</button> : <span className="min-w-0 flex-1 truncate text-[14px] text-fg-2">Transportator</span>}
+                              {anon ? <span className="min-w-0 flex-1 truncate text-[14px] text-fg-2">Licitator</span> : c ? <button className={cn(linkCls, 'min-w-0 flex-1 truncate text-left text-[14px]')} onClick={() => go('company', b.carrierId)}>{mine ? `${c.name} (tu)` : c.name}</button> : <span className="min-w-0 flex-1 truncate text-[14px] text-fg-2">Transportator</span>}
                               <span className="bid-price font-mono text-[18px] font-semibold tnum">{money(b.price)}</span>
                             </div>
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
-                              <Stars value={c?.ratingAvg} count={c?.ratingCount} small />
+                              {!anon && <Stars value={c?.ratingAvg} count={c?.ratingCount} small />}
                               {km && <span className="num font-mono tnum">{perKm(b.price, km).toFixed(2)} €/km{cmp && <em className={cn('cmp not-italic', cmp, CMP_TONE[cmp])}> · {CMP[cmp]}</em>}</span>}
                               <span>{timeAgo(b.createdAt)}</span>
                             </div>
-                            <VerifyBadges c={c} />
-                            {b.note && <p className="text-[13px] italic text-fg-2">„{b.note}”</p>}
+                            {!anon && <VerifyBadges c={c} />}
+                            {!anon && b.note && <p className="text-[13px] italic text-fg-2">„{b.note}”</p>}
                             <div className="flex flex-wrap items-center gap-2">
                               <Badge size="sm" tone={BID_TONE[b.status] || 'neutral'} className={`bid-status ${b.status}`}>{BID_STATUS[b.status]}{b.status === 'contraoferta' ? `: ${money(b.counterPrice)}` : ''}{b.bookNow ? ' · Rezervă acum' : ''}</Badge>
                               {isOwner && canDm && l.status === 'activ' && !anonToCarriers && <Button size="sm" className="" onClick={() => dm(b.carrierId)} aria-label={`Mesaj privat către ${c?.name || 'transportator'}`}><MessagesSquare aria-hidden /> Mesaj</Button>}
@@ -493,7 +495,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                   {events.slice(0, 40).map((e) => (
                     <li key={e.id} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg px-2 py-2 text-[13px] hover:bg-surface-2">
                       <small className="w-[112px] shrink-0 font-mono text-[11.5px] text-muted tnum">{fmtDateTime(e.at)}</small>
-                      <b className="font-semibold">{companies[e.carrierId]?.name || 'Transportator'}</b> <span className="text-muted">{EVENT_LABEL[e.event] || e.event}</span>
+                      <b className="font-semibold">{e.carrierId === session.companyId ? `${companies[e.carrierId]?.name || 'Firma ta'} (tu)` : !isOwner && !session.isAdmin ? 'Licitator' : companies[e.carrierId]?.name || 'Transportator'}</b> <span className="text-muted">{EVENT_LABEL[e.event] || e.event}</span>
                       {e.price != null && <b className="bid-price ml-auto font-mono tnum">{money(e.price)}</b>}
                       {e.source === 'proxy' && <Badge size="sm" tone="info"><Bot aria-hidden /> automat</Badge>}
                     </li>
