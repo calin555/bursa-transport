@@ -368,7 +368,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                           <div key={b.id} className={cn(`bid st-${b.status} grid gap-2 rounded-xl border p-3.5`, mine ? 'me border-brand/40 bg-brand-soft' : 'border-line bg-surface')}>
                             <div className="flex items-center gap-3">
                               <span className={cn('grid size-6 shrink-0 place-items-center rounded-md font-mono text-[11px] font-semibold tnum', i === 0 ? 'bg-emerald text-white' : 'bg-surface-3 text-muted')} title="Loc în clasament">{i + 1}</span>
-                              <button className={cn(linkCls, 'min-w-0 flex-1 truncate text-left text-[14px]')} onClick={() => go('company', b.carrierId)}>{c?.name}</button>
+                              {c ? <button className={cn(linkCls, 'min-w-0 flex-1 truncate text-left text-[14px]')} onClick={() => go('company', b.carrierId)}>{c.name}</button> : <span className="min-w-0 flex-1 truncate text-[14px] text-fg-2">Transportator</span>}
                               <span className="bid-price font-mono text-[18px] font-semibold tnum">{money(b.price)}</span>
                             </div>
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted">
