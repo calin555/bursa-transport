@@ -43,13 +43,32 @@ export default function AdminPage({ go, say, companies, onChanged, param }) {
   const ask = (o) => dialog.prompt({ multiline: true, ...o });
   const act = async (fn, msg) => { try { await fn(); say(msg, 'ok'); await load(); onChanged && onChanged(); } catch (e) { say(e.message, 'err'); } };
   const openDoc = async (path) => { try { window.open(await api.documentUrl(path), '_blank', 'noopener'); } catch (e) { say(e.message, 'err'); } };
+  const [showNotRequested, setShowNotRequested] = useState(false);
+  // cererile reale (au apăsat „Trimite spre aprobare”) primele, cele mai noi sus; restul separat
+  const actReq = ob.pending.filter((c) => c.status === 'pending').sort((a, b) => String(b.requested_at || '').localeCompare(String(a.requested_at || '')));
+  const actOther = ob.pending.filter((c) => c.status !== 'pending').sort((a, b) => (a.status === 'suspended' ? -1 : 0) - (b.status === 'suspended' ? -1 : 0));
+  const actCard = (c) => (
+    <Card as="div" key={c.id} className="p-4" data-company={c.name}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <span><b className="font-display text-[15px]">{c.name}</b> {(c.isTest || c.is_test) && <TestBadge />} <span className={MONO}>{c.cui} · {c.country} · {c.type}</span></span>
+        <span className="text-[12.5px] text-muted">Stare: <b className="text-fg">{{ none: 'necerută', pending: 'în așteptare', suspended: 'suspendată' }[c.status] || c.status}</b> · risc <b className={cn('font-mono tnum', riskCls(c.risk))}>{c.risk}</b>{c.open_signals ? ` · ${c.open_signals} semnale` : ''}</span>
+      </div>
+      <div className="my-2.5 flex flex-wrap gap-1.5">{Object.entries(c.steps || {}).map(([k, st]) => <Badge key={k} tone={stepTone(st)} size="sm">{api.STEP_LABEL[k] || k}: {api.STEP_STATUS[st] || st}</Badge>)}</div>
+      {c.note && <Hint>{c.note}</Hint>}
+      <Actions>
+        <Button size="sm" variant="primary" data-testid="admin-approve" onClick={async () => { const n = await ask({ title: 'Aprobi activarea comercială?', label: 'Notă (ce ai verificat)', confirmLabel: 'Aprobă', tone: 'success', defaultValue: 'Verificat manual de administrator' }); if (n !== null) act(() => api.adminSetCommercial(c.id, 'approved', n), 'Firmă activată comercial'); }}>Aprobă</Button>
+        <Button size="sm" variant="danger" onClick={async () => { const n = await ask({ title: 'Respingi cererea?', label: 'Motivul respingerii', confirmLabel: 'Respinge', tone: 'danger', required: true }); if (n) act(() => api.adminSetCommercial(c.id, 'rejected', n), 'Activare respinsă'); }}>Respinge</Button>
+        {c.status !== 'suspended' && <Button size="sm" onClick={async () => { const n = await ask({ title: 'Suspenzi firma?', label: 'Motivul suspendării', confirmLabel: 'Suspendă', tone: 'danger', required: true }); if (n) act(() => api.adminSetCommercial(c.id, 'suspended', n), 'Firmă suspendată; ofertele active au fost retrase'); }}>Suspendă</Button>}
+      </Actions>
+    </Card>
+  );
   const list = Object.values(companies).filter((c) => !c.demo).map((c) => ({ ...c, riskScore: risk[c.id] ?? c.riskScore })).sort((a, b) => (b.riskScore || 0) - (a.riskScore || 0));
 
   return (
     <section className="animate-fade-up">
       <PageHeader title="Administrare" sub="Verificări manuale, risc, duplicate și jurnal de audit" eyebrow="Consolă" />
       <div className="scroll-thin mb-4 flex gap-1 overflow-x-auto border-b border-line" role="tablist">
-        {[['activation', `Activări (${ob.pending.length})`], ['incidents', 'Incidente'], ['queue', `Documente (${queue.length})`], ['claims', `Revendicări (${ob.claims.length})`], ['signals', `Semnale risc (${ob.signals.length})`], ['gdpr', `GDPR (${ob.gdpr.length})`], ['companies', 'Firme și risc'], ['dups', `Duplicate (${dups.length})`], ['audit', 'Audit'], ['errors', `Erori site (${errs.length})`], ['traffic', 'Trafic site']].map(([k, t]) => (
+        {[['activation', `Activări (${actReq.length})`], ['incidents', 'Incidente'], ['queue', `Documente (${queue.length})`], ['claims', `Revendicări (${ob.claims.length})`], ['signals', `Semnale risc (${ob.signals.length})`], ['gdpr', `GDPR (${ob.gdpr.length})`], ['companies', 'Firme și risc'], ['dups', `Duplicate (${dups.length})`], ['audit', 'Audit'], ['errors', `Erori site (${errs.length})`], ['traffic', 'Trafic site']].map(([k, t]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={cn('-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-[13px] font-medium transition-colors', tab === k ? 'border-brand text-fg' : 'border-transparent text-muted hover:text-fg')} onClick={() => setTab(k)}>{t}</button>
         ))}
       </div>
@@ -72,22 +91,16 @@ export default function AdminPage({ go, say, companies, onChanged, param }) {
       {tab === 'activation' && (
         <div className="grid gap-3" data-testid="admin-activation">
           {ob.outbox_pending > 0 && <Alert tone="warn">{ob.outbox_pending} email(uri) de notificare așteaptă un furnizor de email (neconfigurat). Notificările în aplicație funcționează.</Alert>}
-          {ob.pending.length === 0 && <Empty>Nicio firmă în așteptarea activării.</Empty>}
-          {ob.pending.map((c) => (
-            <Card as="div" key={c.id} className="p-4" data-company={c.name}>
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <span><b className="font-display text-[15px]">{c.name}</b> {(c.isTest || c.is_test) && <TestBadge />} <span className={MONO}>{c.cui} · {c.country} · {c.type}</span></span>
-                <span className="text-[12.5px] text-muted">Stare: <b className="text-fg">{{ none: 'necerută', pending: 'în așteptare', suspended: 'suspendată' }[c.status] || c.status}</b> · risc <b className={cn('font-mono tnum', riskCls(c.risk))}>{c.risk}</b>{c.open_signals ? ` · ${c.open_signals} semnale` : ''}</span>
-              </div>
-              <div className="my-2.5 flex flex-wrap gap-1.5">{Object.entries(c.steps || {}).map(([k, st]) => <Badge key={k} tone={stepTone(st)} size="sm">{api.STEP_LABEL[k] || k}: {api.STEP_STATUS[st] || st}</Badge>)}</div>
-              {c.note && <Hint>{c.note}</Hint>}
-              <Actions>
-                <Button size="sm" variant="primary" data-testid="admin-approve" onClick={async () => { const n = await ask({ title: 'Aprobi activarea comercială?', label: 'Notă (ce ai verificat)', confirmLabel: 'Aprobă', tone: 'success', defaultValue: 'Verificat manual de administrator' }); if (n !== null) act(() => api.adminSetCommercial(c.id, 'approved', n), 'Firmă activată comercial'); }}>Aprobă</Button>
-                <Button size="sm" variant="danger" onClick={async () => { const n = await ask({ title: 'Respingi cererea?', label: 'Motivul respingerii', confirmLabel: 'Respinge', tone: 'danger', required: true }); if (n) act(() => api.adminSetCommercial(c.id, 'rejected', n), 'Activare respinsă'); }}>Respinge</Button>
-                {c.status !== 'suspended' && <Button size="sm" onClick={async () => { const n = await ask({ title: 'Suspenzi firma?', label: 'Motivul suspendării', confirmLabel: 'Suspendă', tone: 'danger', required: true }); if (n) act(() => api.adminSetCommercial(c.id, 'suspended', n), 'Firmă suspendată; ofertele active au fost retrase'); }}>Suspendă</Button>}
-              </Actions>
-            </Card>
-          ))}
+          {actReq.length === 0 && <Empty>Nicio firmă nu a cerut aprobarea.</Empty>}
+          {actReq.map(actCard)}
+          {actOther.length > 0 && (
+            <div className="mt-2 grid gap-3">
+              <button type="button" className="flex items-center justify-between rounded-xl border border-line bg-surface-2 px-4 py-3 text-left text-[14px] font-medium" aria-expanded={showNotRequested} onClick={() => setShowNotRequested((v) => !v)} data-testid="admin-not-requested">
+                <span>Alte firme: n-au trimis încă spre aprobare{actOther.some((c) => c.status === 'suspended') ? ' sau suspendate' : ''} ({actOther.length})</span><span className="text-muted">{showNotRequested ? 'Ascunde' : 'Arată'}</span>
+              </button>
+              {showNotRequested && actOther.map(actCard)}
+            </div>
+          )}
           <Hint>Firmele activate pot fi suspendate din tabul „Firme și risc” (blocare) sau din semnalele de risc.</Hint>
         </div>
       )}
