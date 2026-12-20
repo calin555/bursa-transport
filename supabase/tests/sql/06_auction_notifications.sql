@@ -100,6 +100,8 @@ update loads set bid_deadline = clock_timestamp() - interval '1 minute' where id
 select t_ok(private.notify_closed_auctions() >= 1, 'închiderea licitației fără oferte');
 select t_ok((select kind from notifications where link = '#/incarcare/' || :'empty'::text and user_id = 'f0000000-0000-0000-0000-000000000001') = 'auction_close_empty',
             'expeditorul e anunțat că nu a existat nicio ofertă');
+select t_ok((select count(*) from email_outbox where user_id = 'f0000000-0000-0000-0000-000000000001' and subject like '%Licitația s-a încheiat%') = 0,
+            'închiderea licitației rămâne doar în site, fără email');
 
 -- atribuire manuală: câștigător + necâștigători (alegere, nu automat cel mai mic)
 set role authenticated;
