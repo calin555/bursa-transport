@@ -9,7 +9,7 @@ const KEY = 'bt:calc';
 const DEF = { costKm: '0.55', cons: '30', fuel: '1.45', tolls: '', empty: '', capPallets: String(STD_PALLETS), capTons: String(STD_TONS) };
 const num = (v) => { const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 
-export default function MarginCalc({ km, load, revenue: rev0, revenueLabel }) {
+export default function MarginCalc({ km, load, revenue: rev0, revenueLabel, onCost }) {
   const grp = isGroupage(load);
   const [v, setV] = useState(() => { try { return { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return DEF; } });
   const [revenue, setRevenue] = useState(rev0 ? String(rev0) : '');
@@ -24,6 +24,8 @@ export default function MarginCalc({ km, load, revenue: rev0, revenueLabel }) {
   const share = grp ? truckShare(load, { pallets: v.capPallets, tons: v.capTons }) : null;
   const alloc = grp ? groupageCost(tripCost, share, load) : null;
   const cost = alloc ? alloc.cost : tripCost;
+  const costR = Math.round(cost);
+  useEffect(() => { if (onCost) onCost(costR > 0 ? costR : null); }, [costR, onCost]);
   const r = num(revenue);
   const margin = r - cost;
   const pct = r ? (margin / r) * 100 : 0;
