@@ -848,6 +848,15 @@ export async function requestGdpr(kind, note) { return run(sb.rpc('request_gdpr'
 export async function adminOnboardingQueue() { requireAdmin(); return run(sb.rpc('admin_onboarding_queue')); }
 export async function adminSetCommercial(companyId, status, note) { requireAdmin(); await run(sb.rpc('admin_set_commercial_status', { p_company: companyId, p_status: status, p_note: nn(note) })); }
 export async function adminResolveClaim(id, approve, note) { requireAdmin(); await run(sb.rpc('admin_resolve_claim', { p_claim: id, p_approve: !!approve, p_note: nn(note) })); }
+// ștergerea definitivă a contului (cerere GDPR de ștergere): serverul șterge/anonimizează datele, apoi ștergem fișierele de verificare
+export async function adminEraseAccount(requestId) {
+  requireAdmin();
+  const res = await run(sb.rpc('admin_erase_account', { p_request: requestId }));
+  const paths = Array.isArray(res?.storage_paths) ? res.storage_paths.filter(Boolean) : [];
+  let filesLeft = 0;
+  if (paths.length) { const { error } = await sb.storage.from('company-docs').remove(paths); if (error) filesLeft = paths.length; }
+  return { ...res, filesLeft };
+}
 export async function adminResolveGdpr(id, status, note) { requireAdmin(); await run(sb.rpc('admin_resolve_gdpr', { p_id: id, p_status: status, p_note: nn(note) })); }
 export async function adminResolveSignal(id, status, note) { requireAdmin(); await run(sb.rpc('admin_resolve_signal', { p_id: id, p_status: status, p_note: nn(note) })); }
 

@@ -1,4 +1,4 @@
-import { FileText } from 'lucide-react';
+import { FileText, Trash2 } from 'lucide-react';
 import { useDialog } from './Dialog';
 import { useEffect, useState } from 'react';
 import * as api from '../data/api';
@@ -123,7 +123,15 @@ export default function AdminPage({ go, say, companies, onChanged, param }) {
           {ob.gdpr.length === 0 && <Empty>Nicio cerere GDPR deschisă.</Empty>}
           {ob.gdpr.map((g) => (
             <Card as="div" key={g.id} className="p-4 text-[14px]"><b>{g.kind === 'delete' ? 'Ștergere cont' : g.kind}</b> · {g.email} · <span className={MONO}>{fmtDateTime(g.created_at)}</span>{g.note && <p className="mt-1 text-[13px] text-fg-2">{g.note}</p>}
-              <Actions><Button size="sm" onClick={async () => { const n = await ask({ title: 'Închizi cererea GDPR?', label: 'Ce ai făcut', confirmLabel: 'Marchează rezolvată', tone: 'primary', required: true }); if (n) act(() => api.adminResolveGdpr(g.id, 'done', n), 'Cerere închisă'); }}>Marchează rezolvată</Button></Actions></Card>
+              <Actions>
+                {g.kind === 'delete' && <Button size="sm" variant="danger" className="btn danger" data-testid="gdpr-erase" onClick={async () => {
+                  const t = await dialog.prompt({ title: `Ștergi definitiv contul ${g.email}?`, message: 'Se șterg contul, profilul, anunțurile active, camioanele, ofertele deschise, documentele și datele de contact. Dacă firma are curse atribuite, ea rămâne anonimizată („Firmă ștearsă”) pentru evidența legală. Operația nu se poate anula.', label: 'Scrie ȘTERGE ca să confirmi', confirmLabel: 'Șterge definitiv', tone: 'danger', required: true });
+                  if (t == null) return;
+                  if (t.trim().toUpperCase() !== 'ȘTERGE') { say('Confirmare greșită: contul nu a fost șters.', 'err'); return; }
+                  act(async () => { const r = await api.adminEraseAccount(g.id); if (r.filesLeft) say(`Contul e șters, dar ${r.filesLeft} fișiere de verificare nu s-au putut șterge din stocare.`, 'err'); }, 'Contul a fost șters');
+                }}><Trash2 aria-hidden /> Șterge contul definitiv</Button>}
+                <Button size="sm" onClick={async () => { const n = await ask({ title: 'Închizi cererea GDPR?', label: 'Ce ai făcut', confirmLabel: 'Marchează rezolvată', tone: 'primary', required: true }); if (n) act(() => api.adminResolveGdpr(g.id, 'done', n), 'Cerere închisă'); }}>{g.kind === 'delete' ? 'Închide fără ștergere' : 'Marchează rezolvată'}</Button>
+              </Actions></Card>
           ))}
         </div>
       )}
