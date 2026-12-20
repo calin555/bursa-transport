@@ -294,7 +294,7 @@ export default function ListingsPage({ kind, preset, items, onOpen, onAdd, compa
         <div className="min-w-0 flex-1">
           <div className="mb-2 flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[.14em] text-brand"><span className="live-dot" aria-hidden />{isLoad ? 'Bursa de încărcături' : 'Bursa de camioane'}</div>
           <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[30px]">{isLoad ? 'Licitații și încărcături' : 'Camioane libere'}</h1>
-          <p className="mt-1.5 text-[13px] text-muted"><span className="font-mono tnum">{filtered.length} din {items.length}</span> anunțuri{demoN ? ` · ${demoN} demonstrative` : ''} · actualizare în timp real</p>
+          <p className="mt-1.5 text-[13px] text-muted">{(() => { const n = filtered.length; const de = n % 100 >= 20 || n % 100 === 0 ? 'de ' : ''; return n === 0 ? (isLoad ? 'Nu sunt mărfuri' : 'Nu sunt camioane libere') : n === 1 ? (isLoad ? 'Este 1 marfă' : 'Este 1 camion liber') : `Sunt ${n} ${de}${isLoad ? 'mărfuri' : 'camioane libere'}`; })()}</p>
         </div>
         <div className="flex w-full items-center gap-2 sm:w-auto [&>button]:flex-1 sm:[&>button]:flex-none">
           <Button variant={showMap ? 'primary' : 'secondary'} aria-pressed={showMap} onClick={() => setShowMap((s) => !s)}><MapIcon aria-hidden /> Hartă</Button>
@@ -483,8 +483,8 @@ export default function ListingsPage({ kind, preset, items, onOpen, onAdd, compa
               })}
             </div>
             <div className="board-foot flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-3 text-[12px] text-muted">
-              <span>{filtered.length} rezultate · favoritele și căutările salvate sunt păstrate doar în acest browser</span>
-              {demoN > 0 && <span className="inline-flex items-center gap-2"><DemoBadge /> {demoN} anunțuri fictive pentru demonstrație</span>}
+              <span>Favoritele și căutările salvate sunt păstrate doar în acest browser.</span>
+              {demoN > 0 && <span className="inline-flex items-center gap-2"><DemoBadge /> anunț demonstrativ</span>}
             </div>
           </>
         )}
