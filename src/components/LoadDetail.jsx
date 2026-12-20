@@ -131,6 +131,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
   const [events, setEvents] = useState([]);
   const [proxy, setProxy] = useState(null);
   const [rt, setRt] = useState('');
+  const [calcCost, setCalcCost] = useState(null); // costul estimat din calculatorul de marjă (sugestie pentru ofertă)
 
   const reload = useCallback(async () => {
     const x = await api.getListing(id);
@@ -295,7 +296,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
                             </span>
                           </div>
                         )}
-                        {open ? <BidForm l={l} ins={ins} myBid={myBid} maxBid={maxBid} onSubmit={(price, note) => act(() => api.placeBid(l.id, { price, note }), myBid ? 'Oferta a fost actualizată' : 'Oferta a fost trimisă')} onWithdraw={myBid && ['activa', 'contraoferta'].includes(myBid.status) ? () => act(() => api.withdrawBid(myBid.id), 'Oferta a fost retrasă') : null} />
+                        {open ? <BidForm l={l} ins={ins} myBid={myBid} maxBid={maxBid} costHint={calcCost} onSubmit={(price, note) => act(() => api.placeBid(l.id, { price, note }), myBid ? 'Oferta a fost actualizată' : 'Oferta a fost trimisă')} onWithdraw={myBid && ['activa', 'contraoferta'].includes(myBid.status) ? () => act(() => api.withdrawBid(myBid.id), 'Oferta a fost retrasă') : null} />
                           : isAuction && <p className="text-[13px] text-muted">Licitația s-a încheiat; expeditorul alege o ofertă.{myBid ? ` Oferta ta: ${money(myBid.price)}.` : ''}</p>}
                         {canDm && l.status === 'activ' && !anonToCarriers && (
                           <Button className="w-full" onClick={() => dm(l.shipperId)}><MessagesSquare aria-hidden /> Mesaj privat către expeditor</Button>
@@ -402,7 +403,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
             </>
           )}
           {isGroupage(l) && l.status === 'activ' && <GroupageTrucks l={l} go={go} />}
-          {km ? <MarginCalc km={km} load={l} revenue={calcRevenue} revenueLabel={l.status !== 'activ' ? 'Preț inițial: prețul final al cursei.' : !hideBest && best ? 'Preț inițial: cea mai bună ofertă curentă. Modifică-l cu oferta ta.' : 'Preț inițial: bugetul / prețul afișat. Modifică-l cu oferta ta.'} /> : null}
+          {km ? <MarginCalc km={km} load={l} revenue={calcRevenue} onCost={setCalcCost} revenueLabel={l.status !== 'activ' ? 'Preț inițial: prețul final al cursei.' : !hideBest && best ? 'Preț inițial: cea mai bună ofertă curentă. Modifică-l cu oferta ta.' : 'Preț inițial: bugetul / prețul afișat. Modifică-l cu oferta ta.'} /> : null}
         </aside>
 
         <div className="detail-main grid min-w-0 gap-5 lg:col-start-1 lg:row-start-2">
@@ -612,7 +613,7 @@ function ProxyForm({ proxy, maxBid, onSet, onCancel }) {
   );
 }
 
-function BidForm({ l, ins, myBid, maxBid, onSubmit, onWithdraw }) {
+function BidForm({ l, ins, myBid, maxBid, costHint, onSubmit, onWithdraw }) {
   const [price, setPrice] = useState(myBid && ['activa', 'contraoferta'].includes(myBid.status) ? String(myBid.price) : (maxBid != null ? String(maxBid) : ins ? String(ins.suggested) : ''));
   const [note, setNote] = useState('');
   const km = l.distanceKm;
@@ -621,9 +622,10 @@ function BidForm({ l, ins, myBid, maxBid, onSubmit, onWithdraw }) {
   return (
     <form id="bid-form" className="bid-form grid gap-3 rounded-xl border border-line-2 bg-surface-2 p-4" onSubmit={(e) => { e.preventDefault(); onSubmit(price, note); }}>
       <Field label={myBid ? 'Actualizează oferta (EUR, total all-in)' : 'Oferta ta (EUR, total all-in)'} htmlFor="bid-price">
-        <Input id="bid-price" className="h-12 font-mono text-[20px] font-semibold tnum" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d]/g, ''))} placeholder="ex. 950" aria-describedby="bid-help" />
+        <Input id="bid-price" className="h-12 font-mono text-[20px] font-semibold tnum" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d]/g, ''))} placeholder={costHint > 0 ? String(costHint) : 'Suma în EUR'} aria-describedby="bid-help" />
       </Field>
       <p id="bid-help" className="-mt-1 text-[12.5px] text-muted">
+        {!price && costHint > 0 && <>Costul tău estimat (din calculatorul de marjă): <b className="font-mono text-fg tnum">{money(costHint)}</b>. </>}
         {maxBid != null && <>Maxim <b className="font-mono text-fg tnum">{money(maxBid)}</b> (cea mai bună − pasul minim). </>}
         {n > 0 && km ? <>= <b className="num font-mono text-fg tnum">{(n / km).toFixed(2)} €/km</b>{cmp && <> · <em className={cn('cmp not-italic', cmp, CMP_TONE[cmp])}>{CMP[cmp]}</em></>}</> : null}
       </p>
