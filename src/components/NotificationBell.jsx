@@ -14,7 +14,7 @@ function openLink(go, link) {
   if (String(link).startsWith('#/')) {
     const [seg, param] = String(link).replace(/^#\/?/, '').split('/');
     const map = {
-      panou: 'dashboard', incarcaturi: 'loads', camioane: 'trucks', 'activitatea-mea': 'mine',
+      panou: 'dashboard', incarcaturi: 'loads', marfuri: 'cargo', camioane: 'trucks', 'activitatea-mea': 'mine',
       incarcare: 'load', firma: 'company', cont: 'account', mesaje: 'messages', activare: 'activation',
     };
     go(map[seg] || 'dashboard', param || null);

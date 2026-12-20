@@ -138,14 +138,16 @@ function writeSearchMem(key, patch) {
 // etichetă + control în filtrele avansate
 const FL = ({ label, children }) => <label className="block min-w-0"><span className="mb-1.5 block text-[12.5px] font-medium text-fg-2">{label}</span>{children}</label>;
 
-export default function ListingsPage({ kind, preset, items, onOpen, onAdd, companies = {}, session = {}, go, onChanged, loading }) {
+export default function ListingsPage({ kind, scope, preset, items: allItems, onOpen, onAdd, companies = {}, session = {}, go, onChanged, loading }) {
   const dialog = useDialog();
   const isLoad = kind === 'load';
+  // „Licitații” = doar licitațiile; „Mărfuri” = restul (contact / Facebook, preț fix)
+  const items = useMemo(() => (!isLoad || !scope ? allItems : allItems.filter((l) => (scope === 'auction') === isAuctionLoad(l))), [allItems, isLoad, scope]);
   const uid = session.uid;
   const toast = useToast();
   // #/incarcaturi/licitatii (din panou, „Licitații active”): doar licitațiile deschise
   // căutarea se păstrează pe durata sesiunii: la „înapoi” din detaliu revii la aceleași rezultate
-  const memKey = `bt:search:${kind}:${preset || ''}`;
+  const memKey = `bt:search:${kind}:${scope || ''}:${preset || ''}`;
   const mem = useRef(null);
   if (mem.current === null) mem.current = readSearchMem(memKey);
   const [f, setF] = useState(() => (mem.current.f ? { ...emptyFilters, ...mem.current.f } : isLoad && preset === 'licitatii' ? { ...emptyFilters, mode: 'auction' } : emptyFilters));
@@ -293,8 +295,8 @@ export default function ListingsPage({ kind, preset, items, onOpen, onAdd, compa
       <div className="mb-5 flex flex-wrap items-end gap-4">
         <div className="min-w-0 flex-1">
           <div className="mb-2 flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[.14em] text-brand"><span className="live-dot" aria-hidden />{isLoad ? 'Bursa de încărcături' : 'Bursa de camioane'}</div>
-          <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[30px]">{isLoad ? 'Licitații și încărcături' : 'Camioane libere'}</h1>
-          <p className="mt-1.5 text-[13px] text-muted">{(() => { const n = filtered.length; const de = n % 100 >= 20 || n % 100 === 0 ? 'de ' : ''; return n === 0 ? (isLoad ? 'Nu sunt mărfuri' : 'Nu sunt camioane libere') : n === 1 ? (isLoad ? 'Este 1 marfă' : 'Este 1 camion liber') : `Sunt ${n} ${de}${isLoad ? 'mărfuri' : 'camioane libere'}`; })()}</p>
+          <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[30px]">{!isLoad ? 'Camioane libere' : scope === 'auction' ? 'Licitații' : scope === 'other' ? 'Mărfuri' : 'Licitații și încărcături'}</h1>
+          <p className="mt-1.5 text-[13px] text-muted">{(() => { const n = filtered.length; const de = n % 100 >= 20 || n % 100 === 0 ? 'de ' : ''; const w = !isLoad ? ['camioane libere', 'camion liber'] : scope === 'auction' ? ['licitații', 'licitație'] : ['mărfuri', 'marfă']; return n === 0 ? `Nu sunt ${w[0]}` : n === 1 ? `Este 1 ${w[1]}` : `Sunt ${n} ${de}${w[0]}`; })()}</p>
         </div>
         <div className="flex w-full items-center gap-2 sm:w-auto [&>button]:flex-1 sm:[&>button]:flex-none">
           <Button variant={showMap ? 'primary' : 'secondary'} aria-pressed={showMap} onClick={() => setShowMap((s) => !s)}><MapIcon aria-hidden /> Hartă</Button>
@@ -340,9 +342,9 @@ export default function ListingsPage({ kind, preset, items, onOpen, onAdd, compa
             <FL label={isLoad ? 'Oraș descărcare' : 'Oraș destinație'}><Input value={f.to} onChange={set('to')} placeholder="ex. München" /></FL>
             <FL label="Tip vehicul">
               <Select value={f.vehicle} onChange={set('vehicle')}><option value="">Toate</option>{VEHICLE_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</Select></FL>
-            {isLoad && (
+            {isLoad && scope !== 'auction' && (
               <FL label="Mod de atribuire">
-                <Select value={f.mode} onChange={set('mode')}><option value="">Toate</option><option value="auction">Licitație</option><option value="book">Rezervă acum (preț fix)</option><option value="contact">Doar contact (ex. Facebook)</option></Select></FL>
+                <Select value={f.mode} onChange={set('mode')}><option value="">Toate</option>{scope !== 'other' && <option value="auction">Licitație</option>}<option value="book">Rezervă acum (preț fix)</option><option value="contact">Doar contact (ex. Facebook)</option></Select></FL>
             )}
             <FL label={isLoad ? 'Tip încărcătură' : 'Grupaj'}>
               <Select value={f.space} onChange={set('space')} data-testid="filter-space">{isLoad

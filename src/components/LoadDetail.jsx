@@ -213,7 +213,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
 
   return (
     <section className={cn('detail-page animate-fade-up', bidBarShown && 'max-lg:pb-24')}>
-      <button className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted transition-colors hover:text-fg" onClick={() => go('loads')}><ArrowLeft className="size-4" aria-hidden /> Înapoi la licitații</button>
+      <button className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted transition-colors hover:text-fg" onClick={() => go(isAuction && !contactOnly ? 'loads' : 'cargo')}><ArrowLeft className="size-4" aria-hidden /> {isAuction && !contactOnly ? 'Înapoi la licitații' : 'Înapoi la mărfuri'}</button>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-[auto_1fr]">
         {/* ordine pe mobil: titlu → licitare → hartă și detalii; pe desktop licitarea stă în coloana din dreapta */}
