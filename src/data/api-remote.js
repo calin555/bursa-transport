@@ -848,14 +848,16 @@ export async function requestGdpr(kind, note) { return run(sb.rpc('request_gdpr'
 export async function adminOnboardingQueue() { requireAdmin(); return run(sb.rpc('admin_onboarding_queue')); }
 export async function adminSetCommercial(companyId, status, note) { requireAdmin(); await run(sb.rpc('admin_set_commercial_status', { p_company: companyId, p_status: status, p_note: nn(note) })); }
 export async function adminResolveClaim(id, approve, note) { requireAdmin(); await run(sb.rpc('admin_resolve_claim', { p_claim: id, p_approve: !!approve, p_note: nn(note) })); }
-// ștergerea definitivă a contului (cerere GDPR de ștergere): serverul șterge/anonimizează datele, apoi ștergem fișierele de verificare
+// ștergerea definitivă a contului (cerere GDPR de ștergere): întâi documentele de verificare din stocare,
+// apoi serverul șterge contul și anonimizează ce trebuie păstrat legal. Dacă fișierele nu se pot șterge, nu ștergem contul.
 export async function adminEraseAccount(requestId) {
   requireAdmin();
-  const res = await run(sb.rpc('admin_erase_account', { p_request: requestId }));
-  const paths = Array.isArray(res?.storage_paths) ? res.storage_paths.filter(Boolean) : [];
-  let filesLeft = 0;
-  if (paths.length) { const { error } = await sb.storage.from('company-docs').remove(paths); if (error) filesLeft = paths.length; }
-  return { ...res, filesLeft };
+  const paths = ((await run(sb.rpc('admin_gdpr_doc_paths', { p_request: requestId }))) || []).filter(Boolean);
+  if (paths.length) {
+    const { error } = await sb.storage.from('company-docs').remove(paths);
+    if (error) throw new Error(`Documentele de verificare nu s-au putut șterge din stocare (${error.message}). Contul NU a fost șters.`);
+  }
+  return run(sb.rpc('admin_erase_account', { p_request: requestId }));
 }
 export async function adminResolveGdpr(id, status, note) { requireAdmin(); await run(sb.rpc('admin_resolve_gdpr', { p_id: id, p_status: status, p_note: nn(note) })); }
 export async function adminResolveSignal(id, status, note) { requireAdmin(); await run(sb.rpc('admin_resolve_signal', { p_id: id, p_status: status, p_note: nn(note) })); }

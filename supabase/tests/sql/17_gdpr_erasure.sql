@@ -94,3 +94,24 @@ select as_user('a9000000-0000-0000-0000-000000000003');
 do $$ begin perform set_config('bursa.gdpr_erase', 'on', true); delete from consents; raise exception 'SHOULD FAIL';
 exception when insufficient_privilege then raise notice 'ok clientul nu poate ocoli protecția setând indicatorul'; end $$;
 reset role;
+
+-- firma demo nu se atinge: utilizatorul singur pe o firmă demo doar se desprinde de ea
+insert into auth.users(id, email) values ('a9000000-0000-0000-0000-000000000007','gd-demo@test.ro');
+insert into companies(id, name, type, cui, city, country, is_demo) values ('a9000000-0000-0000-0000-0000000000d1','GD Demo SRL','shipper','RO9907','Cluj','RO', true);
+update profiles set company_id = 'a9000000-0000-0000-0000-0000000000d1' where id = 'a9000000-0000-0000-0000-000000000007';
+insert into loads(shipper_company_id, from_city, from_country, to_city, to_country, vehicle_type, weight_t, bid_mode, bid_deadline, is_demo)
+values ('a9000000-0000-0000-0000-0000000000d1','Cluj-Napoca','RO','Lyon','FR','prelata',20,'licitatie', now() + interval '1 day', true);
+insert into gdpr_requests(user_id, kind) values ('a9000000-0000-0000-0000-000000000007','delete');
+set role authenticated; select as_user('a9000000-0000-0000-0000-000000000001');
+select t_ok(cardinality(admin_gdpr_doc_paths((select id from gdpr_requests where user_id = 'a9000000-0000-0000-0000-000000000007'))) = 0, 'firma demo: nicio cale de document de șters');
+select admin_erase_account((select id from gdpr_requests where user_id = 'a9000000-0000-0000-0000-000000000007')) as res_demo \gset
+reset role;
+select t_ok((:'res_demo'::jsonb->>'company') = 'firmă demo păstrată', 'rezultatul spune că firma demo a fost păstrată');
+select t_ok(exists (select 1 from companies where id = 'a9000000-0000-0000-0000-0000000000d1' and name = 'GD Demo SRL' and not blocked), 'firma demo rămâne neschimbată');
+select t_ok(exists (select 1 from loads where shipper_company_id = 'a9000000-0000-0000-0000-0000000000d1' and to_city = 'Lyon'), 'cursele demo rămân');
+select t_ok(not exists (select 1 from auth.users where id = 'a9000000-0000-0000-0000-000000000007'), 'contul legat de firma demo e totuși șters');
+-- căile documentelor: doar pentru admin
+set role authenticated; select as_user('a9000000-0000-0000-0000-000000000003');
+do $$ begin perform admin_gdpr_doc_paths(gen_random_uuid()); raise exception 'SHOULD FAIL';
+exception when insufficient_privilege then raise notice 'ok căile documentelor sunt doar pentru administratori'; end $$;
+reset role;
