@@ -41,7 +41,32 @@ export const MATERIALS = [
     short: 'Concasaj, savură, piatră decorativă, bolovani sau alt material în vrac.',
     uses: ['Savură și concasaj', 'Piatră decorativă', 'Bolovani și anrocamente'],
     tip: 'Descrie materialul la observații și atașează o fotografie, ca furnizorii să știe exact ce cauți.' },
+  { slug: 'beton', section: 'beton', name: 'Beton preparat', density: [2.3, 2.5], gran: ['C8/10', 'C12/15', 'C16/20', 'C20/25', 'C25/30', 'C30/37', 'C35/45'], art: 'betonul',
+    short: 'Beton de stație, livrat cu autobetoniera, cu sau fără pompă.',
+    uses: ['Fundații, plăci și stâlpi', 'Pardoseli și platforme', 'Beton de egalizare'],
+    tip: 'Clasa de rezistență, expunerea și consistența le stabilește proiectantul. Dacă nu le ai, spune ce torni și cere recomandarea stației.' },
+  { slug: 'sapa', section: 'beton', name: 'Șapă', density: [2.0, 2.2], gran: ['după rețetă'], art: 'șapa', short: 'Șapă preparată la stație, livrată la șantier.',
+    uses: ['Pardoseli interioare', 'Suport pentru finisaje', 'Înglobarea încălzirii în pardoseală'], tip: 'Spune grosimea, suprafața și dacă există încălzire în pardoseală.' },
+  { slug: 'mortar', section: 'beton', name: 'Mortar', density: [1.8, 2.1], gran: ['după rețetă'], art: 'mortarul', short: 'Mortar de zidărie sau tencuială, gata preparat.',
+    uses: ['Zidărie', 'Tencuieli'], tip: 'Întreabă cât timp rămâne lucrabil mortarul după preparare, ca să potrivești cantitatea cu echipa.' },
+  { slug: 'asfalt-la-cald', section: 'asfalt', name: 'Asfalt la cald', density: [2.3, 2.45], gran: ['BA 8', 'BA 16', 'BAD 22,4', 'AB 31,5', 'mixtură asfaltică stabilizată'], art: 'asfaltul la cald',
+    short: 'Mixturi pentru strat de uzură, de legătură și de bază.',
+    uses: ['Drumuri și străzi', 'Parcări și platforme', 'Curți și alei carosabile'], tip: 'Mixtura se așterne caldă, deci contează distanța față de stație și ca utilajele să fie pregătite la sosire.' },
+  { slug: 'asfalt-la-rece', section: 'asfalt', name: 'Asfalt la rece', density: [1.9, 2.2], gran: ['după producător'], art: 'asfaltul la rece', short: 'Pentru plombări și reparații, inclusiv pe vreme rece.',
+    uses: ['Plombarea gropilor', 'Reparații punctuale', 'Refacerea unor zone mici'], tip: 'Pentru suprafețe mari se folosește de regulă asfalt la cald. Respectă instrucțiunile producătorului la compactare.' },
 ];
+// utilaje cu operator sau servicii: fără densitate și granulații
+export const MACHINES = [
+  { slug: 'pompa-beton', name: 'Pompă de beton', short: 'Pompare cu braț, la oră sau la metru cub.' }, { slug: 'finisor-asfalt', name: 'Finisor asfalt', short: 'Așternerea mixturii, cu operator.' },
+  { slug: 'compactor', name: 'Compactor', short: 'Cilindru compactor pentru asfalt sau terasamente.' }, { slug: 'excavator', name: 'Excavator', short: 'Săpături, încărcare și nivelare.' },
+];
+export const SECTIONS = [
+  { key: 'agregate', name: 'Agregate', img: 'balast', sub: 'Nisip, balast, pietriș, piatră spartă' }, { key: 'beton', name: 'Beton', img: 'beton', sub: 'Beton preparat, șape, mortare' },
+  { key: 'asfalt', name: 'Asfalt', img: 'asfalt-la-cald', sub: 'Mixturi la cald și la rece' }, { key: 'transport', name: 'Transport', img: 'basculanta', sub: 'Basculante și autobetoniere' },
+  { key: 'utilaje', name: 'Utilaje și servicii', img: 'excavator', sub: 'Pompe, finisoare, compactoare, excavatoare' },
+];
+const ART = new Set([...MATERIALS, ...MACHINES].map((m) => m.slug).concat('basculanta', 'autobetoniera'));
+export const artOf = (slug) => (ART.has(slug) ? slug : 'alte-materiale');     // categoriile adăugate din administrare primesc ilustrația generală
 const BY = Object.fromEntries(MATERIALS.map((m) => [m.slug, m]));
 export const materialOf = (slug) => BY[slug] || null;
 export const avgDensity = (slug) => { const d = BY[slug]?.density; return d ? (d[0] + d[1]) / 2 : null; };
@@ -50,4 +75,6 @@ export const VEHICLES = {
   basc_3_5: { label: 'Basculantă 3,5 tone', payload: 1.3, big: false }, basc_7_5: { label: 'Basculantă 7,5 tone', payload: 3.5, big: false },
   camion_4x2: { label: 'Camion 4x2', payload: 9, big: true }, camion_6x4: { label: 'Camion 6x4', payload: 15, big: true }, camion_8x4: { label: 'Camion 8x4', payload: 20, big: true },
   semiremorca: { label: 'Cap tractor cu semiremorcă basculabilă', payload: 25, big: true }, alt: { label: 'Alt vehicul', payload: null, big: true },
+  autobetoniera: { label: 'Autobetonieră', payload: null, volume: 'Volum tobă, m³' }, pompa: { label: 'Pompă de beton', payload: null, boom: true, machine: true },
+  finisor: { label: 'Finisor asfalt', payload: null, machine: true }, compactor: { label: 'Compactor', payload: null, machine: true }, excavator: { label: 'Excavator', payload: null, machine: true },
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { offerTotals, orderSteps, paymentAllowed, qtyText, sortOffers, toTonnes, tripsFor } from '../../src/agregate/logic.js';
+import { asphaltTonnes, missing, MODES_BY, offerTotals, travelMinutes, orderSteps, paymentAllowed, qtyText, sortOffers, toTonnes, tripsFor } from '../../src/agregate/logic.js';
 import { COUNTIES, PLACES, countyOf, findPlace, kmBetween } from '../../src/agregate/geo.js';
 import { MATERIALS } from '../../src/agregate/materials.js';
 import { findSeoPage, renderSeoHtml, seoBlocks, seoPages, staticBody } from '../../src/agregate/seo.js';
@@ -32,8 +32,19 @@ describe('agregate: prețuri și cantități', () => {
     expect(paymentAllowed({ only_companies: true }, 'pf', 1)).toMatch(/firme/);
   });
   it('pașii comenzii: fără transport la „doar material”; disputa păstrează stadiul', () => {
-    expect(orderSteps('incarcare', 'material').map((s) => s.label)).not.toContain('În transport');
-    expect(orderSteps('in_disputa', 'transport', 'livrat').find((s) => s.now).label).toBe('Livrat');
+    expect(orderSteps('incarcare', 'ridicare').map((s) => s.label)).not.toContain('În transport');
+    expect(orderSteps('in_disputa', 'livrare', 'livrat').find((s) => s.now).label).toBe('Livrat');
+    expect(orderSteps('in_executie', 'lucrare').map((s) => s.label)).toEqual(['Cerere publicată', 'Oferte primite', 'Ofertă acceptată', 'Comandă confirmată', 'În execuție', 'Executat', 'Finalizat']);
+  });
+  it('ofertă pe componente: totalul include doar ce e bifat, plus staționarea', () => {
+    const f = { covers: ['material', 'transport'], material_unit_ron: '480', qty: '24', transport_rate_ron: '40', transport_units: '24', standby_ron: '100', pump_ron: '999', vat_mode: 'exclus' };
+    expect(offerTotals(f, 21).total).toBe(15221.8); expect(offerTotals({ ...f, covers: ['pompare'] }, 21).net).toBe(999);
+    expect(offerTotals({ ...f, lump: true, lump_ron: '60000' }, 21).total).toBe(72600); expect(missing(['material', 'transport', 'pompare'], f.covers)).toEqual(['pompare']);
+  });
+  it('asfalt: tone din suprafață, grosime și densitate; timp estimat ca pe server', () => {
+    expect(asphaltTonnes('500', '5', '2,35')).toBe(58.8); expect(asphaltTonnes('', '5', '2.35')).toBe(null);
+    expect(travelMinutes(20, { road_factor: 1.35, truck_speed_kmh: 45 })).toBe(36); expect(travelMinutes(0)).toBe(5);
+    expect(MODES_BY.asfalt.map(([k]) => k)).toEqual(['material_transport', 'material', 'executie']);
   });
 });
 
@@ -47,7 +58,7 @@ describe('agregate: geografie și pagini locale', () => {
     const pages = seoPages(), set = new Set(pages.map((p) => p.path));
     expect(set.size).toBe(pages.length); expect(new Set(pages.map((p) => p.title)).size).toBe(pages.length);
     for (const p of pages) for (const b of seoBlocks(p)) for (const [, href] of b.links || []) expect(set.has(href), `${p.path} → ${href}`).toBe(true);
-    for (const path of ['nisip/cluj', 'balast/huedin', 'pietris/bucuresti', 'transport-basculanta', 'piatra-sparta', 'agregate-de-constructii-cu-transport']) expect(findSeoPage(path), path).toBeTruthy();
+    for (const path of ['nisip/cluj', 'balast/huedin', 'pietris/bucuresti', 'transport-basculanta', 'piatra-sparta', 'agregate-de-constructii-cu-transport', 'beton/cluj', 'asfalt-la-cald', 'asfaltare', 'pompe-de-beton']) expect(findSeoPage(path), path).toBeTruthy();
   });
   it('HTML-ul static are titlu, canonical și conținut propriu', () => {
     const tpl = readFileSync(new URL('../../agregate/index.html', import.meta.url), 'utf8'), pg = findSeoPage('balast/huedin/');

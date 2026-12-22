@@ -5,10 +5,11 @@ import { Badge, Button, Card, Field, Input, Select, cn } from '../../components/
 import { EmptyState, Skeleton } from '../../components/ui';
 import * as api from '../api';
 import { COUNTIES, countyName, countyOf, findPlace, placesIn } from '../geo';
+import { artOf } from '../materials';
 
 const MapPicker = lazy(() => import('./MapPicker'));
 export const BASE = `${import.meta.env.BASE_URL}agregate/`;
-export const imgOf = (slug) => `${BASE}mat/${slug}.webp`;
+export const imgOf = (slug) => `${BASE}mat/${artOf(slug)}.webp`;
 export const go = (path) => { location.hash = '#/' + path; };
 
 // contextul modulului: { session, me, meta, reload, say, dialog }

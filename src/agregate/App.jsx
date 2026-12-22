@@ -18,6 +18,7 @@ import Requests from './components/Requests';
 
 const RequestForm = lazy(() => import('./components/RequestForm'));
 const RequestDetail = lazy(() => import('./components/RequestDetail'));
+const MapPage = lazy(() => import('./components/MapPage'));
 const Providers = lazy(() => import('./components/Providers'));
 const ProviderPage = lazy(() => import('./components/Providers').then((m) => ({ default: m.ProviderPage })));
 const Account = lazy(() => import('./components/Account'));
@@ -29,7 +30,7 @@ const Thread = lazy(() => import('./components/Messages').then((m) => ({ default
 const Notifications = lazy(() => import('./components/Messages').then((m) => ({ default: m.Notifications })));
 const Admin = lazy(() => import('./components/Admin'));
 
-const TITLES = { 'cere-oferta': 'Cere oferte', cereri: 'Cereri disponibile', cerere: 'Cerere', furnizori: 'Furnizori și transportatori', firma: 'Firmă', cont: 'Contul meu', 'firma-mea': 'Firma mea', 'devino-furnizor': 'Devino furnizor', 'devino-transportator': 'Devino transportator', comenzi: 'Comenzile mele', comanda: 'Comandă', mesaje: 'Mesaje', notificari: 'Notificări', admin: 'Administrare Agregate' };
+const TITLES = { 'cere-oferta': 'Cere oferte', cereri: 'Cereri disponibile', cerere: 'Cerere', furnizori: 'Furnizori și servicii', harta: 'Harta furnizorilor', firma: 'Firmă', cont: 'Contul meu', 'firma-mea': 'Firma mea', 'devino-furnizor': 'Devino furnizor', 'devino-transportator': 'Devino transportator', comenzi: 'Comenzile mele', comanda: 'Comandă', mesaje: 'Mesaje', notificari: 'Notificări', admin: 'Administrare Agregate' };
 const parse = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/').map((x) => { try { return decodeURIComponent(x); } catch { return ''; } });
 const slugPath = () => (location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length).replace(/index\.html$/, '') : '');
 
@@ -67,7 +68,7 @@ function Shell() {
 
   const ctx = useMemo(() => ({ session, ready, me, meta, reload, say, dialog }), [session, ready, me, meta, reload, say, dialog]);
   const p = me?.provider?.active ? me.provider : null;
-  const NAV = [['cereri', 'Cereri'], ['furnizori', 'Furnizori'], ...(session.loggedIn ? [['comenzi', 'Comenzi'], ['mesaje', 'Mesaje', me?.unread_messages]] : []), ...(p ? [['firma-mea', 'Firma mea']] : []), ...(me?.is_admin ? [['admin', 'Administrare']] : [])];
+  const NAV = [['cereri', 'Cereri'], ['furnizori', 'Furnizori'], ['harta', 'Hartă'], ...(session.loggedIn ? [['comenzi', 'Comenzi'], ['mesaje', 'Mesaje', me?.unread_messages]] : []), ...(p ? [['firma-mea', 'Firma mea']] : []), ...(me?.is_admin ? [['admin', 'Administrare']] : [])];
   const BOTTOM = [['', 'Acasă', House], ['cereri', 'Cereri', ListChecks], p ? ['firma-mea', 'Firma', p.is_supplier ? Factory : Truck] : ['cere-oferta', 'Cere ofertă', PackagePlus], ['comenzi', 'Comenzi', Truck], ['cont', 'Cont', UserRound]];
   const on = (k) => (page || '') === k || (k === 'cereri' && page === 'cerere') || (k === 'comenzi' && page === 'comanda') || (k === 'furnizori' && page === 'firma');
   const wait = session.loggedIn && me === undefined && ['cere-oferta', 'cereri', 'cont', 'firma-mea', 'devino-furnizor', 'devino-transportator', 'admin'].includes(page);
@@ -78,6 +79,7 @@ function Shell() {
       case 'cere-oferta': return <RequestForm key={a + '|' + b} slug={a} mode={b} />;
       case 'cereri': return <Requests key={p?.id || 'x'} />;
       case 'cerere': return <RequestDetail key={a} id={a} />;
+      case 'harta': return <MapPage key={a || 'x'} kind={a} />;
       case 'furnizori': return <Providers />;
       case 'firma': return <ProviderPage key={a} id={a} />;
       case 'cont': return <Account tab={a} />;
@@ -112,7 +114,7 @@ function Shell() {
           {metaErr && <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-bad/30 bg-bad-soft px-4 py-3 text-[14px]"><span className="flex-1">{metaErr}</span><Button size="sm" onClick={loadMeta}>Încearcă din nou</Button></div>}
           <ErrorBoundary key={route.join('/')}><Suspense fallback={<Skeleton rows={5} />}>{wait ? <Skeleton rows={5} /> : view()}</Suspense></ErrorBoundary>
         </main>
-        <footer className="mt-8 border-t border-line px-4 py-7 text-[13px] text-muted max-lg:pb-28 sm:px-6"><div className="mx-auto flex max-w-[1240px] flex-wrap gap-x-5 gap-y-2.5">{me?.is_admin && <a className="font-semibold text-fg-2 hover:text-fg lg:hidden" href="#/admin">Administrare</a>}<a className="text-muted hover:text-fg" href="#/furnizori">Furnizori și transportatori</a><a className="text-muted hover:text-fg" href={`${BASE}agregate-de-constructii-cu-transport/`}>Agregate cu transport</a><a className="text-muted hover:text-fg" href={`${BASE}transport-basculanta/`}>Transport basculantă</a><a className="text-muted hover:text-fg" href={`${import.meta.env.BASE_URL}#/termeni`}>Termeni</a><a className="text-muted hover:text-fg" href={`${import.meta.env.BASE_URL}#/confidentialitate`}>Confidențialitate</a><a className="text-muted hover:text-fg" href={`${import.meta.env.BASE_URL}#/contact`}>Contact</a>{analyticsEnabled && <button type="button" className="hover:text-fg" onClick={() => setCookies(true)}>Preferințe cookie</button>}</div></footer>
+        <footer className="mt-8 border-t border-line px-4 py-7 text-[13px] text-muted max-lg:pb-28 sm:px-6"><div className="mx-auto flex max-w-[1240px] flex-wrap gap-x-5 gap-y-2.5">{me?.is_admin && <a className="font-semibold text-fg-2 hover:text-fg lg:hidden" href="#/admin">Administrare</a>}<a className="text-muted hover:text-fg" href="#/furnizori">Furnizori și servicii</a><a className="text-muted hover:text-fg" href="#/harta">Harta furnizorilor</a><a className="text-muted hover:text-fg" href={`${BASE}agregate-de-constructii-cu-transport/`}>Agregate cu transport</a><a className="text-muted hover:text-fg" href={`${BASE}transport-basculanta/`}>Transport basculantă</a><a className="text-muted hover:text-fg" href={`${BASE}beton/`}>Beton</a><a className="text-muted hover:text-fg" href={`${BASE}asfaltare/`}>Asfaltare</a><a className="text-muted hover:text-fg" href={`${BASE}pompe-de-beton/`}>Pompe de beton</a><a className="text-muted hover:text-fg" href={`${import.meta.env.BASE_URL}#/termeni`}>Termeni</a><a className="text-muted hover:text-fg" href={`${import.meta.env.BASE_URL}#/confidentialitate`}>Confidențialitate</a><a className="text-muted hover:text-fg" href={`${import.meta.env.BASE_URL}#/contact`}>Contact</a>{analyticsEnabled && <button type="button" className="hover:text-fg" onClick={() => setCookies(true)}>Preferințe cookie</button>}</div></footer>
         <nav aria-label="Navigare mobilă" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/90 px-1 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5 backdrop-blur-xl lg:hidden">{BOTTOM.map(([k, l, I]) => <a key={k} href={k === '' && seo ? BASE : '#/' + k} aria-current={on(k) ? 'page' : undefined} className={cn('flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold', on(k) ? 'text-brand-fg' : 'text-muted')}><I className="size-[22px]" strokeWidth={1.9} aria-hidden />{l}</a>)}</nav>
         <StorageNotice settingsOpen={cookies} closeSettings={() => setCookies(false)} />
       </div>

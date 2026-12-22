@@ -55,3 +55,19 @@ for i, (slug, cfg) in enumerate(M.items()):
         im = np.hstack([pile(([l], *c), q, H, 90 + j) for j, l in enumerate([(1, 2, 16000, 0), (4, 7, 2600, 0), (9, 14, 700, 0), (17, 28, 230, 0)])]); [cv2.line(im, (q * j, 0), (q * j, H), (240, 244, 248), 5) for j in (1, 2, 3)]
     else: im = pile(cfg, W, H, 11 + i)
     cv2.imwrite(os.path.join(OUT, slug + '.webp'), im, [cv2.IMWRITE_WEBP_QUALITY, 74])
+
+# ---------- suprafețe: beton, șapă, mortar, asfalt ----------
+def noise(rng, s, a): n = cv2.GaussianBlur(rng.normal(0, 1, (H, W)).astype(np.float32), (0, 0), s); return n / n.std() * a
+def surface(slug, base, seed, pores=0, trowel=0, wet=0):
+    rng = np.random.default_rng(seed); l = noise(rng, 60, 6) + noise(rng, 9, 4) + noise(rng, .7, 5)
+    if trowel:                                    # urme de mistrie: arce largi
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        for i in range(trowel):
+            cx, cy, r = rng.uniform(-200, W + 200), rng.uniform(H, H + 500), rng.uniform(250, 700); d = np.hypot(xx - cx, yy - cy) - r; l += np.exp(-(d / 9) ** 2) * rng.uniform(4, 11) - np.exp(-((d - 12) / 7) ** 2) * rng.uniform(5, 12)
+    im = np.clip(np.array(base, np.float32)[None, None] + l[..., None] + wet * np.maximum(noise(rng, 26, 1), 0)[..., None] ** 2 * 9, 0, 255)
+    for _ in range(pores):
+        x, y, r = int(rng.integers(W)), int(rng.integers(H)), int(rng.integers(1, 5)); cv2.circle(im, (x, y), r, [c * .55 for c in base], -1, cv2.LINE_AA); cv2.circle(im, (x + 1, y + 1), r, [min(255, c * 1.12) for c in base], 1, cv2.LINE_AA)
+    cv2.imwrite(os.path.join(OUT, slug + '.webp'), im.astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 74])
+surface('beton', (158, 164, 166), 41, pores=240, trowel=7); surface('sapa', (150, 158, 162), 42, pores=40, trowel=26); surface('mortar', (138, 150, 158), 43, pores=900, trowel=12)
+for slug, sd, cols, bg in (('asfalt-la-cald', 51, [(220, .08, .15), (215, .06, .22), (30, .05, .30), (220, .05, .10)], (220, .10, .07)), ('asfalt-la-rece', 52, [(220, .06, .22), (30, .06, .32), (215, .05, .16), (40, .08, .42)], (220, .08, .12))):
+    cv2.imwrite(os.path.join(OUT, slug + '.webp'), pile(([(1, 3, 22000, 1), (4, 10 if sd == 51 else 13, 2600, 1)], cols, bg), W, H, sd), [cv2.IMWRITE_WEBP_QUALITY, 76])

@@ -8,10 +8,21 @@ Modul separat pentru comerțul și transportul agregatelor. Folosește conturile
 | Intrare și ecrane | `agregate/index.html`, `src/agregate/main.jsx`, `App.jsx`, `components/` |
 | Acces la date | `src/agregate/api.js` (doar RPC `agg_*` + stocare) |
 | Logică pură | `logic.js`, `geo.js`, `materials.js`, `seo.js` (teste: `tests/unit/agregate.test.js`) |
-| Bază de date | `supabase/migrations/20261222200000_agregate_schema.sql`, `…201000_agregate_rpc.sql` (teste: `supabase/tests/sql/19_agregate.sql`) |
-| Ilustrații | `public/agregate/mat/*.webp`, generate de `scripts/make-agregate-images.py`; se pot înlocui cu fotografii (640×420) |
+| Bază de date | `supabase/migrations/20261222200000_agregate_schema.sql`, `…201000_agregate_rpc.sql`, `…210000_agregate_beton_asfalt.sql` (teste: `19_agregate.sql`, `20_agregate_beton_asfalt.sql`) |
+| Ilustrații | `public/agregate/mat/*.webp`, generate de `scripts/make-agregate-images.py` și `make-agregate-machines.mjs`; se pot înlocui cu fotografii (640×420) |
 
 Rute: ecranele aplicației sunt în hash (`/agregate/#/cereri`), paginile locale au adrese proprii (`/agregate/nisip/cluj/`).
+
+## Beton, asfalt, utilaje (migrația `20261222210000_agregate_beton_asfalt.sql`)
+- **Secțiuni** (`agg_categories.section`): agregate, beton, asfalt, utilaje. „Transport” este un mod de cerere, nu o categorie. Clasele de beton și mixturile sunt rânduri în `agg_granulations`, legate de categorie; se administrează din Setări → Catalog.
+- **Stații** (`agg_plants`): o firmă poate avea mai multe, fiecare cu locație, capacitate, rază, certificări și timp maxim de transport. Distanța se calculează de la cea mai apropiată stație potrivită.
+- **Componente** (`needs` pe cerere, `covers` pe ofertă și comandă): material, transport, pompare, manoperă, utilaje. Clientul poate accepta oferte de la firme diferite; cererea rămâne deschisă până sunt acoperite toate (`private.agg_open_needs`).
+- **Cine poate oferta**: `private.agg_caps`. Betonul se transportă doar de firme cu autobetonieră înscrisă; șapa și mortarul la fel.
+- **Fezabilitate**: la categoriile cu `time_critical`, cine livrează confirmă timpul de transport. Peste limita stației, condițiile tehnologice sunt obligatorii. Estimarea = linie dreaptă × factor de drum ÷ viteza medie (ambele din Setări).
+- **Asfalt**: tone = suprafață × grosime × densitate. Densitățile inițiale (2,35 t/m³ la mixturile la cald) sunt orientative.
+- **Livrări programate** (`agg_deliveries`): programul clientului devine plan, furnizorul îl împarte pe curse. După ultima cursă, cantitatea comenzii devine suma curselor.
+- **Fluxul comenzii** (`agg_orders.flow`): `livrare`, `ridicare` sau `lucrare` (confirmată → în execuție → executat).
+- **Hartă**: `agg_map` (public, fără telefoane) și `agg_count_eligible`, care întoarce doar numărul de firme. Cererea ajunge la firmele eligibile din raza aleasă, cel mult 200.
 
 ## Fluxul unei comenzi
 `publicata → oferte_primite → acceptata` (cerere), apoi `oferta_acceptata → confirmata → incarcare → in_transport → livrat → finalizat` (comandă), plus `anulat` și `in_disputa`. La „doar material” nu există `in_transport`.
@@ -33,7 +44,7 @@ Plata este directă între părți. `agg_payments` și `agg_payment_splits` țin
 Comisionul (procent, sumă fixă sau abonament) pornește de la 0% și se copiază pe comandă la acceptare. Plafoanele de numerar (Legea 70/2015: 10.000 lei persoane fizice, 5.000 lei firme) și cota TVA se schimbă din Administrare → Setări.
 
 ## Publicare
-1. Aplică cele două migrații, în ordine, pe proiectul de dezvoltare, apoi pe producție. Doar adaugă obiecte; singurul element legat de un tabel existent este triggerul de pe `auth.users`.
+1. Aplică cele trei migrații, în ordine, pe proiectul de dezvoltare, apoi pe producție. Doar adaugă obiecte; singurul element legat de un tabel existent este triggerul de pe `auth.users`.
 2. Publică codul. Build-ul scrie `dist/agregate/**/index.html` și `dist/agregate/sitemap.xml`.
 3. Administrare: `/agregate/#/admin`, pentru conturile cu `profiles.is_admin`.
 
@@ -44,3 +55,4 @@ Comisionul (procent, sumă fixă sau abonament) pornește de la 0% și se copiaz
 - Emailul de confirmare la cont nou duce pe prima pagină CargoBursa, nu pe `/agregate`.
 - Exportul GDPR existent (`my_data_export`) nu include încă datele din Agregate.
 - Abonamentul se activează manual de administrator.
+- Platforma nu validează tehnic clasa betonului, mixtura sau condițiile de punere în operă; le confirmă furnizorul.

@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import { Button, Card } from '../../components/kit';
 import * as api from '../api';
 import { crumbs, seoBlocks } from '../seo';
+import { materialOf } from '../materials';
 import { lei, UNIT_SHORT } from '../logic';
 import { BASE, go, imgOf, useAgg, useLoad } from './common';
 import QuantityCalc from './QuantityCalc';
@@ -9,7 +10,7 @@ import QuantityCalc from './QuantityCalc';
 // cifre reale din platformă; cât timp nu există furnizori în zonă, spunem asta deschis
 function Market({ pg }) {
   const { meta } = useAgg();
-  const q = useLoad(() => api.market({ category: pg.m, lat: pg.lat, lng: pg.lng }), [pg.path]);
+  const q = useLoad(() => api.market({ category: pg.m, section: { asfaltare: 'asfalt', pompe: 'beton' }[pg.kind], lat: pg.lat, lng: pg.lng }), [pg.path]);
   const d = q.data; if (!d) return null;
   const nameOf = (s) => meta?.categories?.find((c) => c.slug === s)?.name || s;
   return (
@@ -24,7 +25,7 @@ function Market({ pg }) {
 }
 
 export default function SeoPage({ pg }) {
-  const cta = () => go('cere-oferta' + (pg.m ? '/' + pg.m : '') + (pg.kind === 'transport' ? '/_/transport' : ''));
+  const cta = () => go('cere-oferta' + (pg.m ? '/' + pg.m : { transport: '/_/transport', asfaltare: '/asfalt-la-cald/executie', pompe: '/pompa-beton' }[pg.kind] || ''));
   return (
     <article className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0">
@@ -32,7 +33,7 @@ export default function SeoPage({ pg }) {
         <h1 className="font-display text-[30px] font-semibold leading-tight tracking-[-0.03em] sm:text-[40px]">{pg.h1}</h1>
         <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-fg-2">{pg.desc}</p>
         <Button size="lg" variant="primary" className="mt-5 max-sm:w-full" onClick={cta}>{pg.kind === 'transport' ? 'Cere ofertă de transport' : 'Cere oferte gratuit'}<ArrowRight /></Button>
-        <img src={imgOf(pg.m || 'sorturi-de-agregate')} alt="" width="640" height="420" className="mt-7 aspect-[16/7] w-full rounded-2xl object-cover" />
+        <img src={imgOf(pg.m || { transport: 'basculanta', asfaltare: 'finisor-asfalt', pompe: 'pompa-beton' }[pg.kind] || 'sorturi-de-agregate')} alt="" width="640" height="420" className="mt-7 aspect-[16/7] w-full rounded-2xl object-cover" />
         <div className="mt-9 grid gap-9">
           {seoBlocks(pg).map((b) => (
             <section key={b.h}>
@@ -45,7 +46,7 @@ export default function SeoPage({ pg }) {
           ))}
         </div>
       </div>
-      <aside className="grid content-start gap-4 lg:sticky lg:top-24 lg:self-start"><Market pg={pg} /><QuantityCalc slug={pg.m} /></aside>
+      <aside className="grid content-start gap-4 lg:sticky lg:top-24 lg:self-start"><Market pg={pg} />{pg.kind !== 'pompe' && pg.kind !== 'asfaltare' && materialOf(pg.m)?.section !== 'asfalt' && <QuantityCalc slug={pg.m} volumeOnly={materialOf(pg.m)?.section === 'beton'} />}</aside>
     </article>
   );
 }

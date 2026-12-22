@@ -29,7 +29,7 @@ select t_err('insert into agg_orders default values', 'scriere directă refuzat�
 select t_err($$select private.agg_notify(auth.uid(),'x','x','x','x')$$, 'funcțiile interne nu se pot apela', '42501');
 set role anon; select as_user('');
 select t_err('select agg_me()', 'agg_me cere autentificare', '42501');
-select t_ok(jsonb_array_length(agg_meta()->'categories') = 10, 'vizitatorul vede cele 10 categorii');
+select t_ok((select count(*) from jsonb_array_elements(agg_meta()->'categories') c where c->>'section' = 'agregate') = 10, 'vizitatorul vede cele 10 categorii');
 set role authenticated;
 
 -- ---------- roluri ----------
