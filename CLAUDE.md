@@ -19,6 +19,7 @@ npm run test:e2e*    # Playwright (vezi package.json) – doar când se cere sau
 - `src/components/*.jsx` – UI. `src/validation.js`, `src/utils.js` – helperi.
 - `src/parser/` – parser anunțuri Facebook (regex RO+EN), `relevance.js` (clasificare), `privacy.js` (eliminare date personale).
 - `supabase/migrations/` – sursa de adevăr pentru schemă. `supabase/tests/sql/` – teste RLS/RPC. `supabase/functions/` – Edge Functions (Deno/TS).
+- `src/agregate/` + `agregate/index.html` – modul separat `/agregate` (tabele și RPC-uri `agg_*`); vezi `docs/AGREGATE.md`. Nu se leagă din meniul platformei fără acordul proprietarului.
 - `scripts/import-facebook.mjs` – colector feed → `public/data/facebook-posts.json`.
 - `docs/` – BACKEND, LAUNCH, AUDIT, MESAGERIE, INREGISTRARE etc. Citește documentul relevant înainte de a modifica zona respectivă.
 - Notă: README menționează încă `localStorage`; realitatea curentă este Supabase (vezi antetul din `src/data/api.js`).

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ro">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="Nisip, balast, pietriș și piatră spartă livrate la adresa ta. Publici o cerere gratuită și compari prețurile furnizorilor și transportatorilor din zonă." />
+    <meta name="theme-color" content="#0b1120" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%favicon-32.png" />
+    <link rel="icon" href="%BASE_URL%favicon.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png" />
+    <title>Agregate livrate direct la tine | CargoBursa Agregate</title>
+    <meta name="robots" content="index,follow" />
+    <link rel="canonical" href="%VITE_SITE_URL%agregate/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="CargoBursa Agregate" />
+    <meta property="og:locale" content="ro_RO" />
+    <meta property="og:title" content="Agregate livrate direct la tine | CargoBursa Agregate" />
+    <meta property="og:description" content="Compară prețurile furnizorilor și transportatorilor din zona ta." />
+    <meta property="og:url" content="%VITE_SITE_URL%agregate/" />
+    <meta property="og:image" content="%VITE_SITE_URL%og-image.png" />
+    <style>.agg-static{max-width:880px;margin:0 auto;padding:32px 20px;font-family:system-ui,sans-serif;line-height:1.55}</style>
+    <script>
+      // tema înainte de randare (fără flash): aceeași preferință ca în platformă
+      (function () { try { var p = JSON.parse(localStorage.getItem('bt:theme') || '"system"'); var d = p === 'dark' || (p !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = d ? 'dark' : 'light'; } catch (e) {} })();
+    </script>
+  </head>
+  <body>
+    <div id="root"><!--agg-static--></div>
+    <script type="module" src="/src/agregate/main.jsx"></script>
+  </body>
+</html>

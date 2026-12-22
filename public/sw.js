@@ -19,6 +19,8 @@ self.addEventListener('fetch', (e) => {
   if (url.pathname.startsWith(SCOPE.pathname + 'cargoextra/')) return; // pagina SEO statică CargoExtra nu e shell-ul aplicației
   // dev/ are propriul SW; SW-ul de pe / nu servește resursele preview-ului
   if (!SCOPE.pathname.endsWith('/dev/') && url.pathname.startsWith(SCOPE.pathname + 'dev/')) return;
+  // CargoBursa Agregate e o aplicație separată: paginile ei nu trebuie să înlocuiască shell-ul platformei din cache
+  if (req.mode === 'navigate' && (url.pathname + '/').startsWith(SCOPE.pathname + 'agregate/')) return;
   const isAsset = /\/assets\/.+\.[0-9a-zA-Z_-]{6,}\.(js|css|woff2?)$/.test(url.pathname);
   if (isAsset) {
     // fișiere cu hash în nume: cache-first (imuabile)
