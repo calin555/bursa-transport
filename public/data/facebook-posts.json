@@ -1,5 +1,83 @@
 [
   {
+    "id": "fb-e847976ba001",
+    "groupName": "Bursa de Transport",
+    "groupUrl": "https://www.facebook.com/groups/1630389147021942/?sorting_setting=CHRONOLOGICAL",
+    "postUrl": "https://www.facebook.com/groups/1630389147021942/posts/29725830407051106/",
+    "postedAt": "2026-12-22T08:35:00+02:00",
+    "text": "Platforma libera acum Timisoara - Vâlcea - Pitesti - București 0723328826",
+    "type": "truck",
+    "locCity": "Timișoara",
+    "locCountry": "RO",
+    "destCity": "București",
+    "destCountry": "RO",
+    "availDate": "2026-12-22",
+    "vehicleType": "platforma",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Platforma libera acum Timisoara - Vâlcea - Pitesti - București 0723328826",
+    "confidence": 0.8,
+    "missing": [
+      "capacity"
+    ],
+    "authorHash": "f3d826f39a",
+    "phoneHash": "dcb42a3e6f",
+    "phone": "0723328826"
+  },
+  {
+    "id": "fb-34e1712bd769",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29355230550845089/",
+    "postedAt": "2026-12-22T08:16:00+02:00",
+    "text": "Salutare grup! Marti 22 decembrie platformă dublă 2 poziții disponibilă de la Botosani,Suceava,Iași către sudul Moldovei Focsani,Galați,Braila cu posibilitate abatere de la traseu! Mai multe detalii 0729572210",
+    "type": "truck",
+    "locCity": "Botoșani",
+    "locCountry": "RO",
+    "destCity": "Iași",
+    "destCountry": "RO",
+    "availDate": "2026-12-22",
+    "vehicleType": "platforma",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Salutare grup! Marti 22 decembrie platformă dublă 2 poziții disponibilă de la Botosani,Suceava,Iași către sudul Moldovei Focsani,Galați,Braila cu posibilitate abatere de la traseu! Mai multe detalii 0729572210",
+    "confidence": 0.8,
+    "missing": [
+      "capacity"
+    ],
+    "authorHash": "ad85ce203b",
+    "phoneHash": "1bbefe6d24",
+    "phone": "0729572210"
+  },
+  {
+    "id": "fb-0cba18a217be",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29355108184190659/",
+    "postedAt": "2026-12-22T07:58:00+02:00",
+    "text": "Platformă liberă pe data de 25 Decembrie pe ruta Romania Județul Valcea - Germania Mannheim cu abatere de la traseu în funcție de locație. +49 176 29157702",
+    "type": "truck",
+    "locCity": "Râmnicu Vâlcea",
+    "locCountry": "RO",
+    "destCity": "Mannheim",
+    "destCountry": "DE",
+    "availDate": "2026-12-25",
+    "vehicleType": "platforma",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Platformă liberă pe data de 25 Decembrie pe ruta Romania Județul Valcea - Germania Mannheim cu abatere de la traseu în funcție de locație. +49 176 29157702",
+    "confidence": 0.8,
+    "missing": [
+      "capacity"
+    ],
+    "authorHash": "206eb132a6",
+    "phoneHash": "ebabf022e4",
+    "phone": "+4917629157702"
+  },
+  {
     "id": "fb-8e767ba20629",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/",
@@ -3598,32 +3676,6 @@
       "phone"
     ],
     "authorHash": "39ce4f629e"
-  },
-  {
-    "id": "fb-dd9851b3a5e0",
-    "groupName": "BURSA DE TRANSPORT",
-    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
-    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29297732939928184/",
-    "postedAt": "2026-12-17T08:40:00+02:00",
-    "text": "[Distribuire] Platformă liberă pe data de 25 Decembrie pe ruta Romania Județul Valcea - Germania Mannheim cu abatere de la traseu în funcție de locație. +49 176 29157702",
-    "type": "truck",
-    "locCity": "Râmnicu Vâlcea",
-    "locCountry": "RO",
-    "destCity": "Mannheim",
-    "destCountry": "DE",
-    "availDate": "2026-12-25",
-    "vehicleType": "platforma",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "[Distribuire] Platformă liberă pe data de 25 Decembrie pe ruta Romania Județul Valcea - Germania Mannheim cu abatere de la traseu în funcție de locație. +49 176 29157702",
-    "confidence": 0.8,
-    "missing": [
-      "capacity"
-    ],
-    "authorHash": "206eb132a6",
-    "phoneHash": "ebabf022e4",
-    "phone": "+4917629157702"
   },
   {
     "id": "fb-0eb69fac0094",
