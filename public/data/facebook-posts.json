@@ -1,5 +1,35 @@
 [
   {
+    "id": "fb-d2933504582e",
+    "groupName": "Toate firmele de transport Romania-Austria-Germania-Belgia-Olanda-UK",
+    "groupUrl": "https://www.facebook.com/groups/211392345718256/",
+    "postUrl": "https://www.facebook.com/groups/211392345718256/posts/3419418391582286/",
+    "postedAt": "2026-12-24T20:25:00+02:00",
+    "text": "Bună seara si sărbători fericite !\nDoresc un transport pentru o persoană(mama mea ), pe data de 11 ianuarie 2027, din Reutte, Austria, până în Bad Zwischenahn, Germania.\nMă interesează transportul direct de la adresă la adresă.\nVă rog să-mi comunicați dacă aveți cursă în această zi, prețul total și dacă preluați persoane direct din Reutte.\nMulțumesc!",
+    "type": "load",
+    "fromCity": "",
+    "fromCountry": "AT",
+    "toCity": "",
+    "toCountry": "DE",
+    "loadDate": "2027-01-11",
+    "unloadDate": "",
+    "weight": "",
+    "volume": "",
+    "pallets": "",
+    "vehicleType": "",
+    "price": null,
+    "notes": "Bună seara si sărbători fericite ! Doresc un transport pentru o persoană(mama mea ), pe data de 11 ianuarie 2027, din Reutte, Austria, până în Bad Zwischenahn, Germania. Mă interesează transportul direct de la adresă la adresă. Vă rog să-mi comunicați dacă aveți cursă în această zi, prețul total și dacă preluați persoane direct din Reutte. Mulțumesc!",
+    "confidence": 0.17,
+    "missing": [
+      "fromCity",
+      "toCity",
+      "weight",
+      "vehicleType",
+      "phone"
+    ],
+    "authorHash": "7a9525bd3e"
+  },
+  {
     "id": "fb-b33538b957b5",
     "groupName": "Toate firmele de transport Romania-Austria-Germania-Belgia-Olanda-UK",
     "groupUrl": "https://www.facebook.com/groups/211392345718256/",
