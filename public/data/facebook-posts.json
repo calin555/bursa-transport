@@ -1,5 +1,57 @@
 [
   {
+    "id": "fb-630a5ac2ed20",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29392904050411072/",
+    "postedAt": "2026-12-25T20:18:00+02:00",
+    "text": "[Distribuie o postare proprie din 22 decembrie 2026, care la rândul ei distribuie postarea din 19 decembrie 2026; fără text propriu]\nCaut transport pentru această remorcă 600 kg ! Loc pentru o mașină pe trailer\nDin Oradea Bihor până în Franța Paris !\nAștept oferte cu preț în comentari",
+    "type": "load",
+    "fromCity": "Oradea",
+    "fromCountry": "RO",
+    "toCity": "Paris",
+    "toCountry": "FR",
+    "loadDate": "2026-12-19",
+    "unloadDate": "2026-12-22",
+    "weight": 0.6,
+    "volume": "",
+    "pallets": "",
+    "vehicleType": "",
+    "price": null,
+    "notes": "[Distribuie o postare proprie din 22 decembrie 2026, care la rândul ei distribuie postarea din 19 decembrie 2026; fără text propriu] Caut transport pentru această remorcă 600 kg ! Loc pentru o mașină pe trailer Din Oradea Bihor până în Franța Paris ! Aștept oferte cu preț în comentari",
+    "confidence": 0.67,
+    "missing": [
+      "vehicleType",
+      "phone"
+    ],
+    "authorHash": "1cb5628b5b"
+  },
+  {
+    "id": "fb-59352fd192e6",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29392553847112759/",
+    "postedAt": "2026-12-25T19:35:00+02:00",
+    "text": "Platforma de 2,7 tone libera la Piatra Neamt TRACTĂRI AUTO NON STOP intern și extern",
+    "type": "truck",
+    "locCity": "Piatra Neamț",
+    "locCountry": "RO",
+    "destCity": "",
+    "destCountry": "",
+    "availDate": "",
+    "vehicleType": "platforma",
+    "capacity": 2.7,
+    "pallets": "",
+    "volume": "",
+    "notes": "Platforma de 2,7 tone libera la Piatra Neamt TRACTĂRI AUTO NON STOP intern și extern",
+    "confidence": 0.6,
+    "missing": [
+      "availDate",
+      "phone"
+    ],
+    "authorHash": "300cefca61"
+  },
+  {
     "id": "fb-9736d6cb6b9c",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/",
@@ -249,31 +301,6 @@
     "authorHash": "867f8f13a5",
     "phoneHash": "f096cab6b0",
     "phone": "0767637222"
-  },
-  {
-    "id": "fb-b8684bcdba7c",
-    "groupName": "BURSA DE TRANSPORT",
-    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
-    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29388276734207137/",
-    "postedAt": "2026-12-25T11:01:00+02:00",
-    "text": "Platforma de 2,7 tone libera la Piatra Neamt TRACTĂRI AUTO NON STOP intern și extern",
-    "type": "truck",
-    "locCity": "Piatra Neamț",
-    "locCountry": "RO",
-    "destCity": "",
-    "destCountry": "",
-    "availDate": "",
-    "vehicleType": "platforma",
-    "capacity": 2.7,
-    "pallets": "",
-    "volume": "",
-    "notes": "Platforma de 2,7 tone libera la Piatra Neamt TRACTĂRI AUTO NON STOP intern și extern",
-    "confidence": 0.6,
-    "missing": [
-      "availDate",
-      "phone"
-    ],
-    "authorHash": "300cefca61"
   },
   {
     "id": "fb-7fe4d42c5373",
@@ -4728,34 +4755,6 @@
     "authorHash": "91962d3a8d"
   },
   {
-    "id": "fb-7a45b8d7df1b",
-    "groupName": "BURSA DE TRANSPORT",
-    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
-    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29325810850453726/",
-    "postedAt": "2026-12-19T14:38:00+02:00",
-    "text": "Caut transport pentru această remorcă 600 kg ! Loc pentru o mașină pe trailer\nDin Oradea Bihor până în Franța Paris !\nAștept oferte cu preț în comentați !",
-    "type": "load",
-    "fromCity": "Oradea",
-    "fromCountry": "RO",
-    "toCity": "Paris",
-    "toCountry": "FR",
-    "loadDate": "",
-    "unloadDate": "",
-    "weight": 0.6,
-    "volume": "",
-    "pallets": "",
-    "vehicleType": "",
-    "price": null,
-    "notes": "Caut transport pentru această remorcă 600 kg ! Loc pentru o mașină pe trailer Din Oradea Bihor până în Franța Paris ! Aștept oferte cu preț în comentați !",
-    "confidence": 0.5,
-    "missing": [
-      "loadDate",
-      "vehicleType",
-      "phone"
-    ],
-    "authorHash": "1cb5628b5b"
-  },
-  {
     "id": "fb-452ffe2f82be",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/",
@@ -5137,58 +5136,5 @@
     "authorHash": "00364e78c3",
     "phoneHash": "0463193af0",
     "phone": "0753827030"
-  },
-  {
-    "id": "fb-07ab479804e5",
-    "groupName": "Bursa transport ROMANIA",
-    "groupUrl": "https://www.facebook.com/groups/204405653478598/",
-    "postUrl": "https://www.facebook.com/groups/204405653478598/posts/2269018200350656/",
-    "postedAt": "2026-12-18T20:59:00+02:00",
-    "text": "Am camion liber maine in spania poate sa incarce! Masini etc pe ruta catre romania 0733073470",
-    "type": "truck",
-    "locCity": "",
-    "locCountry": "ES",
-    "destCity": "România",
-    "destCountry": "RO",
-    "availDate": "2026-12-19",
-    "vehicleType": "",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "Am camion liber maine in spania poate sa incarce! Masini etc pe ruta catre romania 0733073470",
-    "confidence": 0.4,
-    "missing": [
-      "locCity",
-      "vehicleType",
-      "capacity"
-    ],
-    "authorHash": "c3915bfc99",
-    "phoneHash": "ad0562deba",
-    "phone": "0733073470"
-  },
-  {
-    "id": "fb-731561f1c510",
-    "groupName": "Bursa transport ROMANIA",
-    "groupUrl": "https://www.facebook.com/groups/204405653478598/",
-    "postUrl": "https://www.facebook.com/groups/204405653478598/posts/2269012567017886/",
-    "postedAt": "2026-12-18T20:50:00+02:00",
-    "text": "Dubă de marfă liberă Ploiești-Brasov-Sighisoara-Targu Mureș-Reghin Azi 18.12 ora 21",
-    "type": "truck",
-    "locCity": "Ploiești",
-    "locCountry": "RO",
-    "destCity": "Târgu Mureș",
-    "destCountry": "RO",
-    "availDate": "2026-12-18",
-    "vehicleType": "duba",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "Dubă de marfă liberă Ploiești-Brasov-Sighisoara-Targu Mureș-Reghin Azi 18.12 ora 21",
-    "confidence": 0.6,
-    "missing": [
-      "capacity",
-      "phone"
-    ],
-    "authorHash": "f3009bc244"
   }
 ]
