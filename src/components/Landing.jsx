@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { ArrowRight, BadgeCheck, Building2, Gavel, Globe2, Mail, Package, Share2, ShieldCheck, Truck } from 'lucide-react';
-import { realLoads } from '../data/landing';
+import { realLoads, realTrucks } from '../data/landing';
 import { isAuctionLoad } from '../data/auction-ui';
 import { vehicleLabels, placeLabel } from '../data/constants';
 import { CONTACT_EMAIL, OPERATOR, mailtoHref, shown } from '../data/site-info';
@@ -19,7 +19,7 @@ export default function Landing({ items, go, onOpen }) {
   const demos = useMemo(() => (items || []).filter((l) => l.kind === 'load' && l.visitorDemo), [items]);
   const preview = [...loads, ...demos].slice(0, 8);
   const auctions = loads.filter((l) => biddingOpen(l)).length;
-  const trucks = (items || []).filter((l) => l.kind === 'truck' && !l.demo && !l.visitorDemo).length;
+  const trucks = useMemo(() => realTrucks(items).length, [items]);
   const fmtDate = (d) => (d ? d.split('-').reverse().slice(0, 2).join('.') : '');
   const ticker = [...loads, ...demos].filter((l) => l.fromCity && l.toCity).slice(0, 3);
   // rutele de pe hartă: cursele afișate (reale și exemple), cu coordonate cunoscute
