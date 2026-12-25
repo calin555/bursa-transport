@@ -1,5 +1,58 @@
 [
   {
+    "id": "fb-a3cebe4ccab0",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29388519150849562/",
+    "postedAt": "2026-12-25T11:33:00+02:00",
+    "text": "Buna, ofer transport in Bacau si in toata tara - seriozitate si preturi bune. Tel 0767637222. Multumesc!",
+    "type": "truck",
+    "locCity": "Bacău",
+    "locCountry": "RO",
+    "destCity": "",
+    "destCountry": "",
+    "availDate": "",
+    "vehicleType": "",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Buna, ofer transport in Bacau si in toata tara - seriozitate si preturi bune. Tel 0767637222. Multumesc!",
+    "confidence": 0.4,
+    "missing": [
+      "availDate",
+      "vehicleType",
+      "capacity"
+    ],
+    "authorHash": "867f8f13a5",
+    "phoneHash": "f096cab6b0",
+    "phone": "0767637222"
+  },
+  {
+    "id": "fb-b8684bcdba7c",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29388276734207137/",
+    "postedAt": "2026-12-25T11:01:00+02:00",
+    "text": "Platforma de 2,7 tone libera la Piatra Neamt TRACTĂRI AUTO NON STOP intern și extern",
+    "type": "truck",
+    "locCity": "Piatra Neamț",
+    "locCountry": "RO",
+    "destCity": "",
+    "destCountry": "",
+    "availDate": "",
+    "vehicleType": "platforma",
+    "capacity": 2.7,
+    "pallets": "",
+    "volume": "",
+    "notes": "Platforma de 2,7 tone libera la Piatra Neamt TRACTĂRI AUTO NON STOP intern și extern",
+    "confidence": 0.6,
+    "missing": [
+      "availDate",
+      "phone"
+    ],
+    "authorHash": "300cefca61"
+  },
+  {
     "id": "fb-7fe4d42c5373",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/",
@@ -160,31 +213,6 @@
       "phone"
     ],
     "authorHash": "ff6fa04336"
-  },
-  {
-    "id": "fb-9ae2e90fe4f3",
-    "groupName": "BURSA DE TRANSPORT",
-    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
-    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29381082261593251/",
-    "postedAt": "2026-12-24T18:20:00+02:00",
-    "text": "Platforma de 2,7 tone libera la Piatra Neamt TRACTĂRI AUTO NON STOP intern și extern",
-    "type": "truck",
-    "locCity": "Piatra Neamț",
-    "locCountry": "RO",
-    "destCity": "",
-    "destCountry": "",
-    "availDate": "",
-    "vehicleType": "platforma",
-    "capacity": 2.7,
-    "pallets": "",
-    "volume": "",
-    "notes": "Platforma de 2,7 tone libera la Piatra Neamt TRACTĂRI AUTO NON STOP intern și extern",
-    "confidence": 0.6,
-    "missing": [
-      "availDate",
-      "phone"
-    ],
-    "authorHash": "300cefca61"
   },
   {
     "id": "fb-feb37422a67f",
@@ -4964,31 +4992,5 @@
       "phone"
     ],
     "authorHash": "4bc6f4e4d8"
-  },
-  {
-    "id": "fb-54fc9bf5b8e2",
-    "groupName": "Transportatori//Case de Expeditie",
-    "groupUrl": "https://www.facebook.com/groups/441083816485554/",
-    "postUrl": "https://www.facebook.com/groups/441083816485554/posts/2227465304514054/",
-    "postedAt": "2026-12-18T12:35:00+02:00",
-    "text": "Am cap tractor liber la Bistrița și merg la Oradea, dacă este cineva interesat să-i tractez o semiremorcă va rog sa mă contactați",
-    "type": "truck",
-    "locCity": "Bistrița",
-    "locCountry": "RO",
-    "destCity": "Oradea",
-    "destCountry": "RO",
-    "availDate": "",
-    "vehicleType": "prelata",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "Am cap tractor liber la Bistrița și merg la Oradea, dacă este cineva interesat să-i tractez o semiremorcă va rog sa mă contactați",
-    "confidence": 0.4,
-    "missing": [
-      "availDate",
-      "capacity",
-      "phone"
-    ],
-    "authorHash": "2be737d173"
   }
 ]
