@@ -319,8 +319,8 @@ export default function ListingsPage({ kind, scope, preset, items: allItems, onO
             <Filter aria-hidden /> Filtre{activeCount ? <span className="rounded-full bg-brand px-1.5 font-mono text-[11px] text-white tnum">{activeCount}</span> : null}
           </button>
           <button className={toolCls(f.favOnly)} aria-pressed={f.favOnly} onClick={() => setF({ ...f, favOnly: !f.favOnly })}><Star aria-hidden /> <span className="lbl">Favorite</span> <span className="font-mono tnum">({favs.size})</span></button>
-          <Select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sortare" className="h-9 w-auto min-w-0 max-w-[200px] text-[13px] max-sm:ml-0 sm:ml-auto">
-            {isLoad && <option value="deadline:asc">Se închid curând</option>}
+          <Select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sortare" className="h-9 w-auto min-w-[9.5rem] max-w-[200px] text-[13px] max-sm:ml-0 sm:ml-auto">
+            {isLoad && <option value="deadline:asc">Termen apropiat</option>}
             <option value="date:asc">{isLoad ? 'Data încărcării' : 'Disponibilitate'}</option>
             <option value="recent:asc">Cele mai noi</option>
             {isLoad && <option value="price:asc">Preț crescător</option>}
