@@ -5079,30 +5079,5 @@
       "phone"
     ],
     "authorHash": "f3009bc244"
-  },
-  {
-    "id": "fb-ae5147e2b306",
-    "groupName": "Bursa de Transport",
-    "groupUrl": "https://www.facebook.com/groups/1630389147021942/",
-    "postUrl": "https://www.facebook.com/groups/1630389147021942/posts/29684989024468578/",
-    "postedAt": "2026-12-18T16:41:00+02:00",
-    "text": "Bucuresti -Suceava Luni am duba 8 ewp libera spre suceava. Daca aveti ceva de trimis va putem ajuta cu drag . Firma autorizata cerem si oferim seriozitate",
-    "type": "truck",
-    "locCity": "București",
-    "locCountry": "RO",
-    "destCity": "Suceava",
-    "destCountry": "RO",
-    "availDate": "2026-12-21",
-    "vehicleType": "duba",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "Bucuresti -Suceava Luni am duba 8 ewp libera spre suceava. Daca aveti ceva de trimis va putem ajuta cu drag . Firma autorizata cerem si oferim seriozitate",
-    "confidence": 0.6,
-    "missing": [
-      "capacity",
-      "phone"
-    ],
-    "authorHash": "4bc6f4e4d8"
   }
 ]
