@@ -106,5 +106,11 @@ select agg_save_provider(jsonb_build_object('is_transporter',true,'name','X','cu
 select t_ok((agg_me()->'provider'->>'anaf_status') = 'inactiva' and (agg_me()->'provider'->>'name') = 'INACTIVA SRL', 'CUI schimbat: statutul se recalculează pentru noul CUI');
 reset role; set role service_role;
 select t_ok(cardinality(anaf_due(10)) >= 1 and cardinality(anaf_due(10)) = 0, 'lotul de reverificare are CUI-uri scadente și e limitat la unul pe 50 de secunde');
+-- administratorul are toate funcțiile: poate oferta fără verificările blocante
+reset role; select t_cui('780306') as ca2 \gset
+set role authenticated; select as_user(:'adm'); select agg_save_member('{"terms":true}') is not null as _r \gset
+select agg_save_provider(jsonb_build_object('is_supplier',true,'supplier_kinds',jsonb_build_array('balastiera'),'name','Admin Test SRL','cui',:'ca2','phone','0740000049','lat',46.77,'lng',23.59,'county','CJ','locality','Cluj-Napoca')) is not null as _r \gset
+select agg_save_product('{"category":"nisip","price_ron":40}') is not null as _r \gset
+select t_ok(agg_submit_offer(jsonb_build_object('request_id',:'rid2','material_unit_ron',44,'price_unit','t','vat_mode','exclus','delivery_date',current_date + 6,'valid_until',current_date + 3,'origin','Test admin')) is not null, 'administratorul poate oferta fără ANAF / reprezentant verificat');
 reset role;
 update private.app_settings set value = 'false' where key = 'agg_anaf_required';

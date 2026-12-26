@@ -13,7 +13,7 @@ export function ProviderForm({ want }) {
   const { me, reload } = useAgg();
   const p = me?.provider, c = me?.company, locked = !!c?.cui, [act, busy] = useAct();
   const [f, setF] = useState(() => ({ is_supplier: !!p?.is_supplier || want === 'furnizor', is_transporter: !!p?.is_transporter || want === 'transportator', own_transport: !!p?.own_transport, supplier_kinds: p?.supplier_kinds || [], services: p?.services || [],  name: (locked && c.name) || p?.name || '', cui: (locked && c.cui) || p?.cui || '', reg_com: p?.reg_com || '', place: p?.active ? { county: p.county, locality: p.locality, lat: p.lat, lng: p.lng, exact: true } : {}, address: p?.address || '', radius_km: String(p?.radius_km ?? 50), schedule: p?.schedule || '', description: p?.description || '', phone: p?.phone || c?.phone || '', contact_name: p?.contact_name || c?.contact || '', photos: p?.photos || [], certificates: p?.certificates || '', docs: p?.docs || [], rep_role: p?.rep_role || '', rep_docs: p?.rep_docs || [], terms: !!me?.member }));
-  const required = !!me?.verification?.anaf_required;
+  const required = !!me?.verification?.anaf_required && !me?.is_admin;   // administratorul are toate funcțiile
   // rezultatul verificării ANAF (pornim de la cel salvat pe server, dacă e pentru același CUI)
   const [ax, setAx] = useState(() => (p?.anaf_data && p.anaf_status !== 'in_asteptare' ? { ok: true, status: 'found', state: p.anaf_status, company: p.anaf_data, checked_at: p.anaf_checked_at, cui: p.cui } : null));
   const [access, setAccess] = useState(null);
@@ -152,7 +152,7 @@ function Vehicles({ d, reload }) {
 
 // statusurile contului firmei: ANAF, reprezentant, e-mail, telefon, suspendare; ce lipsește pentru a trimite oferte
 function AccountState({ p }) {
-  const { me } = useAgg(); const required = !!me?.verification?.anaf_required;
+  const { me } = useAgg(); const required = !!me?.verification?.anaf_required && !me?.is_admin;
   const st = accountStatus(p, { required, suspended: !!me?.member?.suspended, verification: me?.verification });
   return (
     <div className="mb-4 grid gap-2" data-testid="account-state">
