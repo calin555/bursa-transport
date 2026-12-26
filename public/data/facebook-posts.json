@@ -1,5 +1,87 @@
 [
   {
+    "id": "fb-a723ab959374",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29398483113186499/",
+    "postedAt": "2026-12-26T10:13:00+02:00",
+    "text": "GRUP WhatsApp COLABORATORII/TRANSPORTATORI.\nhttps://chat.whatsapp.com/EGvyV81gp9CI0NsOCRRu8l?s=cl&p=a...\n REDTRANSPORT – CAUTĂ PARTENERI ȘI COLABORATORI! \n Căutăm transportatori internaționali pentru o colaborare pe termen lung!\nDacă efectuezi transport de persoane pe rutele România – Europa și Europa – România, te invităm să te alături platformei noastre de dispecerat!\n Căutăm colaboratori care efectuează curse din și către:\n Franța\n Germania\n Austria\n Italia\n Spania\n Belgia\n Olanda\n Luxemburg\n Elveția și alte destinații europene.\n COMISION: 20 EURO / CURSĂ\n Comisionul se achită doar în momentul în care clientul urcă în mașină.\n Primești curse oferite prin dispeceratul nostru.\n Colaborare simplă și transparentă.\n Posibilitatea de a-ți completa locurile disponibile în mașină.\n Tu asiguri transportul, noi te ajutăm să găsești clienți!\n Dacă ești transportator și dorești să colaborezi cu noi, contactează-ne pentru înscrierea în rețeaua REDTRANSPORT.\nREDTRANSPORT – Conectăm transportatorii cu pasagerii!",
+    "type": "load",
+    "fromCity": "",
+    "fromCountry": "RO",
+    "toCity": "",
+    "toCountry": "FR",
+    "loadDate": "",
+    "unloadDate": "",
+    "weight": "",
+    "volume": "",
+    "pallets": "",
+    "vehicleType": "platforma",
+    "price": 20,
+    "notes": "GRUP WhatsApp COLABORATORII/TRANSPORTATORI. https://chat.whatsapp.com/EGvyV81gp9CI0NsOCRRu8l?s=cl&p=a... REDTRANSPORT – CAUTĂ PARTENERI ȘI COLABORATORI! Căutăm transportatori internaționali pentru o colaborare pe termen lung! Dacă efectuezi transport de persoane pe rutele România – Europa și Europa – România, te invităm să te alături platformei noastre de dispecerat! Căutăm colaboratori care efectuează curse din și către: Franța Germania Austria Italia Spania Belgia Olanda Luxemburg Elveția și alte destinații europene. COMISION: 20 EURO / CURSĂ Comisionul se achită doar în momentul în care cli",
+    "confidence": 0.17,
+    "missing": [
+      "fromCity",
+      "toCity",
+      "loadDate",
+      "weight",
+      "phone"
+    ],
+    "authorHash": "c663351cac"
+  },
+  {
+    "id": "fb-6b24bb4df49c",
+    "groupName": "BURSA TRANSPORT MARFURI, UTILAJE, MUTARI",
+    "groupUrl": "https://www.facebook.com/groups/2716172098427567/",
+    "postUrl": "https://www.facebook.com/groups/2716172098427567/posts/30125500567068017/",
+    "postedAt": "2026-12-26T10:09:00+02:00",
+    "text": "Platforma libera Timisoara-Suceava cu abatere 60km Tel 0747516159",
+    "type": "truck",
+    "locCity": "Timișoara",
+    "locCountry": "RO",
+    "destCity": "Suceava",
+    "destCountry": "RO",
+    "availDate": "",
+    "vehicleType": "platforma",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Platforma libera Timisoara-Suceava cu abatere 60km Tel 0747516159",
+    "confidence": 0.6,
+    "missing": [
+      "availDate",
+      "capacity"
+    ],
+    "authorHash": "6f3d038d5f",
+    "phoneHash": "565f47534a",
+    "phone": "0747516159"
+  },
+  {
+    "id": "fb-f7286da42b33",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29398100333224777/",
+    "postedAt": "2026-12-26T09:14:00+02:00",
+    "text": "Duminică, 27.12, plecare Zalău – Bremen \n. Locuri disponibile pentru persoane și spațiu pentru bagaje/colete+loc liber pe platformă . Detalii în privat.",
+    "type": "truck",
+    "locCity": "Zalău",
+    "locCountry": "RO",
+    "destCity": "Bremen",
+    "destCountry": "DE",
+    "availDate": "2026-12-27",
+    "vehicleType": "platforma",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Duminică, 27.12, plecare Zalău – Bremen . Locuri disponibile pentru persoane și spațiu pentru bagaje/colete+loc liber pe platformă . Detalii în privat.",
+    "confidence": 0.6,
+    "missing": [
+      "capacity",
+      "phone"
+    ],
+    "authorHash": "944647c724"
+  },
+  {
     "id": "fb-2ce9975fc579",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/",
@@ -5121,30 +5203,5 @@
     "authorHash": "6a8d61daeb",
     "phoneHash": "ec7c593936",
     "phone": "+32492761909"
-  },
-  {
-    "id": "fb-2531446ddb32",
-    "groupName": "Toate firmele de transport Romania-Austria-Germania-Belgia-Olanda-UK",
-    "groupUrl": "https://www.facebook.com/groups/211392345718256/",
-    "postUrl": "https://www.facebook.com/groups/211392345718256/posts/3412590578931734/",
-    "postedAt": "2026-12-19T10:38:00+02:00",
-    "text": "O platforma libera azi din Leipzig la buzau pentru o duba sprinter in 3 panouri?",
-    "type": "truck",
-    "locCity": "Leipzig",
-    "locCountry": "DE",
-    "destCity": "Buzău",
-    "destCountry": "RO",
-    "availDate": "2026-12-19",
-    "vehicleType": "platforma",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "O platforma libera azi din Leipzig la buzau pentru o duba sprinter in 3 panouri?",
-    "confidence": 0.6,
-    "missing": [
-      "capacity",
-      "phone"
-    ],
-    "authorHash": "4fc77f73c9"
   }
 ]
