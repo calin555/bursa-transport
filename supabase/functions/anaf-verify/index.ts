@@ -21,9 +21,11 @@ async function callOnce(cuis: string[]): Promise<any> {
       body: JSON.stringify(cuis.map((c) => ({ cui: Number(c), data: today() }))),
     });
     const ms = Date.now() - t0;
-    if (!res.ok) return { ok: false, retry: res.status === 429 || res.status >= 500, http: res.status, ms, error: `ANAF a răspuns ${res.status}` };
+    // ANAF răspunde 404 când TOATE CUI-urile sunt negăsite, dar trimite corpul normal {found: [], notFound: [...]}
     const body = await res.json().catch(() => null);
-    if (!body || !Array.isArray(body.found)) return { ok: false, retry: true, http: res.status, ms, error: 'Răspuns ANAF neașteptat' };
+    const valid = body && Array.isArray(body.found);
+    if (!res.ok && !(res.status === 404 && valid)) return { ok: false, retry: res.status === 429 || res.status >= 500, http: res.status, ms, error: `ANAF a răspuns ${res.status}` };
+    if (!valid) return { ok: false, retry: true, http: res.status, ms, error: 'Răspuns ANAF neașteptat' };
     return { ok: true, http: res.status, ms, body };
   } catch (e) {
     return { ok: false, retry: true, http: 0, ms: Date.now() - t0, error: e instanceof DOMException && e.name === 'AbortError' ? 'ANAF nu a răspuns în 10 secunde' : 'Eroare de rețea către ANAF' };
