@@ -275,7 +275,6 @@ function Shell() {
       <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-6 gap-y-2">
         <span className="font-display font-semibold text-fg-2">CargoBursa</span>
         <span>Licitație inversă pentru transport marfă · EUR, km</span>
-        <span className="basis-full sm:basis-auto">Anunțurile marcate „D” (date demonstrative) sunt exemple, nu firme reale</span>
         <span className="flex flex-wrap gap-x-4 gap-y-1 sm:ml-auto">
           {[['help', 'Ajutor'], ['terms', 'Termeni'], ['privacy', 'Confidențialitate'], ['contact', 'Contact']].map(([k, l]) => <button key={k} className="link hover:text-fg" onClick={() => go(k)}>{l}</button>)}
           {analyticsEnabled && <button className="link hover:text-fg" onClick={() => setStorageSettingsOpen(true)}>Preferințe cookie</button>}
