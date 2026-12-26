@@ -7,7 +7,7 @@ import * as api from '../api';
 import { VEHICLES } from '../materials';
 import { BASIS, fmtNum, KINDS, lei, MAP_KINDS, SERVICES, STOCK, UNIT_SHORT } from '../logic';
 import { vehText } from './ProviderSetup';
-import { Back, CountySelect, F, go, Loaded, placeText, Rows, Thumb, useAgg, useLoad, Verified } from './common';
+import { Back, CountySelect, F, go, Loaded, placeText, Rows, Thumb, useAgg, useLoad, Verified, AnafBadge } from './common';
 import { Pager } from './Requests';
 const MapPicker = lazy(() => import('./MapPicker'));
 const roles = (p) => [...p.supplier_kinds.map((k) => KINDS[k]), p.own_transport && 'Transport propriu', p.is_transporter && 'Transportator', ...p.services.map((k) => SERVICES[k])].filter(Boolean);
@@ -26,7 +26,7 @@ export default function Providers() {
         : <><div className="grid gap-3 md:grid-cols-2">{d.items.map((p) => (
           <a key={p.id} href={'#/firma/' + p.id} className="rounded-2xl border border-line bg-surface p-4 text-fg transition-shadow hover:shadow-pop sm:p-5">
             <div className="flex items-start gap-3">{p.photo ? <img src={api.publicUrl(p.photo)} alt="" className="size-14 rounded-xl object-cover" /> : <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-surface-2 text-muted">{p.is_supplier ? <Factory aria-hidden /> : <Truck aria-hidden />}</span>}<div className="min-w-0 flex-1"><b className="font-display text-[17px] font-semibold leading-tight">{p.name}</b><p className="mt-0.5 text-[13px] text-muted">{placeText(p.county, p.locality)}, livrează până la {p.radius_km} km</p></div></div>
-            <div className="mt-3 flex flex-wrap items-center gap-2"><Verified small on={p.verified} /><Stars small value={p.rating.avg} count={p.rating.count} /></div>
+            <div className="mt-3 flex flex-wrap items-center gap-2"><AnafBadge small s={p.anaf} /><Verified small on={p.verified} /><Stars small value={p.rating.avg} count={p.rating.count} /></div>
             <p className="mt-2.5 text-[13px] text-fg-2">{roles(p).join(', ')}</p>
             {p.products.length > 0 && <ul className="mt-3 grid gap-1 border-t border-line pt-3 text-[13px]">{p.products.slice(0, 3).map((g, i) => <li key={i} className="flex justify-between gap-3"><span className="truncate">{name(g.category)}{g.granulation && ` ${g.granulation}`}</span><b className="shrink-0 tnum">{g.price_ron ? `${lei(g.price_ron)} / ${UNIT_SHORT[g.unit]}` : 'la cerere'}</b></li>)}{p.products.length > 3 && <li className="text-muted">și încă {p.products.length - 3}</li>}</ul>}
           </a>))}</div><Pager d={d} offset={f.offset} set={(offset) => setF({ ...f, offset })} /></>}
@@ -44,7 +44,7 @@ export function ProviderPage({ id }) {
     <Loaded q={q}>{(p) => (
       <>
         <Back to="furnizori">Furnizori și servicii</Back>
-        <header className="mb-6"><h1 className="font-display text-[29px] font-semibold leading-tight sm:text-[36px]">{p.name}</h1><div className="mt-3 flex flex-wrap items-center gap-2">{p.is_supplier && <Badge tone={p.supplier_verified ? 'ok' : 'outline'}>Furnizor {p.supplier_verified ? 'verificat' : 'neverificat'}</Badge>}{p.is_transporter && <Badge tone={p.transporter_verified ? 'ok' : 'outline'}>Transportator {p.transporter_verified ? 'verificat' : 'neverificat'}</Badge>}{p.services.length > 0 && <Badge tone={p.services_verified ? 'ok' : 'outline'}>{p.services.map((k) => SERVICES[k]).join(', ')}: {p.services_verified ? 'verificat' : 'neverificat'}</Badge>}<Stars value={p.rating.avg} count={p.rating.count} /></div></header>
+        <header className="mb-6"><h1 className="font-display text-[29px] font-semibold leading-tight sm:text-[36px]">{p.name}</h1><div className="mt-3 flex flex-wrap items-center gap-2"><AnafBadge s={p.anaf} />{p.is_supplier && <Badge tone={p.supplier_verified ? 'ok' : 'outline'}>Furnizor {p.supplier_verified ? 'verificat' : 'neverificat'}</Badge>}{p.is_transporter && <Badge tone={p.transporter_verified ? 'ok' : 'outline'}>Transportator {p.transporter_verified ? 'verificat' : 'neverificat'}</Badge>}{p.services.length > 0 && <Badge tone={p.services_verified ? 'ok' : 'outline'}>{p.services.map((k) => SERVICES[k]).join(', ')}: {p.services_verified ? 'verificat' : 'neverificat'}</Badge>}<Stars value={p.rating.avg} count={p.rating.count} /></div></header>
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
           <div className="grid content-start gap-5">
             {p.description && <p className="max-w-2xl whitespace-pre-line text-[15px] leading-relaxed text-fg-2">{p.description}</p>}

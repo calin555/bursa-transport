@@ -24,6 +24,29 @@ Rute: ecranele aplicației sunt în hash (`/agregate/#/cereri`), paginile locale
 - **Fluxul comenzii** (`agg_orders.flow`): `livrare`, `ridicare` sau `lucrare` (confirmată → în execuție → executat).
 - **Hartă**: `agg_map` (public, fără telefoane) și `agg_count_eligible`, care întoarce doar numărul de firme. Cererea ajunge la firmele eligibile din raza aleasă, cel mult 200.
 
+## Verificarea firmelor la ANAF și a reprezentantului (migrația `20261226210000_agregate_anaf.sql`)
+- **Sursa:** serviciul web oficial ANAF `PlatitorTvaRest/v9/tva`, apelat prin POST, cu CUI-ul și data curentă, **doar pe server**, din funcția edge `anaf-verify`. Nu există date simulate.
+- **Formular:** CUI cu sau fără prefixul RO, verificarea cifrei de control și butonul „Verifică firma la ANAF”. Denumirea și nr. de registru vin din ANAF și nu se pot modifica. Se afișează adresa sediului social, județul și localitatea, codul CAEN, statutul fiscal și statutul de plătitor TVA. Contactul, telefonul și punctele de lucru se completează manual.
+- **Reguli pe server** (`agg_save_provider`; nu se pot ocoli din interfață sau prin apel direct la API):
+  - CUI invalid → refuzat;
+  - CUI negăsit la ANAF sau firmă radiată → înscriere blocată;
+  - firmă inactivă fiscal → se salvează, dar nu se activează;
+  - ANAF indisponibil → ciornă cu statusul „Verificare în așteptare”, iar cron-ul reîncearcă;
+  - CUI schimbat → statusul se recalculează pentru noul CUI;
+  - firmele neplătitoare de TVA sunt acceptate.
+- **Oferte:** trigger-ul `agg_offer_gate` pe `agg_offers` refuză ofertele noi dacă firma nu e „Verificată ANAF” sau dacă reprezentantul nu e aprobat.
+- **Reprezentant:** documentele de reprezentare (vizibile doar titularului și adminului) se aprobă din Admin → Firme. Dacă firma e deja activată comercial în CargoBursa, reprezentantul e considerat verificat. E-mailul folosește confirmarea platformei. Verificarea prin SMS apare ca „neactivă” până se configurează un furnizor SMS (vezi `docs/INREGISTRARE.md`).
+- **Același CUI:** nu se creează o firmă duplicată. Utilizatorul trimite o cerere de acces (`agg_request_access`), iar adminul o aprobă. Utilizatorii autorizați lucrează în contul aceleiași firme (`agg_provider_users`).
+- **Reverificare:** la 30 de minute, cron-ul `agg-anaf-reverify` cheamă `anaf-verify` cu `mode=reverify` pentru CUI-urile verificate acum 7 zile sau mai mult. Loturile au cel mult 100 de CUI, cu o cerere pe secundă. La erori, reîncercările se rar progresiv (de la 15 minute la 12 ore). Dacă firma devine inactivă, ofertele noi se blochează automat, iar adminul și reprezentantul primesc notificare. Comenzile și istoricul rămân.
+- **Protecții:**
+  - limită de 10 verificări la 10 minute pentru fiecare utilizator și 300 la 10 minute în total;
+  - cache de o oră pentru căutări;
+  - timeout de 10 s și o reîncercare;
+  - jurnal de audit în `private.anaf_audit`, păstrat 400 de zile;
+  - datele oficiale și răspunsul brut se păstrează în `private.anaf_cache`, inaccesibil din API.
+- **Feature flag:** `private.app_settings.agg_anaf_required` (activ pe dev). Adresa pentru cron se setează în `anaf_reverify_url`.
+- **Observație:** ANAF răspunde cu HTTP 404 când niciun CUI nu e găsit, dar trimite corpul normal (`notFound`). Funcția tratează acest caz ca „negăsit”, nu ca „indisponibil”.
+
 ## Fluxul unei comenzi
 `publicata → oferte_primite → acceptata` (cerere), apoi `oferta_acceptata → confirmata → incarcare → in_transport → livrat → finalizat` (comandă), plus `anulat` și `in_disputa`. La „doar material” nu există `in_transport`.
 

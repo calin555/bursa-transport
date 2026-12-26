@@ -6,6 +6,7 @@ import { EmptyState, Skeleton } from '../../components/ui';
 import * as api from '../api';
 import { COUNTIES, countyName, countyOf, findPlace, placesIn } from '../geo';
 import { artOf } from '../materials';
+import { ANAF_STATE } from '../anaf';
 
 const MapPicker = lazy(() => import('./MapPicker'));
 export const BASE = `${import.meta.env.BASE_URL}agregate/`;
@@ -63,6 +64,8 @@ export function Choice({ options, value, onChange, label, cols = 'sm:grid-cols-3
   );
 }
 export const Status = ({ map, s }) => { const [t, tone] = map[s] || [s, 'neutral']; return <Badge tone={tone}>{t}</Badge>; };
+// insigna statutului ANAF (verde „Verificată ANAF” doar pentru firmele confirmate de serviciul oficial)
+export const AnafBadge = ({ s, small }) => { const x = ANAF_STATE[s]; return x ? <Badge tone={x.tone} size={small ? 'sm' : 'md'} title={s === 'verificata' ? 'Firmă activă, confirmată prin serviciul web ANAF' : undefined}>{s === 'verificata' && <ShieldCheck />}{x.label}</Badge> : null; };
 export const Verified = ({ on, small }) => (on ? <Badge tone="ok" size={small ? 'sm' : 'md'}><ShieldCheck />Verificat</Badge> : <Badge tone="outline" size={small ? 'sm' : 'md'}>Neverificat</Badge>);
 export function Rows({ items, className }) {
   return (

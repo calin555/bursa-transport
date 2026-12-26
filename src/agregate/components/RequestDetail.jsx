@@ -5,7 +5,7 @@ import { EmptyState, Stars } from '../../components/ui';
 import { fmtDate } from '../../utils';
 import * as api from '../api';
 import { BASIS, coverText, fmtNum, kmText, lei, missing, MODES, OFFER_STATUS, paymentAllowed, qtyText, RECALC, REQ_STATUS, sortLabel, sortOffers, UNIT_SHORT, VAT } from '../logic';
-import { Back, go, imgOf, Loaded, Note, placeText, Rows, Status, Thumb, useAct, useAgg, useLoad, Verified } from './common';
+import { Back, go, imgOf, Loaded, Note, placeText, Rows, Status, Thumb, useAct, useAgg, useLoad, Verified, AnafBadge } from './common';
 import OfferForm from './OfferForm';
 import { specRows } from './Specs';
 
@@ -59,7 +59,7 @@ function Offers({ r, q }) {
           return (
             <Card key={o.id} className={cn('p-4 sm:p-5', (o.expired || !['activa', 'acceptata'].includes(o.status)) && 'opacity-65')} data-testid="offer">
               <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
-                <div className="min-w-0"><a href={'#/firma/' + o.provider.id} className="font-display text-[17px] font-semibold text-fg hover:text-brand-fg">{o.provider.name}</a><div className="mt-1.5 flex flex-wrap items-center gap-2"><Verified small on={o.provider.verified} /><Stars small value={o.provider.rating.avg} count={o.provider.rating.count} />{o.status !== 'activa' && <Status map={OFFER_STATUS} s={o.status} />}{o.expired && <Badge size="sm">Expirată</Badge>}</div></div>
+                <div className="min-w-0"><a href={'#/firma/' + o.provider.id} className="font-display text-[17px] font-semibold text-fg hover:text-brand-fg">{o.provider.name}</a><div className="mt-1.5 flex flex-wrap items-center gap-2"><AnafBadge small s={o.provider.anaf} /><Verified small on={o.provider.verified} /><Stars small value={o.provider.rating.avg} count={o.provider.rating.count} />{o.status !== 'activa' && <Status map={OFFER_STATUS} s={o.status} />}{o.expired && <Badge size="sm">Expirată</Badge>}</div></div>
                 <div className="text-right max-sm:flex max-sm:w-full max-sm:items-baseline max-sm:justify-between"><b className="font-display text-[24px] font-semibold leading-none tnum">{lei(o.total_ron)}</b><span className={cn('block text-[12.5px]', list.length > 1 && whole(o) && Number(o.total_ron) === best && act1 ? 'font-semibold text-ok' : 'text-muted')}>{list.length > 1 && whole(o) && Number(o.total_ron) === best && act1 ? 'cel mai mic total' : 'total de plată, cu TVA'}</span></div>
               </div>
               <p className="mt-3 text-[13.5px]"><span className="text-muted">Include: </span>{coverText(o.covers)}.{act1 && !whole(o) && <span className="text-warn"> Nu include: {coverText(missing(r.open_needs, o.covers))}.</span>}</p>

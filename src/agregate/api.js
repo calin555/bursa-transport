@@ -28,6 +28,17 @@ export const getProvider = (id) => rpc('agg_get_provider', { p_id: id });
 export const market = (p) => rpc('agg_market', { p });
 export const saveMember = (p) => rpc('agg_save_member', { p });
 export const saveProvider = (p) => rpc('agg_save_provider', { p });
+export const requestAccess = (p) => rpc('agg_request_access', { p });
+export const adminRep = (id, ok, note) => rpc('agg_admin_rep', { p_provider: id, p_ok: ok, p_note: note || null });
+export const adminAccess = (id, ok, note) => rpc('agg_admin_access', { p_id: id, p_ok: ok, p_note: note || null });
+// verificarea oficială la ANAF: doar prin funcția de server anaf-verify (care salvează rezultatul pe server)
+export async function anafVerify(cui) {
+  const fallback = { ok: false, status: 'unavailable', reason: 'Serviciul ANAF nu răspunde momentan. Poți salva datele ca ciornă; contul se activează după confirmarea ANAF.' };
+  if (!sb) return fallback;
+  const { data, error } = await sb.functions.invoke('anaf-verify', { body: { cui } });
+  if (error) { let j = null; try { j = await error.context?.json?.(); } catch { /* răspuns fără JSON */ } return j || fallback; }
+  return data || fallback;
+}
 export const saveProduct = (p) => rpc('agg_save_product', { p });
 export const saveVehicle = (p) => rpc('agg_save_vehicle', { p });
 export const savePlant = (p) => rpc('agg_save_plant', { p });

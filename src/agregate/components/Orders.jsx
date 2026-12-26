@@ -5,7 +5,7 @@ import { EmptyState, Stars } from '../../components/ui';
 import { fmtDate, telHref } from '../../utils';
 import * as api from '../api';
 import { coverText, fmtNum, lei, num, ORDER_STATUS, orderSteps, qtyText, RECALC, UNIT_SHORT } from '../logic';
-import { Back, F, go, Loaded, Note, Num, placeText, Rows, Status, Thumb, useAct, useAgg, useLoad } from './common';
+import { Back, F, go, Loaded, Note, Num, placeText, Rows, Status, Thumb, useAct, useAgg, useLoad, AnafBadge } from './common';
 import { AuthGate } from './Account';
 import Slots, { slotsOut } from './Slots';
 
@@ -20,14 +20,14 @@ export default function Orders() {
     <AuthGate page intro="Comenzile tale apar aici după ce intri în cont.">
       <PageHeader title="Comenzile mele" />
       <Loaded q={q}>{(l) => !l.length ? <Card><EmptyState title="Nu ai comenzi încă" action={<Button variant="primary" onClick={() => go('cere-oferta')}>Cere oferte</Button>}>O comandă apare aici după acceptarea unei oferte.</EmptyState></Card>
-        : <div className="grid gap-3 lg:grid-cols-2">{l.map((o) => <a key={o.id} href={'#/comanda/' + o.id} className="rounded-2xl border border-line bg-surface p-4 text-fg transition-shadow hover:shadow-pop"><div className="flex items-start justify-between gap-3"><div><b className="font-display text-[16.5px] font-semibold">{o.request.category_name}, {qtyText(o.request.qty, o.request.unit)}</b><p className="mt-1 text-[13px] text-muted">Comanda {o.number}, {placeText(o.request.county, o.request.locality)}</p></div><b className="shrink-0 tnum">{lei(o.total_ron)}</b></div><div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]"><Status map={ORDER_STATUS} s={o.status} /><span className="text-muted">{o.role === 'client' ? o.provider : 'comandă primită'}: {coverText(o.covers)}</span>{o.role === 'client' && ['livrat', 'finalizat'].includes(o.status) && !o.reviewed && <span className="font-semibold text-brand-fg">Lasă o recenzie</span>}</div></a>)}</div>}
+        : <div className="grid gap-3 lg:grid-cols-2">{l.map((o) => <a key={o.id} href={'#/comanda/' + o.id} className="rounded-2xl border border-line bg-surface p-4 text-fg transition-shadow hover:shadow-pop"><div className="flex items-start justify-between gap-3"><div><b className="font-display text-[16.5px] font-semibold">{o.request.category_name}, {qtyText(o.request.qty, o.request.unit)}</b><p className="mt-1 text-[13px] text-muted">Comanda {o.number}, {placeText(o.request.county, o.request.locality)}</p></div><b className="shrink-0 tnum">{lei(o.total_ron)}</b></div><div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]"><Status map={ORDER_STATUS} s={o.status} /><span className="text-muted">{o.role === 'client' ? o.provider : 'comandă primită'}: {coverText(o.covers)}</span>{o.role === 'client' && <AnafBadge small s={o.provider_anaf} />}{o.role === 'client' && ['livrat', 'finalizat'].includes(o.status) && !o.reviewed && <span className="font-semibold text-brand-fg">Lasă o recenzie</span>}</div></a>)}</div>}
       </Loaded>
     </AuthGate>
   );
 }
 
-function Contact({ title, name, sub, phone, lat, lng }) {
-  return <Card className="p-5"><h2 className="font-display text-[17px] font-semibold">{title}</h2><p className="mt-2 font-semibold">{name || 'nespecificat'}</p>{sub.filter(Boolean).map((x) => <p key={x} className="mt-1 text-[13.5px] text-fg-2">{x}</p>)}<div className="mt-4 flex flex-wrap gap-2">{phone && phone.length > 5 && <Button as="a" href={telHref(phone)}><Phone />{phone}</Button>}{lat != null && <Button as="a" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}><Navigation />Traseu</Button>}</div></Card>;
+function Contact({ title, name, sub, phone, lat, lng, anaf }) {
+  return <Card className="p-5"><h2 className="font-display text-[17px] font-semibold">{title}</h2><p className="mt-2 flex flex-wrap items-center gap-2 font-semibold">{name || 'nespecificat'}{anaf && <AnafBadge small s={anaf} />}</p>{sub.filter(Boolean).map((x) => <p key={x} className="mt-1 text-[13.5px] text-fg-2">{x}</p>)}<div className="mt-4 flex flex-wrap gap-2">{phone && phone.length > 5 && <Button as="a" href={telHref(phone)}><Phone />{phone}</Button>}{lat != null && <Button as="a" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`}><Navigation />Traseu</Button>}</div></Card>;
 }
 
 function Actions({ o, reload }) {
@@ -116,7 +116,7 @@ export function OrderDetail({ id }) {
               </div>
               <div className="grid content-start gap-4">
                 {o.role !== 'client' && (c ? <Contact title={o.flow === 'ridicare' ? 'Client' : o.flow === 'lucrare' ? 'Lucrare la' : 'Livrare la'} name={o.client_company?.name || c.contact_name} sub={[o.client_company && `CUI ${o.client_company.cui}, ${c.contact_name}`, c.address, placeText(o.request.county, o.request.locality), c.pickup_address && `Încărcare: ${c.pickup_address}, ${o.request.pickup_locality}`]} phone={c.phone} lat={c.lat} lng={c.lng} /> : <Note>Datele de contact ale clientului nu se mai afișează după închiderea comenzii.</Note>)}
-                {o.role !== 'provider' && <Contact title={o.flow === 'ridicare' ? 'Ridicare de la' : 'Furnizor'} name={o.provider.name} sub={[pc.name, `CUI ${pc.cui || 'nespecificat'}`, pc.address, placeText(pc.county, pc.locality)]} phone={pc.phone} lat={o.flow === 'ridicare' ? pc.lat : null} lng={pc.lng} />}
+                {o.role !== 'provider' && <Contact title={o.flow === 'ridicare' ? 'Ridicare de la' : 'Furnizor'} name={o.provider.name} anaf={o.provider.anaf} sub={[pc.name, `CUI ${pc.cui || 'nespecificat'}`, pc.address, placeText(pc.county, pc.locality)]} phone={pc.phone} lat={o.flow === 'ridicare' ? pc.lat : null} lng={pc.lng} />}
                 <Card className="p-5"><h2 className="mb-3 font-display text-[17px] font-semibold">Istoric</h2><ul className="grid gap-3 text-[13.5px]">{[...o.events].reverse().map((e, i) => <li key={i}><b className="font-semibold">{EVENT[e.event] || e.event}</b>{e.note && `: ${DOCS[e.note] || (e.event === 'cantitate' ? e.note.replace('.', ',') : e.note)}`}<span className="block text-[12.5px] text-muted">{at(e.at)}, de {WHO[e.by] || e.by}</span></li>)}</ul></Card>
                 <p className="flex items-center gap-1.5 text-[13px] text-muted"><MapPin className="size-3.5" aria-hidden />{o.flow === 'lucrare' ? 'Începe' : 'Livrare estimată'} {fmtDate(t.delivery_date)}</p>
               </div>
