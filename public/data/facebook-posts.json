@@ -1,5 +1,35 @@
 [
   {
+    "id": "fb-2ce9975fc579",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29397424633292347/",
+    "postedAt": "2026-12-26T07:28:00+02:00",
+    "text": "Indicator de stare online\nActiv\nIon Cosmin Nagara\n1h, Acum aproximativ o oră, vezi postarea\nCAUT PLATFORMĂ – TRANSPORT BARCĂ PE PERIDOC (OLANDA ➔ ROMÂNIA)\n🚤\n🚛\nBună ziua! Caut un transportator cu platformă pentru a aduce barca din imagine din Olanda în România.\n• Încărcare: Zierikzee (NL)\n• Descărcare: Comuna Prigoria, jud. Gorj (RO)\n• Data încărcării: 6 februarie\n• Detalii transport: Barcă cu cabină și motor pe peridoc propriu. Trebuie urcată cu tot cu peridoc sus pe platformă (nu se tractează pe roți).\n• Telefon / WhatsApp: 0756 941 711\nAștept oferte de preț și disponibilitate la telefon sau în privat. Mulțumesc!",
+    "type": "load",
+    "fromCity": "",
+    "fromCountry": "NL",
+    "toCity": "",
+    "toCountry": "RO",
+    "loadDate": "2026-12-26",
+    "unloadDate": "2027-02-06",
+    "weight": "",
+    "volume": "",
+    "pallets": "",
+    "vehicleType": "platforma",
+    "price": null,
+    "notes": "Indicator de stare online Activ Ion Cosmin Nagara 1h, Acum aproximativ o oră, vezi postarea CAUT PLATFORMĂ – TRANSPORT BARCĂ PE PERIDOC (OLANDA ➔ ROMÂNIA) 🚤 🚛 Bună ziua! Caut un transportator cu platformă pentru a aduce barca din imagine din Olanda în România. • Încărcare: Zierikzee (NL) • Descărcare: Comuna Prigoria, jud. Gorj (RO) • Data încărcării: 6 februarie • Detalii transport: Barcă cu cabină și motor pe peridoc propriu. Trebuie urcată cu tot cu peridoc sus pe platformă (nu se tractează pe roți). • Telefon / WhatsApp: 0756 941 711 Aștept oferte de preț și disponibilitate la telefon sa",
+    "confidence": 0.5,
+    "missing": [
+      "fromCity",
+      "toCity",
+      "weight"
+    ],
+    "authorHash": "e39ad2a359",
+    "phoneHash": "07d81c2667",
+    "phone": "0756941711"
+  },
+  {
     "id": "fb-50caf8bd9be1",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/",
