@@ -17,7 +17,8 @@ export default function RouteMap({ routes, onSelect, tall, label = 'Hartă rute'
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map.current);
     layer.current = L.layerGroup().addTo(map.current);
     map.current.setView([47, 15], 4);
-    return () => { const m = map.current; map.current = null; m.off(); m.stop(); m.remove(); };
+    // panBy rămas programat (inerția după o glisare) poate rula după remove() → „t.classList” pe iPhone; îl facem inofensiv
+    return () => { const m = map.current; map.current = null; m.off(); m.stop(); m.remove(); m.panBy = () => m; };
   }, []);
 
   useEffect(() => {

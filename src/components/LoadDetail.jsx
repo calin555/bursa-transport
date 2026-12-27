@@ -141,7 +141,15 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
     setBids(b); setMsgs(m); setCompanies(Object.fromEntries(cs.map((c) => [c.id, c]))); setMyRating(r); setEvents(ev); setProxy(px);
     setIns(x.distanceKm && x.loadType !== 'grupaj' ? await api.laneInsights({ fromCity: x.fromCity, toCity: x.toCity, fromCountry: x.fromCountry, toCountry: x.toCountry, vehicleType: x.vehicleType, distanceKm: x.distanceKm }) : null);
   }, [id]);
-  useEffect(() => { reload(); }, [reload, session.role, session.companyId]);
+  // Prima încărcare: o reîncercare după 1,5 s (sesiune expirată pe telefon revenit din fundal, rețea instabilă),
+  // apoi mesaj cu „Reîncearcă” în loc de schelet infinit și eroare netratată.
+  const [loadErr, setLoadErr] = useState('');
+  const first = useCallback(() => {
+    let on = true; setLoadErr('');
+    reload().catch(() => new Promise((r) => setTimeout(r, 1500)).then(() => on && reload())).catch((e) => on && setLoadErr(e?.message || 'Nu am putut încărca anunțul.'));
+    return () => { on = false; };
+  }, [reload]);
+  useEffect(() => first(), [first, session.role, session.companyId]);
   // Realtime: serverul anunță orice ofertă / schimbare pe topicul load:<id>; plus rezervă de siguranță la 60 s
   // și recitire la revenirea online (evenimentele pierdute cât ai fost offline nu lasă pagina în urmă)
   useEffect(() => {
@@ -160,6 +168,7 @@ export default function LoadDetail({ id, session, go, onChanged, say }) {
   };
 
   if (missing) return <Card><EmptyState title="Anunțul nu mai există" action={<Button onClick={() => go('loads')}>Înapoi la licitații</Button>} /></Card>;
+  if (!l && loadErr) return <Card><EmptyState title="Nu am putut încărca anunțul" action={<Button onClick={first}>Reîncearcă</Button>}>{loadErr}</EmptyState></Card>;
   if (!l) return <Card className="p-4"><Skeleton rows={6} /></Card>;
 
   const km = l.distanceKm;
