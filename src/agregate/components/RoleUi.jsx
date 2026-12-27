@@ -42,7 +42,7 @@ export function RoleSwitcher({ held, active, onPick }) {
         <ChevronDown className={cn('size-3.5 transition-transform', open && 'rotate-180')} aria-hidden />
       </button>
       {open && (
-        <div className="absolute right-0 top-12 z-50 w-72 rounded-2xl border border-line bg-surface p-1.5 shadow-pop" role="menu" aria-label="Rolul activ">
+        <div className="absolute right-0 top-12 z-50 w-72 max-sm:fixed max-sm:inset-x-3 max-sm:top-[68px] max-sm:w-auto max-sm:max-h-[calc(100dvh-160px)] max-sm:overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-pop" role="menu" aria-label="Rolul activ">
           <p className="px-2.5 pb-1 pt-1.5 text-[11.5px] font-semibold uppercase tracking-[.08em] text-muted">Lucrezi ca</p>
           {ROLE_KEYS.map((k) => {
             const has = held.includes(k);
