@@ -1,11 +1,13 @@
 /* Culorile rolurilor din Agregate. Rolul suprascrie variabilele de brand pe un subarbore, deci butoanele principale,
    meniurile, etichetele și elementele active preiau culoarea rolului. Rolurile se disting și prin text și pictograme.
-   BUYER = portocaliu (brandul CargoBursa), SUPPLIER = albastru, CARRIER = verde. Contrast verificat pe text alb. */
+   BUYER = portocaliu (brandul CargoBursa), SUPPLIER = albastru, CARRIER = verde, EQUIPMENT = mov. Contrast verificat pe text alb. */
 .role-BUYER { --brand: #f97316; --brand-hover: #ea580c; --brand-soft: #fff1e6; --brand-fg: #c2410c; --shadow-brand: 0 10px 28px -10px rgb(249 115 22 / .75); --role-ink: #9a3412; }
 .role-SUPPLIER { --brand: #2563eb; --brand-hover: #1d4ed8; --brand-soft: #e8efff; --brand-fg: #1d4ed8; --shadow-brand: 0 10px 28px -10px rgb(37 99 235 / .6); --role-ink: #1e3a8a; }
+.role-EQUIPMENT { --brand: #7c3aed; --brand-hover: #6d28d9; --brand-soft: #f1ebff; --brand-fg: #6d28d9; --shadow-brand: 0 10px 28px -10px rgb(124 58 237 / .6); --role-ink: #4c1d95; }
 .role-CARRIER { --brand: #047857; --brand-hover: #065f46; --brand-soft: #e3f6ee; --brand-fg: #047857; --shadow-brand: 0 10px 28px -10px rgb(4 120 87 / .6); --role-ink: #064e3b; }
 [data-theme='dark'] .role-BUYER { --brand: #f97316; --brand-hover: #fb8a3c; --brand-soft: rgb(249 115 22 / .14); --brand-fg: #fdba74; --role-ink: #fed7aa; }
 [data-theme='dark'] .role-SUPPLIER { --brand: #2563eb; --brand-hover: #3b82f6; --brand-soft: rgb(59 130 246 / .16); --brand-fg: #93c5fd; --role-ink: #bfdbfe; }
+[data-theme='dark'] .role-EQUIPMENT { --brand: #7c3aed; --brand-hover: #8b5cf6; --brand-soft: rgb(139 92 246 / .17); --brand-fg: #c4b5fd; --role-ink: #ddd6fe; }
 [data-theme='dark'] .role-CARRIER { --brand: #059669; --brand-hover: #10b981; --brand-soft: rgb(16 185 129 / .15); --brand-fg: #6ee7b7; --role-ink: #a7f3d0; }
 /* umbra butoanelor principale în culoarea rolului (utilitarul shadow-brand are culoarea portocalie fixă) */
-:is(.role-BUYER, .role-SUPPLIER, .role-CARRIER) .shadow-brand, .shadow-brand:is(.role-BUYER, .role-SUPPLIER, .role-CARRIER) { box-shadow: var(--shadow-brand); }
+:is(.role-BUYER, .role-SUPPLIER, .role-CARRIER, .role-EQUIPMENT) .shadow-brand, .shadow-brand:is(.role-BUYER, .role-SUPPLIER, .role-CARRIER, .role-EQUIPMENT) { box-shadow: var(--shadow-brand); }

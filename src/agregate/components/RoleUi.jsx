@@ -1,15 +1,15 @@
 // Elementele de interfață ale rolurilor: pictograme, selectorul din antet, bara de secțiuni a panoului.
 // Rolurile se disting prin culoare ȘI prin text și pictogramă (nu doar prin culoare).
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, ClipboardList, Factory, FileText, Gauge, History, Inbox, MapPin, Package, PackagePlus, Plus, Receipt, Route, ShoppingCart, Tags, Truck, Warehouse } from 'lucide-react';
+import { Check, ChevronDown, ClipboardList, Factory, FileText, Gauge, History, Inbox, MapPin, Package, PackagePlus, Plus, Receipt, Route, Shovel, ShoppingCart, Tags, Tractor, Truck, Warehouse } from 'lucide-react';
 import { cn } from '../../components/kit';
 import { ROLE_KEYS, ROLES } from '../roles';
 
-export const ROLE_ICON = { BUYER: ShoppingCart, SUPPLIER: Factory, CARRIER: Truck };
+export const ROLE_ICON = { BUYER: ShoppingCart, SUPPLIER: Factory, CARRIER: Truck, EQUIPMENT: Tractor };
 // pictograma fiecărei secțiuni (meniul inferior și bara panoului)
 export const ITEM_ICON = {
   panou: Gauge, solicita: PackagePlus, cereri: ClipboardList, oferte: Inbox, comenzi: Receipt, apropiere: MapPin,
-  catalog: Package, preturi: Tags, puncte: Warehouse, vanzari: Receipt, curse: Route, flota: Truck, active: Truck, istoric: History, trimise: FileText,
+  catalog: Package, preturi: Tags, puncte: Warehouse, vanzari: Receipt, curse: Route, flota: Truck, active: Truck, istoric: History, trimise: FileText, lucrari: Shovel, utilaje: Tractor,
 };
 
 export function RoleIcon({ role, className }) {

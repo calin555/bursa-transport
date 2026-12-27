@@ -114,3 +114,4 @@ export async function fileUrl(path) {
   if (error) throw new Error('Fișierul nu poate fi deschis.');
   return data.signedUrl;
 }
+export const addRole = (role) => rpc('agg_add_role', { p_role: role });

@@ -7,8 +7,8 @@ export const num = (v) => { const n = Number(String(v ?? '').trim().replace(',',
 export const lei = (n) => (n == null || n === '' ? 'nespecificat' : `${Number(n).toLocaleString('ro-RO', { minimumFractionDigits: Number.isInteger(Number(n)) ? 0 : 2, maximumFractionDigits: 2 })} lei`);
 export const fmtNum = (n) => Number(n).toLocaleString('ro-RO', { maximumFractionDigits: 2 });
 export const kmText = (km) => (km == null ? 'nespecificat' : km < 1 ? 'sub 1 km' : `circa ${km} km`);
-const UNIT = { t: ['tonă', 'tone'], m3: ['metru cub', 'metri cubi'], curse: ['cursă', 'curse'], cursa: ['cursă', 'curse'], km: ['km', 'km'], tona: ['tonă', 'tone'], ora: ['oră', 'ore'], ore: ['oră', 'ore'], zile: ['zi', 'zile'], zi: ['zi', 'zile'], mc: ['metru cub', 'metri cubi'] };
-export const UNIT_SHORT = { t: 't', m3: 'm³', curse: 'curse', cursa: 'cursă', km: 'km', tona: 't', ora: 'oră', ore: 'ore', zile: 'zile', mc: 'm³', zi: 'zi' };
+const UNIT = { t: ['tonă', 'tone'], m3: ['metru cub', 'metri cubi'], curse: ['cursă', 'curse'], cursa: ['cursă', 'curse'], km: ['km', 'km'], tona: ['tonă', 'tone'], ora: ['oră', 'ore'], ore: ['oră', 'ore'], zile: ['zi', 'zile'], zi: ['zi', 'zile'], mc: ['metru cub', 'metri cubi'], m2: ['metru pătrat', 'metri pătrați'], lucrare: ['lucrare', 'lucrări'] };
+export const UNIT_SHORT = { t: 't', m3: 'm³', curse: 'curse', cursa: 'cursă', km: 'km', tona: 't', ora: 'oră', ore: 'ore', zile: 'zile', mc: 'm³', zi: 'zi', m2: 'm²', lucrare: 'lucrare' };
 export function qtyText(q, unit) {
   if (q == null) return 'nespecificat';
   const n = Number(q), u = UNIT[unit] || ['', ''], h = n % 100;
@@ -16,20 +16,21 @@ export function qtyText(q, unit) {
   return `${fmtNum(n)} ${Number.isInteger(n) && n >= 20 && (h === 0 || h > 19) && unit !== 'km' ? 'de ' : ''}${u[1]}`;
 }
 
-export const MODES = { material_transport: 'Material cu transport inclus', material: 'Doar material', transport: 'Doar transport', executie: 'Asfaltare completă, cu manoperă și utilaje', utilaje: 'Închiriere sau serviciu' };
+export const MODES = { material_transport: 'Material cu transport inclus', material: 'Doar material', transport: 'Doar transport', executie: 'Asfaltare completă, cu manoperă și utilaje', utilaje: 'Utilaje sau lucrare' };
 // variantele oferite clientului, pe secțiuni (textul poate diferi de cel general)
 export const MODES_BY = {
   agregate: [['material_transport', 'Material cu transport inclus'], ['material', 'Doar material'], ['transport', 'Doar transport']],
   beton: [['material_transport', 'Material cu transport inclus'], ['material', 'Doar material', 'Îl ridici de la stație'], ['transport', 'Doar transport', 'Cu autobetoniera']],
   asfalt: [['material_transport', 'Mixtură și transport'], ['material', 'Doar mixtură'], ['executie', 'Asfaltare completă', 'Cu manoperă și utilaje']],
-  utilaje: [['utilaje', 'Închiriere sau serviciu']],
+  utilaje: [['utilaje', 'Închiriere utilaj']],
+  lucrari: [['utilaje', 'Executare lucrare']],
 };
 export const sortLabel = (section) => ({ beton: 'Clasa betonului', asfalt: 'Tipul mixturii' }[section] || 'Granulație');
 export const COVER = { material: 'material', transport: 'transport', pompare: 'pompare', manopera: 'manoperă', utilaje: 'utilaje' };
 export const coverText = (l) => (l || []).map((k) => COVER[k] || k).join(', ');
-export const SERVICES = { pompare: 'Pompare beton', asfaltare: 'Asfaltare', utilaje: 'Închiriere utilaje' };
+export const SERVICES = { pompare: 'Pompare beton', asfaltare: 'Asfaltare', utilaje: 'Închiriere utilaje și lucrări' };
 export const VAT = { inclus: 'TVA inclus', exclus: 'TVA exclus', neplatitor: 'Neplătitor de TVA' };
-export const BASIS = { cursa: 'pe cursă', km: 'pe kilometru', tona: 'pe tonă', mc: 'pe metru cub', ora: 'pe oră', zi: 'pe zi' };
+export const BASIS = { cursa: 'pe cursă', km: 'pe kilometru', tona: 'pe tonă', mc: 'pe metru cub', ora: 'pe oră', zi: 'pe zi', m2: 'pe metru pătrat', lucrare: 'pe lucrare' };
 export const STOCK = { in_stoc: 'În stoc', limitat: 'Stoc limitat', la_comanda: 'La comandă', epuizat: 'Epuizat' };
 export const KINDS = { balastiera: 'Balastieră', cariera: 'Carieră', depozit: 'Depozit', statie_betoane: 'Stație de betoane', statie_asfalt: 'Stație de asfalt' };
 export const MAP_KINDS = { balastiera: ['Balastiere', '#b45309'], cariera: ['Cariere', '#64748b'], statie_betoane: ['Stații de betoane', '#2563eb'], statie_asfalt: ['Stații de asfalt', '#111827'], depozit: ['Depozite', '#0d9488'], transportator: ['Transportatori', '#f97316'], pompa: ['Pompe de beton', '#7c3aed'], asfaltare: ['Firme de asfaltare', '#be123c'], utilaje: ['Utilaje', '#65a30d'] };

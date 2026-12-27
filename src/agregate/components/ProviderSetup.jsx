@@ -3,7 +3,9 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, Checkbox, Input, PageHeader, Segmented, Select, Textarea } from '../../components/kit';
 import { EmptyState } from '../../components/ui';
 import * as api from '../api';
-import { inclText, VEHICLES } from '../materials';
+import { inclText, isMachine, VEHICLES } from '../materials';
+import { rolesOf } from '../roles';
+import Machines from './Machines';
 import { BASIS, fmtNum, KINDS, lei, num, SERVICES, sortLabel, STOCK, UNIT_SHORT } from '../logic';
 import { AnafBadge, CountySelect, F, Files, go, Loaded, Note, Num, placeText, PlacePicker, Rows, Thumb, useAct, useAgg, useLoad, Verified } from './common';
 import { ACCESS_ROLES, accountStatus, anafGate, cleanCui, officialRows, REP_ROLES } from '../anaf';
@@ -12,7 +14,7 @@ import { AuthGate } from './Account';
 export function ProviderForm({ want }) {
   const { me, reload } = useAgg();
   const p = me?.provider, c = me?.company, locked = !!c?.cui, [act, busy] = useAct();
-  const [f, setF] = useState(() => ({ is_supplier: !!p?.is_supplier || want === 'furnizor', is_transporter: !!p?.is_transporter || want === 'transportator', own_transport: !!p?.own_transport, supplier_kinds: p?.supplier_kinds || [], services: p?.services || [],  name: (locked && c.name) || p?.name || '', cui: (locked && c.cui) || p?.cui || '', reg_com: p?.reg_com || '', place: p?.active ? { county: p.county, locality: p.locality, lat: p.lat, lng: p.lng, exact: true } : {}, address: p?.address || '', radius_km: String(p?.radius_km ?? 50), schedule: p?.schedule || '', description: p?.description || '', phone: p?.phone || c?.phone || '', contact_name: p?.contact_name || c?.contact || '', photos: p?.photos || [], certificates: p?.certificates || '', docs: p?.docs || [], rep_role: p?.rep_role || '', rep_docs: p?.rep_docs || [], terms: !!me?.member }));
+  const [f, setF] = useState(() => ({ is_supplier: !!p?.is_supplier || want === 'furnizor', is_transporter: !!p?.is_transporter || want === 'transportator', own_transport: !!p?.own_transport, supplier_kinds: p?.supplier_kinds || [], services: p?.services?.length ? p.services : want === 'utilaje' ? ['utilaje'] : [],  name: (locked && c.name) || p?.name || '', cui: (locked && c.cui) || p?.cui || '', reg_com: p?.reg_com || '', place: p?.active ? { county: p.county, locality: p.locality, lat: p.lat, lng: p.lng, exact: true } : {}, address: p?.address || '', radius_km: String(p?.radius_km ?? 50), schedule: p?.schedule || '', description: p?.description || '', phone: p?.phone || c?.phone || '', contact_name: p?.contact_name || c?.contact || '', photos: p?.photos || [], certificates: p?.certificates || '', docs: p?.docs || [], rep_role: p?.rep_role || '', rep_docs: p?.rep_docs || [], terms: !!me?.member }));
   const required = !!me?.verification?.anaf_required && !me?.is_admin;   // administratorul are toate funcțiile
   // rezultatul verificării ANAF (pornim de la cel salvat pe server, dacă e pentru același CUI)
   const [ax, setAx] = useState(() => (p?.anaf_data && p.anaf_status !== 'in_asteptare' ? { ok: true, status: 'found', state: p.anaf_status, company: p.anaf_data, checked_at: p.anaf_checked_at, cui: p.cui } : null));
@@ -37,7 +39,7 @@ export function ProviderForm({ want }) {
     const { place, terms: _t, ...rest } = f;
     try { await api.saveProvider({ ...rest, radius_km: num(f.radius_km), county: place.county, locality: place.locality, lat: place.lat, lng: place.lng }); }
     catch (err) { if (/Solicită acces/.test(err.message)) setAccess({ role: 'angajat', docs: [], message: '' }); throw err; }
-    await reload(); go(p ? 'firma-mea' : f.is_supplier && f.supplier_kinds.some((k) => /^statie/.test(k)) ? 'firma-mea/statii' : f.is_supplier ? 'firma-mea/materiale' : 'firma-mea/vehicule');
+    await reload(); go(p ? 'firma-mea' : f.is_supplier && f.supplier_kinds.some((k) => /^statie/.test(k)) ? 'firma-mea/statii' : f.is_supplier ? 'firma-mea/materiale' : f.is_transporter ? 'firma-mea/vehicule' : 'firma-mea/utilaje');
   }, gate.draft ? 'Datele au fost salvate ca ciornă. Contul se activează după confirmarea ANAF.' : p ? 'Datele firmei au fost salvate' : 'Firma este înscrisă. Adaugă acum ce oferi.'); };
   const sendAccess = () => act('a', async () => { await api.requestAccess({ cui: cleanCui(f.cui), role: access.role, docs: access.docs, message: access.message }); setAccess(null); await reload(); }, 'Cererea de acces a fost trimisă. Te anunțăm după verificare.');
   const ar = me?.access_request;
@@ -46,8 +48,8 @@ export function ProviderForm({ want }) {
       <Card className="grid gap-4 p-5"><h2 className="font-display text-[18px] font-semibold">Ce oferi</h2>
         <div className="grid gap-3"><Checkbox checked={f.is_supplier} onChange={chk('is_supplier')} label="Vând materiale (furnizor)" />
           {f.is_supplier && <div className="ml-6 grid gap-3 border-l-2 border-line-2 pl-4"><div className="flex flex-wrap gap-x-6 gap-y-2">{Object.entries(KINDS).map(([k, t]) => <Checkbox key={k} checked={f.supplier_kinds.includes(k)} onChange={(e) => setF({ ...f, supplier_kinds: e.target.checked ? [...f.supplier_kinds, k] : f.supplier_kinds.filter((x) => x !== k) })} label={t} />)}</div><Checkbox checked={f.own_transport} onChange={chk('own_transport')} label="Am transport propriu pentru livrări" /></div>}
-          <Checkbox checked={f.is_transporter} onChange={chk('is_transporter')} label="Fac transport (transportator)" />
-          <div className="border-t border-line pt-3"><p className="mb-2.5 text-[12.5px] font-medium text-fg-2">Servicii</p><div className="flex flex-wrap gap-x-6 gap-y-2">{Object.entries(SERVICES).map(([k, t]) => <Checkbox key={k} checked={f.services.includes(k)} onChange={(e) => setF({ ...f, services: e.target.checked ? [...f.services, k] : f.services.filter((x) => x !== k) })} label={t} />)}</div></div></div></Card>
+          <Checkbox checked={f.is_transporter} onChange={chk('is_transporter')} label="Fac transport cu basculante sau autobetoniere (transportator)" />
+          <div className="border-t border-line pt-3"><p className="mb-2.5 text-[12.5px] font-medium text-fg-2">Dețin utilaje (rolul „Utilaje și servicii”)</p><div className="flex flex-wrap gap-x-6 gap-y-2">{Object.entries(SERVICES).map(([k, t]) => <Checkbox key={k} checked={f.services.includes(k)} onChange={(e) => setF({ ...f, services: e.target.checked ? [...f.services, k] : f.services.filter((x) => x !== k) })} label={t} />)}</div></div></div></Card>
       <Card className="grid gap-4 p-5"><h2 className="font-display text-[18px] font-semibold">Firma</h2>
         {locked && <Note>Datele de identificare sunt cele din contul tău CargoBursa.</Note>}
         <div className="grid gap-4 sm:grid-cols-2"><F label="CUI" required hint="Cu sau fără prefixul RO."><Input value={f.cui} disabled={locked} maxLength={14} onChange={setCui} /></F>
@@ -102,6 +104,16 @@ export function Products({ d, reload }) {
   );
 }
 export const vehText = (x) => [x.payload_t && `${fmtNum(x.payload_t)} t`, x.volume_m3 && `${fmtNum(x.volume_m3)} m³`, x.boom_m && `braț ${fmtNum(x.boom_m)} m`].filter(Boolean).map((t) => t + ', ').join('');
+const MACHINE_KINDS = Object.entries(VEHICLES).filter(([, v]) => v.machine);
+// utilajele înscrise în flotă înainte de rolul separat: rămân neschimbate și se văd în „Utilajele mele”
+function MovedMachines({ list, held, plant, onMove, busy }) {
+  return (
+    <Note tone="info" data-testid="moved-machines">
+      <b className="font-semibold">Ai {list.length === 1 ? 'un utilaj înscris' : `${list.length} utilaje înscrise`} aici</b> ({[...new Set(list.map((x) => VEHICLES[x.kind].label))].join(', ')}). Utilajele au acum rolul lor, „Utilaje și servicii”, cu formular pe tipul utilajului și cereri separate. Datele lor rămân neschimbate.
+      <span className="mt-2 block"><Button size="sm" variant="primary" disabled={busy} onClick={onMove}>{held || plant ? 'Deschide utilajele' : 'Mută-le la Utilaje și servicii'}</Button></span>
+    </Note>
+  );
+}
 const PL = { beton: 'Stație de betoane', asfalt: 'Stație de asfalt' };
 export function Plants({ d, reload }) {
   const { me, dialog } = useAgg(), kinds = [['beton', 'statie_betoane'], ['asfalt', 'statie_asfalt']].filter(([, k]) => me.provider.supplier_kinds.includes(k)).map(([k]) => k); const [act, busy] = useAct(), [f, setF] = useState(null);
@@ -132,22 +144,30 @@ export function Plants({ d, reload }) {
     </div>
   );
 }
+// flota de transport; utilajele au panoul lor (Machines). Utilajele înscrise aici înainte rămân neschimbate și se pot muta.
 export function Vehicles({ d, reload }) {
-  const { dialog, me } = useAgg(); const [act, busy] = useAct(); const [f, setF] = useState(null);
+  const { dialog, me, reload: reloadMe } = useAgg(); const [act, busy] = useAct(); const [f, setF] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value }); const c = (v) => String(v ?? '').replace('.', ','), k = VEHICLES[f?.kind] || {};
   const open = (x) => setF(x ? { ...x, payload_t: c(x.payload_t), volume_m3: c(x.volume_m3), boom_m: c(x.boom_m), rate_ron: c(x.rate_ron), label: x.label || '', photos: x.photos || [], operator_included: !!x.operator_included, fuel_included: !!x.fuel_included } : { kind: 'camion_8x4', label: '', payload_t: '', volume_m3: '', boom_m: '', county: me.provider.county, locality: me.provider.locality, rate_ron: '', rate_basis: 'cursa', available: true, photos: [], operator_included: false, fuel_included: false });
   const save = async (e) => { e.preventDefault(); if (await act('s', () => api.saveVehicle({ ...f, payload_t: num(f.payload_t), volume_m3: num(f.volume_m3), boom_m: num(f.boom_m), rate_ron: num(f.rate_ron) }), 'Vehiculul a fost salvat')) { setF(null); reload(); } };
+  const trucks = d.vehicles.filter((x) => !isMachine(x.kind)), machines = d.vehicles.filter((x) => isMachine(x.kind));
+  const held = rolesOf(me).includes('EQUIPMENT'), plant = me.provider.supplier_kinds.some((x) => /^statie/.test(x));
+  // rolul „Utilaje și servicii” se adaugă aceleiași firme; utilajele nu se modifică, doar apar în panoul lor
+  const ensure = async () => { if (held || plant) return true; if (!(await dialog.confirm({ title: 'Adaugi rolul „Utilaje și servicii”?', message: `Firma ${me.provider.name} primește și rolul de prestator cu utilaje, cu aceeași verificare ANAF. Utilajele își păstrează toate datele.`, confirmLabel: 'Adaugă rolul' }))) return false; await api.addRole('EQUIPMENT'); await reloadMe(); return true; };
+  const moveAll = () => act('m', async () => { if (await ensure()) go(held || !plant ? 'utilaje/utilaje' : 'firma-mea/utilaje'); });
+  const reclass = (x, kind) => kind && act('r', async () => { if (!(await ensure())) return; await api.saveVehicle({ ...x, kind, specs: {} }); reload(); }, 'Vehiculul a fost mutat la utilaje, cu toate datele lui.');
   const del = async (x) => { if (await dialog.confirm({ title: 'Ștergi vehiculul?', confirmLabel: 'Șterge', tone: 'danger' }) && await act('d', () => api.deleteItem('vehicul', x.id), 'Vehiculul a fost șters')) reload(); };
   return (
     <div className="grid gap-3">
-      {!f && <Button variant="primary" className="sm:justify-self-start" onClick={() => open(null)}><Plus />Adaugă vehicul sau utilaj</Button>}
+      {machines.length > 0 && <MovedMachines list={machines} held={held} plant={plant} onMove={moveAll} busy={busy === 'm'} />}
+      {!f && <Button variant="primary" className="sm:justify-self-start" onClick={() => open(null)}><Plus />Adaugă vehicul</Button>}
       {f && <Card as="form" className="grid gap-4 p-5" onSubmit={save}>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4"><F label="Tip" className="col-span-2"><Select value={f.kind} onChange={set('kind')}>{Object.entries(VEHICLES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></F><F label="Denumire" className="col-span-2"><Input value={f.label} maxLength={80} onChange={set('label')} placeholder="ex. MAN alb" /></F>{!k.machine && !k.volume && <F label="Sarcină utilă, t" required hint="Din certificatul de înmatriculare."><Num value={f.payload_t} onChange={set('payload_t')} /></F>}{!k.machine && <F label={k.volume || 'Volum benă, m³'} required={!!k.volume}><Num value={f.volume_m3} onChange={set('volume_m3')} /></F>}{k.boom && <F label="Lungime braț, m" required><Num value={f.boom_m} onChange={set('boom_m')} /></F>}<F label="Județ"><CountySelect value={f.county} onChange={(county) => setF({ ...f, county })} /></F><F label="Localitate"><Input value={f.locality} maxLength={80} onChange={set('locality')} /></F><F label="Tarif orientativ, lei"><Num value={f.rate_ron} onChange={set('rate_ron')} /></F><F label="Tarifare"><Select value={f.rate_basis} onChange={set('rate_basis')}>{Object.entries(BASIS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</Select></F></div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4"><F label="Tip" className="col-span-2"><Select value={f.kind} onChange={set('kind')}>{Object.entries(VEHICLES).filter(([, v]) => !v.machine).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></F><F label="Denumire" className="col-span-2"><Input value={f.label} maxLength={80} onChange={set('label')} placeholder="ex. MAN alb" /></F>{!k.machine && !k.volume && <F label="Sarcină utilă, t" required hint="Din certificatul de înmatriculare."><Num value={f.payload_t} onChange={set('payload_t')} /></F>}{!k.machine && <F label={k.volume || 'Volum benă, m³'} required={!!k.volume}><Num value={f.volume_m3} onChange={set('volume_m3')} /></F>}{k.boom && <F label="Lungime braț, m" required><Num value={f.boom_m} onChange={set('boom_m')} /></F>}<F label="Județ"><CountySelect value={f.county} onChange={(county) => setF({ ...f, county })} /></F><F label="Localitate"><Input value={f.locality} maxLength={80} onChange={set('locality')} /></F><F label="Tarif orientativ, lei"><Num value={f.rate_ron} onChange={set('rate_ron')} /></F><F label="Tarifare"><Select value={f.rate_basis} onChange={set('rate_basis')}>{Object.entries(BASIS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</Select></F></div>
         <div className="flex flex-wrap gap-x-6 gap-y-2"><Checkbox checked={f.operator_included} onChange={(e) => setF({ ...f, operator_included: e.target.checked })} label={k.machine ? 'Operator inclus în tarif' : 'Șofer inclus în tarif'} /><Checkbox checked={f.fuel_included} onChange={(e) => setF({ ...f, fuel_included: e.target.checked })} label="Motorină inclusă în tarif" /></div>
         <Files label="Fotografii (opțional, apar pe pagina firmei)" value={f.photos} onChange={(photos) => setF((o) => ({ ...o, photos }))} max={6} pub />
         <div className="flex gap-2"><Button type="submit" variant="primary" disabled={!!busy}>Salvează</Button><Button onClick={() => setF(null)}>Renunță</Button></div></Card>}
-      {!d.vehicles.length && !f && <Card><EmptyState title="Niciun vehicul sau utilaj">Adaugă basculantele, autobetonierele, pompele sau utilajele cu care lucrezi.</EmptyState></Card>}
-      {d.vehicles.map((x) => <Card key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4"><div className="min-w-0 flex-1 basis-52"><b className="font-semibold">{x.label || VEHICLES[x.kind].label}</b><span className="block text-[13px] text-muted">{x.label && VEHICLES[x.kind].label + ', '}{vehText(x)}{placeText(x.county, x.locality)}{inclText(x, VEHICLES[x.kind])}</span>{x.photos?.length > 0 && <span className="mt-2 flex flex-wrap gap-2">{x.photos.map((y) => <Thumb key={y} path={y} pub label="Fotografie utilaj" />)}</span>}</div><b className="tnum">{x.rate_ron ? `${lei(x.rate_ron)} ${BASIS[x.rate_basis]}` : 'tarif la cerere'}</b><Checkbox checked={x.available} label="Disponibil" onChange={async (e) => { if (await act('q', () => api.saveVehicle({ ...x, available: e.target.checked }), 'Disponibilitatea a fost actualizată')) reload(); }} /><span className="flex"><Button size="icon" variant="ghost" aria-label="Modifică" onClick={() => open(x)}><Pencil /></Button><Button size="icon" variant="ghost" aria-label="Șterge" onClick={() => del(x)}><Trash2 /></Button></span></Card>)}
+      {!trucks.length && !f && <Card><EmptyState title="Niciun vehicul">Adaugă basculantele, camioanele sau autobetonierele cu care lucrezi.</EmptyState></Card>}
+      {trucks.map((x) => <Card key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4"><div className="min-w-0 flex-1 basis-52"><b className="font-semibold">{x.label || VEHICLES[x.kind].label}</b><span className="block text-[13px] text-muted">{x.label && VEHICLES[x.kind].label + ', '}{vehText(x)}{placeText(x.county, x.locality)}{inclText(x, VEHICLES[x.kind])}</span>{x.photos?.length > 0 && <span className="mt-2 flex flex-wrap gap-2">{x.photos.map((y) => <Thumb key={y} path={y} pub label="Fotografie utilaj" />)}</span>}</div><b className="tnum">{x.rate_ron ? `${lei(x.rate_ron)} ${BASIS[x.rate_basis]}` : 'tarif la cerere'}</b><Checkbox checked={x.available} label="Disponibil" onChange={async (e) => { if (await act('q', () => api.saveVehicle({ ...x, available: e.target.checked }), 'Disponibilitatea a fost actualizată')) reload(); }} />{x.kind === 'alt' && <Select aria-label="Reclasifică drept utilaj" className="h-9 w-auto text-[13px]" value="" disabled={!!busy} onChange={(e) => reclass(x, e.target.value)}><option value="">E utilaj? Mută la…</option>{MACHINE_KINDS.map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select>}<span className="flex"><Button size="icon" variant="ghost" aria-label="Modifică" onClick={() => open(x)}><Pencil /></Button><Button size="icon" variant="ghost" aria-label="Șterge" onClick={() => del(x)}><Trash2 /></Button></span></Card>)}
     </div>
   );
 }
@@ -167,17 +187,17 @@ export function AccountState({ p }) {
 export default function MyProvider({ tab, want }) {
   const { me } = useAgg(); const p = me?.provider?.active ? me.provider : null;
   const q = useLoad(() => (p ? api.getProvider(p.id) : Promise.resolve(null)), [p?.id]);
-  const plant = p?.supplier_kinds.some((k) => /^statie/.test(k)), t = ['materiale', 'vehicule'].includes(tab) || (tab === 'statii' && plant) ? tab : 'firma';
-  const intro = want === 'transportator' ? 'Îți înscrii firma, vehiculele și utilajele, apoi trimiți oferte la cererile din zona ta.' : 'Îți înscrii firma, materialele și prețurile, apoi trimiți oferte la cererile din zona ta.';
+  const plant = p?.supplier_kinds.some((k) => /^statie/.test(k)), mach = !!p && (p.services.length > 0 || plant), t = ['materiale', 'vehicule'].includes(tab) || (tab === 'statii' && plant) || (tab === 'utilaje' && mach) ? tab : 'firma';
+  const intro = want === 'transportator' ? 'Îți înscrii firma și vehiculele, apoi trimiți oferte la cererile de transport din zona ta.' : want === 'utilaje' ? 'Îți înscrii firma și utilajele, apoi primești cererile de închiriere și de lucrări din raza lor de lucru.' : 'Îți înscrii firma, materialele și prețurile, apoi trimiți oferte la cererile din zona ta.';
   return (
     <AuthGate page intro={intro}>
       <div className="mx-auto max-w-4xl">
-        <PageHeader title={p ? p.name : want === 'transportator' ? 'Devino transportator' : 'Devino furnizor'} sub={p ? null : intro} actions={p && <Button onClick={() => go('firma/' + p.id)}>Vezi pagina publică</Button>} />
-        {p && <><div className="mb-4 flex flex-wrap items-center gap-2 text-[13px]">{p.is_supplier && <span className="inline-flex items-center gap-1.5"><Badge>Furnizor</Badge><Verified on={p.supplier_verified} /></span>}{p.is_transporter && <span className="inline-flex items-center gap-1.5"><Badge>Transportator</Badge><Verified on={p.transporter_verified} /></span>}{p.services.length > 0 && <span className="inline-flex items-center gap-1.5"><Badge>Servicii</Badge><Verified on={p.services_verified} /></span>}</div>
+        <PageHeader title={p ? p.name : want === 'transportator' ? 'Devino transportator' : want === 'utilaje' ? 'Înscrie utilajele' : 'Devino furnizor'} sub={p ? null : intro} actions={p && <Button onClick={() => go('firma/' + p.id)}>Vezi pagina publică</Button>} />
+        {p && <><div className="mb-4 flex flex-wrap items-center gap-2 text-[13px]">{p.is_supplier && <span className="inline-flex items-center gap-1.5"><Badge>Furnizor</Badge><Verified on={p.supplier_verified} /></span>}{p.is_transporter && <span className="inline-flex items-center gap-1.5"><Badge>Transportator</Badge><Verified on={p.transporter_verified} /></span>}{p.services.length > 0 && <span className="inline-flex items-center gap-1.5"><Badge>Utilaje și servicii</Badge><Verified on={p.services_verified} /></span>}</div>
           <AccountState p={p} />
           {p.verification_note && <Note tone="warn" className="mb-4">Mesaj de la administrator: {p.verification_note}</Note>}
-          <Segmented aria-label="Firma mea" className="mb-5 max-w-full overflow-x-auto max-sm:w-full" value={t} onChange={(v) => go(v === 'firma' ? 'firma-mea' : 'firma-mea/' + v)} options={[['firma', 'Firmă'], ...(plant ? [['statii', 'Stații']] : []), ...(p.is_supplier ? [['materiale', 'Materiale']] : []), ['vehicule', 'Vehicule']]} /></>}
-        {me === undefined ? null : !p || t === 'firma' ? <ProviderForm key={(p?.id || 'nou') + want} want={want} /> : <Loaded q={q}>{(d) => (t === 'statii' ? <Plants d={d} reload={q.reload} /> : t === 'materiale' ? <Products d={d} reload={q.reload} /> : <Vehicles d={d} reload={q.reload} />)}</Loaded>}
+          <Segmented aria-label="Firma mea" className="mb-5 max-w-full overflow-x-auto max-sm:w-full" value={t} onChange={(v) => go(v === 'firma' ? 'firma-mea' : 'firma-mea/' + v)} options={[['firma', 'Firmă'], ...(plant ? [['statii', 'Stații']] : []), ...(p.is_supplier ? [['materiale', 'Materiale']] : []), ...(p.is_transporter || p.own_transport || plant || !mach ? [['vehicule', 'Vehicule']] : []), ...(mach ? [['utilaje', 'Utilaje']] : [])]} /></>}
+        {me === undefined ? null : !p || t === 'firma' ? <ProviderForm key={(p?.id || 'nou') + want} want={want} /> : <Loaded q={q}>{(d) => (t === 'statii' ? <Plants d={d} reload={q.reload} /> : t === 'materiale' ? <Products d={d} reload={q.reload} /> : t === 'utilaje' ? <Machines d={d} reload={q.reload} /> : <Vehicles d={d} reload={q.reload} />)}</Loaded>}
       </div>
     </AuthGate>
   );

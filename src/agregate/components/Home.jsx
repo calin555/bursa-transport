@@ -1,7 +1,7 @@
 import { ArrowRight, Check } from 'lucide-react';
-import { Button, Card, cn } from '../../components/kit';
+import { Button, Card } from '../../components/kit';
 import { COUNTIES, slugify } from '../geo';
-import { materialOf, SECTIONS } from '../materials';
+import { materialOf, secOf, SECTIONS } from '../materials';
 import { BASE, go, imgOf, useAgg } from './common';
 import { ROLE_KEYS, ROLES, rolesOf, saveRole } from '../roles';
 import { RoleIcon } from './RoleUi';
@@ -9,7 +9,8 @@ import { RoleIcon } from './RoleUi';
 const POINTS = {
   BUYER: ['Persoană fizică sau firmă', 'Totalul cu TVA și transport', 'Plătești direct furnizorului'],
   SUPPLIER: ['Firmă verificată la ANAF', 'Catalog, prețuri și stocuri', 'Cereri din raza ta'],
-  CARRIER: ['Firmă verificată la ANAF', 'Basculante, pompe, utilaje', 'Curse din zona ta'],
+  CARRIER: ['Firmă verificată la ANAF', 'Basculante, camioane, autobetoniere', 'Curse din zona ta'],
+  EQUIPMENT: ['Firmă verificată la ANAF', 'Excavatoare, buldozere, macarale', 'Lucrări din raza utilajelor'],
 };
 // cardul mare al unui rol: culoare + pictogramă + text (rolurile nu se disting doar prin culoare)
 function RoleCard({ role }) {
@@ -20,7 +21,7 @@ function RoleCard({ role }) {
     if (held) saveRole(role);
     go(held || me?.provider ? r.path : r.activate);
   };
-  const label = role === 'BUYER' ? (held ? 'Deschide panoul' : r.cta) : held ? 'Deschide panoul' : me?.provider ? 'Adaugă rolul' : role === 'SUPPLIER' ? 'Înscrie firma' : 'Înscrie flota';
+  const label = role === 'BUYER' ? (held ? 'Deschide panoul' : r.cta) : held ? 'Deschide panoul' : me?.provider ? 'Adaugă rolul' : role === 'SUPPLIER' ? 'Înscrie firma' : role === 'EQUIPMENT' ? 'Înscrie utilajele' : 'Înscrie flota';
   return (
     <article className={`role-${role} relative flex flex-col overflow-hidden rounded-3xl border border-brand/25 bg-surface`} data-role-card={role}>
       <div className="h-1.5 bg-brand" aria-hidden />
@@ -34,7 +35,7 @@ function RoleCard({ role }) {
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
           <Button variant="primary" size="lg" className="flex-1 sm:flex-none" onClick={open}>{label}<ArrowRight /></Button>
           {role === 'BUYER' && held && <Button size="lg" onClick={() => go('cere-oferta')}>Solicită ofertă</Button>}
-          {role !== 'BUYER' && !session?.loggedIn && <a href={'#/' + (role === 'SUPPLIER' ? 'cereri' : 'harta/transportator')} className="px-1 text-[13px] font-medium text-brand-fg hover:underline">{role === 'SUPPLIER' ? 'Vezi cererile' : 'Vezi pe hartă'}</a>}
+          {role !== 'BUYER' && !session?.loggedIn && <a href={'#/' + ({ SUPPLIER: 'cereri', CARRIER: 'harta/transportator', EQUIPMENT: 'harta/utilaje' })[role]} className="px-1 text-[13px] font-medium text-brand-fg hover:underline">{role === 'SUPPLIER' ? 'Vezi cererile' : 'Vezi pe hartă'}</a>}
         </div>
       </div>
     </article>
@@ -49,7 +50,7 @@ function Tile({ slug, name, text, onClick }) {
     </button>
   );
 }
-const SEE = { agregate: ['balastiera', 'Vezi balastierele pe hartă'], beton: ['statie_betoane', 'Vezi stațiile de betoane pe hartă'], asfalt: ['statie_asfalt', 'Vezi stațiile de asfalt pe hartă'], transport: ['transportator', 'Vezi transportatorii pe hartă'], utilaje: ['utilaje', 'Vezi firmele pe hartă'] };
+const SEE = { agregate: ['balastiera', 'Vezi balastierele pe hartă'], beton: ['statie_betoane', 'Vezi stațiile de betoane pe hartă'], asfalt: ['statie_asfalt', 'Vezi stațiile de asfalt pe hartă'], transport: ['transportator', 'Vezi transportatorii pe hartă'], utilaje: ['utilaje', 'Vezi firmele cu utilaje pe hartă'], lucrari: ['utilaje', 'Vezi prestatorii pe hartă'] };
 
 export default function Home() {
   const { meta } = useAgg();
@@ -58,15 +59,15 @@ export default function Home() {
       <section aria-labelledby="home-title" className="grid gap-5">
         <div className="max-w-2xl">
           <h1 id="home-title" className="font-display text-[32px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[48px]">Agregate livrate direct la tine</h1>
-          <p className="mt-3 text-[15.5px] leading-relaxed text-muted">Cumpărători, furnizori și transportatori, pe aceeași platformă. Alege ce vrei să faci.</p>
+          <p className="mt-3 text-[15.5px] leading-relaxed text-muted">Cumpărători, furnizori, transportatori și firme cu utilaje, pe aceeași platformă. Alege ce vrei să faci.</p>
         </div>
-        <div className="grid gap-3 sm:gap-4 md:grid-cols-3" data-testid="role-cards">
+        <div className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-4" data-testid="role-cards">
           {ROLE_KEYS.map((k) => <RoleCard key={k} role={k} />)}
         </div>
       </section>
 
-      <nav aria-label="Secțiuni" className="-mt-6 grid grid-cols-2 gap-2.5 sm:-mt-9 sm:grid-cols-3 lg:grid-cols-5">
-        {SECTIONS.map((s, i) => <a key={s.key} href={'#sec-' + s.key} onClick={(e) => { e.preventDefault(); document.getElementById('sec-' + s.key)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className={cn('flex items-center gap-3 rounded-2xl border border-line bg-surface p-2 pr-3 text-fg hover:border-brand', i === 0 && 'max-sm:col-span-2')}><img src={imgOf(s.img)} alt="" className="size-14 shrink-0 rounded-xl object-cover" /><span className="min-w-0"><b className="block font-display text-[15px] font-semibold leading-tight">{s.name}</b><span className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-muted">{s.sub}</span></span></a>)}
+      <nav aria-label="Secțiuni" className="-mt-6 grid grid-cols-2 gap-2.5 sm:-mt-9 sm:grid-cols-3 lg:grid-cols-6">
+        {SECTIONS.map((s) => <a key={s.key} href={'#sec-' + s.key} onClick={(e) => { e.preventDefault(); document.getElementById('sec-' + s.key)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-2 pr-3 text-fg hover:border-brand"><img src={imgOf(s.img)} alt="" className="size-14 shrink-0 rounded-xl object-cover" /><span className="min-w-0"><b className="block font-display text-[15px] font-semibold leading-tight">{s.name}</b><span className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-muted">{s.sub}</span></span></a>)}
       </nav>
 
       {SECTIONS.map((s) => (
@@ -74,7 +75,7 @@ export default function Home() {
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1"><h2 className="font-display text-[24px] font-semibold">{s.name}</h2><a href={'#/harta/' + SEE[s.key][0]} className="text-[13.5px] font-medium text-brand-fg hover:underline">{SEE[s.key][1]}</a></div>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5">
             {s.key === 'transport' ? <><Tile slug="basculanta" name="Transport cu basculanta" text="Ai materialul, îți trebuie doar transportul." onClick={() => go('cere-oferta/s-agregate/transport')} /><Tile slug="autobetoniera" name="Transport cu autobetoniera" text="Pentru betonul comandat separat de la stație." onClick={() => go('cere-oferta/beton/transport')} /></>
-              : <>{(meta?.categories || []).filter((c) => c.section === s.key).map((c) => <Tile key={c.slug} slug={c.slug} name={c.name} text={c.description || materialOf(c.slug)?.short} onClick={() => go('cere-oferta/' + c.slug)} />)}{s.key === 'asfalt' && <Tile slug="finisor-asfalt" name="Asfaltare completă" text="Mixtură, transport, utilaje și manoperă, la un singur preț." onClick={() => go('cere-oferta/asfalt-la-cald/executie')} />}</>}
+              : <>{(meta?.categories || []).filter((c) => secOf(c) === s.key).map((c) => <Tile key={c.slug} slug={c.slug} name={c.name} text={c.description || materialOf(c.slug)?.short} onClick={() => go('cere-oferta/' + c.slug)} />)}{s.key === 'asfalt' && <Tile slug="finisor-asfalt" name="Asfaltare completă" text="Mixtură, transport, utilaje și manoperă, la un singur preț." onClick={() => go('cere-oferta/asfalt-la-cald/executie')} />}</>}
           </div>
         </section>
       ))}

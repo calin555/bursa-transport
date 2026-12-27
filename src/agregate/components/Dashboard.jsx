@@ -1,4 +1,4 @@
-// Panourile de control ale celor trei roluri (cumpărător, furnizor, transportator). Refolosesc paginile existente
+// Panourile de control ale celor patru roluri (cumpărător, furnizor, transportator, utilaje și servicii). Refolosesc paginile existente
 // (cereri, oferte, comenzi, catalog, flotă) filtrate pe rol; datele vin din aceleași funcții RPC, verificate pe server.
 import { useState } from 'react';
 import { ArrowRight, MapPin, Navigation, Plus, ShieldCheck } from 'lucide-react';
@@ -6,7 +6,8 @@ import { Button, Card, Input, PageHeader, Select, cn } from '../../components/ki
 import { EmptyState } from '../../components/ui';
 import * as api from '../api';
 import { coverText, lei, num, OFFER_STATUS, STOCK, UNIT_SHORT } from '../logic';
-import { earned, isActiveOrder, isCarrierWork, isSupplierWork, NEEDS, ROLES } from '../roles';
+import { earned, isActiveOrder, isCarrierWork, isEquipmentWork, isSupplierWork, NEEDS, ROLES } from '../roles';
+import { VEHICLES } from '../materials';
 import { go, Loaded, Note, placeText, Status, useAct, useAgg, useLoad, AnafBadge } from './common';
 import { AuthGate } from './Account';
 import { MyOffers, MyRequests, RequestCard } from './Requests';
@@ -14,6 +15,7 @@ import Requests from './Requests';
 import Providers from './Providers';
 import { OrderList } from './Orders';
 import { AccountState, Plants, Products, Vehicles } from './ProviderSetup';
+import Machines from './Machines';
 import { ITEM_ICON, RoleBar, RoleIcon } from './RoleUi';
 
 const DONE = (o) => !isActiveOrder(o) && o.status !== 'anulat';
@@ -49,10 +51,13 @@ function Section({ role, tab }) {
     case 'SUPPLIER:puncte': return <><PageHeader title="Puncte de lucru" /><Part render={(d, reload) => <WorkPoints d={d} reload={reload} p={me.provider} />} /></>;
     case 'SUPPLIER:vanzari': return <RoleOrders title="Vânzări" pick={(o) => o.role === 'provider' && isSupplierWork(o.covers)} total="Valoarea vânzărilor livrate" empty="Vânzările apar aici după ce un client îți acceptă oferta." />;
     case 'CARRIER:curse': return <Requests needs={NEEDS.CARRIER} title="Curse disponibile" />;
-    case 'CARRIER:oferte': return <><PageHeader title="Oferte de transport" sub="Ofertele tale cu transport, pompare, manoperă sau utilaje." /><MyOffers filter={(o) => isCarrierWork(o.covers)} /></>;
-    case 'CARRIER:flota': return <><PageHeader title="Flotă" sub="Basculante, autobetoniere, pompe și utilaje, cu tarifele tale." /><Part render={(d, reload) => <Vehicles d={d} reload={reload} />} /></>;
+    case 'CARRIER:oferte': return <><PageHeader title="Oferte de transport" sub="Ofertele tale care includ transport." /><MyOffers filter={(o) => isCarrierWork(o.covers)} /></>;
+    case 'CARRIER:flota': return <><PageHeader title="Flotă" sub="Basculante, camioane și autobetoniere, cu tarifele tale." /><Part render={(d, reload) => <Vehicles d={d} reload={reload} scope="transport" />} /></>;
     case 'CARRIER:active': return <RoleOrders title="Transporturi active" pick={(o) => o.role === 'provider' && isCarrierWork(o.covers) && isActiveOrder(o)} empty="Nu ai transporturi în desfășurare." />;
     case 'CARRIER:istoric': return <RoleOrders title="Istoric și încasări" pick={(o) => o.role === 'provider' && isCarrierWork(o.covers) && o.status !== 'anulat' && !isActiveOrder(o)} total="Încasări din transporturile livrate" empty="Transporturile livrate apar aici." />;
+    case 'EQUIPMENT:lucrari': return <Requests needs={NEEDS.EQUIPMENT} title="Lucrări disponibile" fit />;
+    case 'EQUIPMENT:oferte': return <><PageHeader title="Oferte" sub="Ofertele tale pentru închirieri de utilaje, pompare și lucrări." /><MyOffers filter={(o) => isEquipmentWork(o.covers)} /></>;
+    case 'EQUIPMENT:utilaje': return <><PageHeader title="Utilajele mele" sub="Tipul, datele tehnice, tariful, raza de lucru și disponibilitatea fiecărui utilaj." /><Part render={(d, reload) => <Machines d={d} reload={reload} />} /></>;
     default: return null;
   }
 }
@@ -161,10 +166,14 @@ function Overview({ role }) {
           preturi: [d?.products.filter((x) => x.stock === 'epuizat').length ?? 0, 'materiale epuizate'],
           puncte: [1 + (d?.plants?.length || 0), 'puncte de lucru'],
           vanzari: [mine((o) => o.role === 'provider' && isSupplierWork(o.covers) && isActiveOrder(o)).length, 'vânzări în desfășurare'],
+        } : role === 'EQUIPMENT' ? {
+          lucrari: [null, 'Închirieri și lucrări din raza utilajelor tale'],
+          oferte: [a.filter((o) => isEquipmentWork(o.covers) && o.status === 'activa').length, 'oferte active'],
+          utilaje: [d?.vehicles?.filter((x) => VEHICLES[x.kind]?.machine).length ?? 0, `utilaje înscrise, ${d?.vehicles?.filter((x) => VEHICLES[x.kind]?.machine && x.available).length ?? 0} disponibile`],
         } : {
-          curse: [null, 'Curse și lucrări din zona ta'],
+          curse: [null, 'Curse de transport din zona ta'],
           oferte: [a.filter((o) => isCarrierWork(o.covers) && o.status === 'activa').length, 'oferte active'],
-          flota: [d?.vehicles?.length ?? 0, 'vehicule și utilaje'],
+          flota: [d?.vehicles?.filter((x) => !VEHICLES[x.kind]?.machine).length ?? 0, 'vehicule de transport'],
           active: [mine((o) => o.role === 'provider' && isCarrierWork(o.covers) && isActiveOrder(o)).length, 'transporturi în desfășurare'],
           istoric: [lei(earned(mine((o) => o.role === 'provider' && isCarrierWork(o.covers) && DONE(o)))), 'încasări din transporturi livrate'],
         };
@@ -184,16 +193,20 @@ function Overview({ role }) {
           </div>
         );
       }}</Loaded>
+      {role === 'EQUIPMENT' && <div className="mt-8"><RoleOrders title="Lucrări contractate" pick={(o) => o.role === 'provider' && isEquipmentWork(o.covers) && o.status !== 'anulat'} total="Valoarea lucrărilor finalizate" empty="Lucrările apar aici după ce un client îți acceptă oferta." /></div>}
     </>
   );
 }
 
 // rol nedeținut: explicăm ce trebuie și unde se activează (verificările sunt pe server)
 function Activate({ role }) {
-  const { me } = useAgg(); const r = ROLES[role]; const p = me?.provider;
+  const { me, reload } = useAgg(); const r = ROLES[role]; const p = me?.provider; const [act, busy] = useAct();
+  // transportator / utilaje: rolul se adaugă direct firmei existente (același CUI și aceleași verificări), fără cont nou
+  const quick = p && ['CARRIER', 'EQUIPMENT'].includes(role), owner = me?.provider_role === 'titular';
+  const add = () => act('r', async () => { await api.addRole(role); await reload(); }, `Rolul „${r.label}” a fost adăugat firmei ${p.name}.`);
   const steps = role === 'BUYER'
     ? ['Poți cumpăra ca persoană fizică sau ca firmă (cu CUI).', 'Rolul se activează la prima cerere sau din datele contului.']
-    : ['Verificăm firma prin CUI, direct la ANAF (denumire, statut fiscal, TVA).', 'Încarci documentele de reprezentare și, după caz, certificările.', role === 'SUPPLIER' ? 'Adaugi materialele, prețurile și stocurile.' : 'Adaugi vehiculele și utilajele, cu tarifele tale.'];
+    : ['Verificăm firma prin CUI, direct la ANAF (denumire, statut fiscal, TVA).', 'Încarci documentele de reprezentare și, după caz, certificările.', role === 'SUPPLIER' ? 'Adaugi materialele, prețurile și stocurile.' : role === 'EQUIPMENT' ? 'Adaugi utilajele: tipul, datele tehnice, tariful, raza de lucru și fotografiile.' : 'Adaugi basculantele, camioanele și autobetonierele, cu tarifele tale.'];
   return (
     <div className={cn('role-' + role, 'mx-auto max-w-2xl')}>
       <Card className="overflow-hidden">
@@ -204,9 +217,11 @@ function Activate({ role }) {
           {role !== 'BUYER' && <p className="flex items-center gap-2 text-[12.5px] text-muted"><ShieldCheck className="size-4 text-ok" aria-hidden />Ofertele se pot trimite doar după verificarea ANAF și aprobarea reprezentantului.</p>}
           <div className="flex flex-wrap gap-2.5">
             {role === 'BUYER' ? <><Button variant="primary" size="lg" onClick={() => go('cere-oferta')}>Solicită ofertă<ArrowRight /></Button><Button size="lg" onClick={() => go('cont')}>Setează în cont</Button></>
+              : quick ? <Button variant="primary" size="lg" disabled={!owner || !!busy} onClick={add} data-testid="add-role">Adaugă rolul la {p.name}<ArrowRight /></Button>
               : <Button variant="primary" size="lg" onClick={() => go(p ? 'firma-mea' : r.activate)}>{p ? `Adaugă rolul de ${r.label.toLowerCase()} la firmă` : r.cta}<ArrowRight /></Button>}
           </div>
-          {p && role !== 'BUYER' && <p className="text-[12.5px] text-muted">În datele firmei bifezi {role === 'SUPPLIER' ? '„Furnizor” și tipul (balastieră, carieră, depozit, stație)' : '„Transportator” sau serviciile oferite'} și salvezi.</p>}
+          {quick && <p className="text-[12.5px] text-muted">{owner ? 'Folosim aceeași firmă, cu aceeași verificare ANAF și aceleași documente. Nu îți trebuie alt cont.' : 'Doar titularul contului firmei poate adăuga roluri.'}</p>}
+          {p && role === 'SUPPLIER' && <p className="text-[12.5px] text-muted">În datele firmei bifezi „Furnizor” și tipul (balastieră, carieră, depozit, stație) și salvezi.</p>}
         </div>
       </Card>
     </div>

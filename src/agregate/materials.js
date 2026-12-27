@@ -62,11 +62,19 @@ export const MACHINES = [
 ];
 export const SECTIONS = [
   { key: 'agregate', name: 'Agregate', img: 'balast', sub: 'Nisip, balast, pietriș, piatră spartă' }, { key: 'beton', name: 'Beton', img: 'beton', sub: 'Beton preparat, șape, mortare' },
-  { key: 'asfalt', name: 'Asfalt', img: 'asfalt-la-cald', sub: 'Mixturi la cald și la rece' }, { key: 'transport', name: 'Transport', img: 'basculanta', sub: 'Basculante și autobetoniere' },
-  { key: 'utilaje', name: 'Utilaje și servicii', img: 'excavator', sub: 'Pompe, finisoare, compactoare, excavatoare' },
+  { key: 'asfalt', name: 'Asfalt', img: 'asfalt-la-cald', sub: 'Mixturi la cald și la rece' },
+  { key: 'utilaje', name: 'Utilaje', img: 'excavator', sub: 'Excavatoare, buldozere, macarale, pompe' },
+  { key: 'transport', name: 'Transport', img: 'basculanta', sub: 'Basculante și autobetoniere', db: false },
+  // „Lucrări și servicii” = categoriile din secțiunea utilaje cu service = 'lucrare' (pe server, aceeași secțiune)
+  { key: 'lucrari', name: 'Lucrări și servicii', img: 'compactor', sub: 'Săpături, terasamente, demolări, drumuri', db: false },
 ];
+// secțiunea afișată a unei categorii: lucrările au secțiunea lor în interfață
+export const secOf = (c) => (!c ? null : c.section === 'utilaje' && c.service === 'lucrare' ? 'lucrari' : c.section);
 const ART = new Set([...MATERIALS, ...MACHINES].map((m) => m.slug).concat('basculanta', 'autobetoniera'));
-export const artOf = (slug) => (ART.has(slug) ? slug : 'alte-materiale');     // categoriile adăugate din administrare primesc ilustrația generală
+// utilajele și lucrările fără ilustrație proprie folosesc ilustrația cea mai apropiată
+const ART_ALIAS = { miniexcavator: 'excavator', buldoexcavator: 'excavator', buldozer: 'excavator', 'incarcator-frontal': 'excavator', macara: 'pompa-beton',
+  sapaturi: 'excavator', terasamente: 'compactor', demolari: 'excavator', 'drumuri-platforme': 'compactor', 'alte-lucrari': 'excavator' };
+export const artOf = (slug) => (ART.has(slug) ? slug : ART_ALIAS[slug] || 'alte-materiale');     // categoriile adăugate din administrare primesc ilustrația generală
 const BY = Object.fromEntries(MATERIALS.map((m) => [m.slug, m]));
 export const materialOf = (slug) => BY[slug] || null;
 export const avgDensity = (slug) => { const d = BY[slug]?.density; return d ? (d[0] + d[1]) / 2 : null; };
@@ -75,8 +83,35 @@ export const VEHICLES = {
   basc_3_5: { label: 'Basculantă 3,5 tone', payload: 1.3, big: false }, basc_7_5: { label: 'Basculantă 7,5 tone', payload: 3.5, big: false },
   camion_4x2: { label: 'Camion 4x2', payload: 9, big: true }, camion_6x4: { label: 'Camion 6x4', payload: 15, big: true }, camion_8x4: { label: 'Camion 8x4', payload: 20, big: true },
   semiremorca: { label: 'Cap tractor cu semiremorcă basculabilă', payload: 25, big: true }, alt: { label: 'Alt vehicul', payload: null, big: true },
-  autobetoniera: { label: 'Autobetonieră', payload: null, volume: 'Volum tobă, m³' }, pompa: { label: 'Pompă de beton', payload: null, boom: true, machine: true },
-  finisor: { label: 'Finisor asfalt', payload: null, machine: true }, compactor: { label: 'Compactor', payload: null, machine: true }, excavator: { label: 'Excavator', payload: null, machine: true },
+  autobetoniera: { label: 'Autobetonieră', payload: null, volume: 'Volum tobă, m³' },
+  // utilajele (rolul „Utilaje și servicii”); cat = categoria de cerere pentru închirierea lor
+  excavator: { label: 'Excavator', payload: null, machine: true, cat: 'excavator' }, miniexcavator: { label: 'Miniexcavator', payload: null, machine: true, cat: 'miniexcavator' },
+  buldoexcavator: { label: 'Buldoexcavator', payload: null, machine: true, cat: 'buldoexcavator' }, buldozer: { label: 'Buldozer', payload: null, machine: true, cat: 'buldozer' },
+  incarcator: { label: 'Încărcător frontal', payload: null, machine: true, cat: 'incarcator-frontal' }, compactor: { label: 'Compactor', payload: null, machine: true, cat: 'compactor' },
+  pompa: { label: 'Pompă de beton', payload: null, boom: true, machine: true, cat: 'pompa-beton' }, macara: { label: 'Macara', payload: null, machine: true, cat: 'macara' },
+  finisor: { label: 'Finisor asfalt', payload: null, machine: true, cat: 'finisor-asfalt' },
 };
 // ce include tariful: null = nespecificat (nu afișăm nimic)
 export const inclText = (x, k = {}) => [x.operator_included != null && (x.operator_included ? (k.machine ? 'cu operator' : 'cu șofer') : (k.machine ? 'fără operator' : 'fără șofer')), x.fuel_included != null && (x.fuel_included ? 'cu motorină' : 'fără motorină')].filter(Boolean).map((t) => ', ' + t).join('');
+
+// utilaje: câmpurile formularului pe tip [cheie, etichetă, unitate, obligatoriu]; aceleași chei și limite ca pe server (agg_machine_specs)
+const W = ['weight_t', 'Greutate operațională', 't', true], BUCKET = ['bucket_m3', 'Capacitate cupă', 'm³'], DEPTH = ['dig_depth_m', 'Adâncime de săpare', 'm'], POWER = ['power_cp', 'Putere', 'CP'];
+export const MACHINE_SPECS = {
+  excavator: [W, BUCKET, DEPTH, POWER], miniexcavator: [W, BUCKET, DEPTH], buldoexcavator: [W, BUCKET, DEPTH, POWER],
+  buldozer: [W, ['blade_m', 'Lățime lamă', 'm'], POWER], incarcator: [W, BUCKET, POWER], compactor: [W, ['drum_m', 'Lățime cilindru', 'm']],
+  pompa: [['boom_m', 'Lungime braț', 'm', true], ['flow_m3h', 'Debit', 'm³/oră']], macara: [['lift_t', 'Capacitate de ridicare', 't', true], ['reach_m', 'Lungime braț', 'm']],
+  finisor: [['width_m', 'Lățime de așternere', 'm', true]],
+};
+export const COMPACTOR_TYPES = { cilindru: 'Cilindru vibrator', picior_oaie: 'Picior de oaie', pneuri: 'Pe pneuri', placa: 'Placă compactoare' };
+export const MACHINE_BASIS = ['ora', 'zi', 'm2', 'mc', 'lucrare'];
+export const isMachine = (kind) => !!VEHICLES[kind]?.machine;
+const n1 = (v) => String(Math.round(Number(v) * 100) / 100).replace('.', ',');
+// rezumatul utilajului: marcă și model, apoi câmpurile tipului (doar cele completate)
+export function machineText(x) {
+  const s = x.specs || {}, out = [[s.brand, s.model].filter(Boolean).join(' '), s.year && `din ${s.year}`];
+  for (const [k, l, u] of MACHINE_SPECS[x.kind] || []) { const v = k === 'boom_m' ? x.boom_m : s[k]; if (v != null && v !== '') out.push(`${l.toLowerCase()} ${n1(v)} ${u}`); }
+  if (s.compactor_type) out.push(COMPACTOR_TYPES[s.compactor_type]?.toLowerCase());
+  return out.filter(Boolean).join(', ');
+}
+// ce include tariful utilajului, pe lângă operator și motorină: mobilizarea
+export const mobilText = (x) => (x.mobilization_ron == null ? '' : Number(x.mobilization_ron) === 0 ? 'mobilizare inclusă' : `mobilizare ${n1(x.mobilization_ron)} lei`);

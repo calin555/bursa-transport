@@ -38,13 +38,20 @@ export function AsfaltFields({ s, set, by, setBy, density, full }) {
     </fieldset>
   );
 }
-export function MachineFields({ s, set, pump }) {
-  return <fieldset className="grid gap-4"><legend className="mb-2 text-[14px] font-semibold">Lucrarea</legend>{pump && <PumpFields s={s} set={set} always />}<F label="Ce ai de făcut"><Textarea value={s.job || ''} maxLength={500} onChange={(e) => set({ job: e.target.value })} /></F><Checkbox checked={s.operator !== false} onChange={(e) => set({ operator: e.target.checked })} label="Am nevoie și de operator" /></fieldset>;
+export function MachineFields({ s, set, pump, work }) {
+  return (
+    <fieldset className="grid gap-4"><legend className="mb-2 text-[14px] font-semibold">Lucrarea</legend>
+      {pump && <PumpFields s={s} set={set} always />}
+      <F label={work ? 'Descrie lucrarea' : 'Ce ai de făcut'} required={work} hint={work ? 'Ce, cât și unde: de ex. săpătură fundație 10 x 12 m, adâncime 1 m, pământul rămâne pe teren.' : undefined}><Textarea value={s.job || ''} maxLength={500} onChange={(e) => set({ job: e.target.value })} /></F>
+      {work && <F label="Suprafață aproximativă, m²" className="sm:max-w-xs"><Num value={s.area_m2 || ''} onChange={(e) => set({ area_m2: e.target.value })} placeholder="opțional" /></F>}
+      <div className="flex flex-wrap gap-x-6 gap-y-2"><Checkbox checked={s.operator !== false} onChange={(e) => set({ operator: e.target.checked })} label="Am nevoie și de operator" /><Checkbox checked={s.fuel !== false} onChange={(e) => set({ fuel: e.target.checked })} label="Combustibilul să fie inclus" /></div>
+    </fieldset>
+  );
 }
 export const specRows = (r) => {
   const s = r.specs || {}, u = (v, x) => (v == null ? null : `${fmtNum(v)} ${x}`);
   return [s.element && ['Se toarnă', s.element], r.section === 'beton' && ['Consistență', s.consistency || 'nespecificat'], r.section === 'beton' && ['Expunere', s.exposure || 'nespecificat'], s.dmax && ['Agregat maxim', s.dmax], s.rate_m3h && ['Ritm de livrare', u(s.rate_m3h, 'm³ pe oră')],
     s.pump && ['Pompă', s.boom_m ? `da, braț ${u(s.boom_m, 'm')}` : 'da'], !s.pump && s.boom_m && ['Braț pompă', u(s.boom_m, 'm')], s.volume_m3 && ['De pompat', u(s.volume_m3, 'm³')],
-    s.area_m2 && ['Suprafață', u(s.area_m2, 'm²')], s.thickness_cm && ['Grosime strat', u(s.thickness_cm, 'cm')], s.area_m2 && s.density && ['Densitate folosită', u(s.density, 't/m³')], s.base && ['Strat suport', s.base], s.job && ['Lucrarea', s.job], r.section === 'utilaje' && ['Operator', s.operator === false ? 'nu' : 'da']];
+    s.area_m2 && ['Suprafață', u(s.area_m2, 'm²')], s.thickness_cm && ['Grosime strat', u(s.thickness_cm, 'cm')], s.area_m2 && s.density && ['Densitate folosită', u(s.density, 't/m³')], s.base && ['Strat suport', s.base], s.job && ['Lucrarea', s.job], r.section === 'utilaje' && ['Tip', s.service === 'lucrare' ? 'Executare lucrare' : 'Închiriere utilaj'], r.section === 'utilaje' && ['Operator', s.operator === false ? 'nu' : 'da'], r.section === 'utilaje' && s.fuel != null && ['Combustibil inclus', s.fuel ? 'da' : 'nu']];
 };
 export const specsOut = (s) => { const o = { ...s }; for (const k of ['boom_m', 'rate_m3h', 'area_m2', 'thickness_cm', 'density', 'volume_m3']) if (k in o) o[k] = num(o[k]); return o; };

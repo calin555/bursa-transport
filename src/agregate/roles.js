@@ -1,8 +1,8 @@
-// Rolurile din CargoBursa Agregate: BUYER (cumpărător), SUPPLIER (furnizor), CARRIER (transportator).
+// Rolurile din CargoBursa Agregate: BUYER (cumpărător), SUPPLIER (furnizor), CARRIER (transportator), EQUIPMENT (utilaje și servicii).
 // Logică pură (testată în tests/unit/agg-roles.test.js). Rolurile deținute vin de pe server (agg_me.roles); rolul activ
 // e doar contextul interfeței (culoare, meniu, panou) și se ține în browser. Drepturile le verifică serverul.
 
-export const ROLE_KEYS = ['BUYER', 'SUPPLIER', 'CARRIER'];
+export const ROLE_KEYS = ['BUYER', 'SUPPLIER', 'CARRIER', 'EQUIPMENT'];
 
 // path: ruta panoului; items: secțiunile panoului [cheie, etichetă, rută]; bottom: meniul inferior pe mobil
 export const ROLES = {
@@ -24,11 +24,18 @@ export const ROLES = {
   },
   CARRIER: {
     path: 'transportator', label: 'Transportator', title: 'Sunt transportator', tone: 'verde',
-    text: 'Basculante, autobetoniere, pompe sau utilaje: găsești curse și lucrări în zona ta.',
+    text: 'Basculante, camioane și autobetoniere: găsești curse de transport în zona ta.',
     cta: 'Intră ca transportator', activate: 'devino-transportator',
     items: [['curse', 'Curse disponibile', 'transportator/curse'], ['oferte', 'Oferte de transport', 'transportator/oferte'], ['flota', 'Flotă', 'transportator/flota'],
       ['active', 'Transporturi active', 'transportator/active'], ['istoric', 'Istoric și încasări', 'transportator/istoric']],
     bottom: ['panou', 'curse', 'oferte', 'flota'],
+  },
+  EQUIPMENT: {
+    path: 'utilaje', label: 'Utilaje și servicii', title: 'Dețin utilaje', tone: 'mov',
+    text: 'Excavatoare, buldozere, macarale, pompe sau finisoare: închirieri și lucrări din raza ta de lucru.',
+    cta: 'Înscrie utilajele', activate: 'devino-utilaje',
+    items: [['lucrari', 'Lucrări disponibile', 'utilaje/lucrari'], ['oferte', 'Oferte', 'utilaje/oferte'], ['utilaje', 'Utilajele mele', 'utilaje/utilaje']],
+    bottom: ['panou', 'lucrari', 'oferte', 'utilaje'],
   },
 };
 export const roleByPath = (path) => ROLE_KEYS.find((k) => ROLES[k].path === path) || null;
@@ -39,7 +46,7 @@ export function rolesOf(me) {
   if (Array.isArray(me.roles)) return ROLE_KEYS.filter((k) => me.roles.includes(k));
   const m = me.member, p = me.provider;
   return ROLE_KEYS.filter((k) => (k === 'BUYER' ? !!m && !m.suspended && (m.is_client_pf || m.is_client_pj)
-    : k === 'SUPPLIER' ? !!p?.active && p.is_supplier : !!p?.active && (p.is_transporter || (p.services || []).length > 0)));
+    : k === 'SUPPLIER' ? !!p?.active && p.is_supplier : k === 'CARRIER' ? !!p?.active && p.is_transporter : !!p?.active && (p.services || []).length > 0));
 }
 
 // rolul activ: cel cerut de ruta curentă (dacă e deținut), altfel cel salvat, altfel primul deținut
@@ -50,10 +57,11 @@ export function pickRole(held, saved, fromRoute) {
 }
 
 // componentele unei oferte / comenzi care țin de fiecare rol
-const CARRIER_COVERS = ['transport', 'pompare', 'manopera', 'utilaje'];
-export const isCarrierWork = (covers) => (covers || []).some((c) => CARRIER_COVERS.includes(c));
+const EQUIPMENT_COVERS = ['utilaje', 'pompare', 'manopera'];
+export const isCarrierWork = (covers) => (covers || []).includes('transport');
+export const isEquipmentWork = (covers) => (covers || []).some((c) => EQUIPMENT_COVERS.includes(c));
 export const isSupplierWork = (covers) => (covers || []).includes('material');
-export const NEEDS = { SUPPLIER: ['material'], CARRIER: CARRIER_COVERS };
+export const NEEDS = { SUPPLIER: ['material'], CARRIER: ['transport'], EQUIPMENT: EQUIPMENT_COVERS };
 
 const DONE = ['livrat', 'finalizat'];
 export const isActiveOrder = (o) => !DONE.includes(o.status) && o.status !== 'anulat';

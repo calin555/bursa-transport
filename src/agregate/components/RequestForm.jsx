@@ -4,7 +4,7 @@ import { Button, Card, Checkbox, Input, PageHeader, Select, Textarea, cn } from 
 import { addDays } from '../../utils';
 import * as api from '../api';
 import { asphaltTonnes, fmtNum, MODES_BY, num, qtyText, sortLabel, toTonnes } from '../logic';
-import { SECTIONS } from '../materials';
+import { secOf, SECTIONS } from '../materials';
 import { Choice, CountySelect, F, Files, go, imgOf, Note, Num, placeText, PlacePicker, Rows, useAct, useAgg } from './common';
 import QuantityCalc from './QuantityCalc';
 import Slots, { slotsOut } from './Slots';
@@ -14,6 +14,7 @@ import { AuthGate } from './Account';
 const STEPS = ['Ce ai nevoie', 'Livrare', 'Contact'], DRAFT = 'agg:cerere';     // ciorna rămâne doar în fila curentă (sessionStorage), ca să nu se piardă la autentificare
 const load = () => { try { return JSON.parse(sessionStorage.getItem(DRAFT)) || {}; } catch { return {}; } };
 const TABS = SECTIONS.filter((s) => s.key !== 'transport');
+const WORK_UNITS = [['lucrare', 'la lucrare (preț total)'], ['m2', 'metri pătrați'], ['m3', 'metri cubi'], ['ore', 'ore'], ['zile', 'zile']];
 
 // câte firme primesc cererea: întrebăm serverul după ce există produsul și punctul pe hartă
 function Reach({ f, radius }) {
@@ -38,12 +39,12 @@ export default function RequestForm({ slug, mode }) {
       ...(back ? {} : { ...(sec ? { section: sec, category: '', mode: '' } : cat ? { category: cat, section: '', mode: '' } : {}), ...(mode ? { mode } : {}), specs: {}, granulation: '' }),
       ...(back ? {} : { category: cat || '' }), specs: back ? d.specs || {} : {}, contact_name: d.contact_name || m?.contact_name || '', phone: d.phone || m?.phone || '', client_kind: d.client_kind || (m?.is_client_pj && !m?.is_client_pf ? 'pj' : 'pf'), company_name: d.company_name || m?.company_name || me?.company?.name || '', cui: d.cui || m?.cui || me?.company?.cui || '', terms: !!m };
   });
-  const cat = cats.find((c) => c.slug === f.category), section = cat?.section || f.section || 'agregate', modes = MODES_BY[section], md = modes.some(([k]) => k === f.mode) ? f.mode : modes[0][0];
-  const g = { ...f, section, mode: md }, inSec = cats.filter((c) => c.section === section), beton = section === 'beton', asfalt = section === 'asfalt', machine = section === 'utilaje', full = md === 'executie';
-  const unit = beton ? 'm3' : asfalt ? 't' : machine ? (['ore', 'zile'].includes(f.unit) ? f.unit : 'ore') : ['t', 'm3', 'curse'].includes(f.unit) ? f.unit : 't';
+  const cat = cats.find((c) => c.slug === f.category), section = secOf(cat) || f.section || 'agregate', modes = MODES_BY[section], md = modes.some(([k]) => k === f.mode) ? f.mode : modes[0][0];
+  const g = { ...f, section, mode: md }, inSec = cats.filter((c) => secOf(c) === section), beton = section === 'beton', asfalt = section === 'asfalt', work = section === 'lucrari', machine = section === 'utilaje' || work, full = md === 'executie';
+  const unit = beton ? 'm3' : asfalt ? 't' : work ? (WORK_UNITS.some(([k]) => k === f.unit) ? f.unit : 'lucrare') : machine ? (['ore', 'zile'].includes(f.unit) ? f.unit : 'ore') : ['t', 'm3', 'curse'].includes(f.unit) ? f.unit : 't';
   const grans = (meta?.granulations || []).filter((x) => x.category === f.category || (section === 'agregate' && !x.category && f.category !== 'pamant-vegetal'));
   const density = grans.find((x) => x.label === f.granulation)?.density || cat?.density, byArea = asfalt && (full || f.by === 'm2');
-  const qty = byArea ? asphaltTonnes(f.specs.area_m2, f.specs.thickness_cm, f.specs.density || density) : num(f.qty), tons = section === 'agregate' ? toTonnes(f.qty, unit, f.category) : null;
+  const qty = byArea ? asphaltTonnes(f.specs.area_m2, f.specs.thickness_cm, f.specs.density || density) : work && unit === 'lucrare' ? 1 : num(f.qty), tons = section === 'agregate' ? toTonnes(f.qty, unit, f.category) : null;
   const radius = f.radius === 'x' ? num(f.radius_x) : Number(f.radius), slots = f.many ? f.slots : [];
 
   const up = (patch) => setF((o) => { const n = { ...o, ...patch }; try { sessionStorage.setItem(DRAFT, JSON.stringify({ ...n, photos: [], terms: false })); } catch { /* mod privat */ } return n; });
@@ -53,8 +54,9 @@ export default function RequestForm({ slug, mode }) {
 
   const check = (s) => {
     if (s === 0) {
-      if (!f.category) return machine ? 'Alege utilajul.' : 'Alege materialul.';
-      return !(qty > 0) ? (byArea ? 'Completează suprafața și grosimea stratului.' : machine ? 'Completează durata.' : 'Completează cantitatea.') : null;
+      if (!f.category) return work ? 'Alege lucrarea.' : machine ? 'Alege utilajul.' : 'Alege materialul.';
+      if (work && (f.specs.job || '').trim().length < 10) return 'Descrie lucrarea în câteva cuvinte (cel puțin 10 caractere).';
+      return !(qty > 0) ? (byArea ? 'Completează suprafața și grosimea stratului.' : work ? 'Completează cantitatea lucrării.' : machine ? 'Completează durata.' : 'Completează cantitatea.') : null;
     }
     if (s === 1) {
       if (md === 'transport' && (!f.pickup_county || !f.pickup_locality.trim())) return 'Completează județul și localitatea de încărcare.';
@@ -79,7 +81,7 @@ export default function RequestForm({ slug, mode }) {
       await api.saveMember({ terms: true, [pj ? 'is_client_pj' : 'is_client_pf']: true, contact_name: f.contact_name, phone: f.phone, ...(pj ? { company_name: f.company_name, cui: f.cui } : {}) });
       const pick = ({ category, granulation, address, pickup_county, pickup_locality, pickup_address, delivery_date, urgent, truck_access, unload_conditions, notes, photos, contact_name, phone, client_kind }) => ({ category, granulation, address, pickup_county, pickup_locality, pickup_address, delivery_date, urgent, truck_access, unload_conditions, notes, photos, contact_name, phone, client_kind });
       const { place, specs } = f;
-      const id = await api.createRequest({ ...pick(f), mode: md, unit, qty: byArea ? null : qty, specs: specsOut(byArea ? { density, ...specs } : { ...specs, area_m2: null, thickness_cm: null }), slots: slotsOut(slots), ...(f.many ? {} : { time_from: f.time_from, time_to: f.time_to }), radius_km: radius, county: place.county, locality: place.locality, lat: place.lat, lng: place.lng });
+      const id = await api.createRequest({ ...pick(f), mode: md, unit, qty: byArea ? null : qty, specs: specsOut({ ...(byArea ? { density, ...specs } : work ? { ...specs, thickness_cm: null } : { ...specs, area_m2: null, thickness_cm: null }), ...(machine ? { operator: specs.operator !== false, fuel: specs.fuel !== false } : {}) }), slots: slotsOut(slots), ...(f.many ? {} : { time_from: f.time_from, time_to: f.time_to }), radius_km: radius, county: place.county, locality: place.locality, lat: place.lat, lng: place.lng });
       try { sessionStorage.removeItem(DRAFT); } catch { /* */ }
       await reload(); say('Cererea a fost publicată. I-am anunțat pe furnizorii eligibili din raza aleasă.', 'ok'); go('cerere/' + id);
     });
@@ -99,19 +101,19 @@ export default function RequestForm({ slug, mode }) {
         {step === 0 && (
           <div className="grid gap-6">
             <div role="tablist" aria-label="Secțiune" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">{TABS.map((s) => <button key={s.key} type="button" role="tab" aria-selected={section === s.key} onClick={() => up({ section: s.key, category: '', mode: '', granulation: '', specs: {} })} className={cn('h-10 shrink-0 rounded-lg px-3.5 text-[13.5px] font-semibold', section === s.key ? 'bg-navy text-white' : 'bg-surface-2 text-fg-2 hover:bg-surface-3')}>{s.name}</button>)}</div>
-            <div role="radiogroup" aria-label={machine ? 'Utilaj' : 'Tip material'} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div role="radiogroup" aria-label={work ? 'Lucrare' : machine ? 'Utilaj' : 'Tip material'} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {inSec.map((c) => <button key={c.slug} type="button" role="radio" aria-checked={f.category === c.slug} onClick={() => up({ category: c.slug, section: c.section, granulation: '', mode: md })} className={cn('flex min-h-14 items-center gap-2.5 rounded-xl border p-1.5 pr-2.5 text-left text-[13px] font-semibold leading-tight', f.category === c.slug ? 'border-brand bg-brand-soft' : 'border-line-2 hover:bg-surface-2')}><img src={imgOf(c.slug)} alt="" className="size-11 shrink-0 rounded-lg object-cover" />{c.name}</button>)}
             </div>
             {modes.length > 1 && <div><p className="mb-2 text-[12.5px] font-medium text-fg-2">Ce să includă oferta</p><Choice label="Ce să includă oferta" value={md} onChange={(v) => up({ mode: v })} options={modes} /></div>}
             {f.category && <>
               {!machine && grans.length > 0 && <F label={sortLabel(section)} className="sm:max-w-xs"><Select value={f.granulation} onChange={(e) => up({ granulation: e.target.value, specs: { ...f.specs, density: '' } })}><option value="">Nu știu / recomandați voi</option>{grans.map((x) => <option key={x.label}>{x.label}</option>)}</Select></F>}
               {asfalt && <AsfaltFields s={f.specs} set={spec} by={f.by} setBy={(v) => up({ by: v })} density={density} full={full} />}
-              {!byArea && <div className="grid grid-cols-2 gap-4 sm:max-w-md"><F label={machine ? 'Durată' : beton ? 'Cantitate, m³' : asfalt ? 'Cantitate, tone' : 'Cantitate'} required><Num value={f.qty} onChange={set('qty')} placeholder={machine ? 'ex. 4' : 'ex. 20'} /></F>
-                {!beton && !asfalt && <F label="Unitate de măsură"><Select value={unit} onChange={set('unit')}>{machine ? <><option value="ore">ore</option><option value="zile">zile</option></> : <><option value="t">tone</option><option value="m3">metri cubi</option><option value="curse">curse</option></>}</Select></F>}</div>}
+              {!byArea && <div className="grid grid-cols-2 gap-4 sm:max-w-md">{!(work && unit === 'lucrare') && <F label={work ? 'Cantitate' : machine ? 'Durată' : beton ? 'Cantitate, m³' : asfalt ? 'Cantitate, tone' : 'Cantitate'} required><Num value={f.qty} onChange={set('qty')} placeholder={machine ? 'ex. 4' : 'ex. 20'} /></F>}
+                {!beton && !asfalt && <F label={work ? 'Cum se măsoară' : 'Unitate de măsură'} className={work && unit === 'lucrare' ? 'col-span-2' : undefined}><Select value={unit} onChange={set('unit')}>{work ? WORK_UNITS.map(([k, t]) => <option key={k} value={k}>{t}</option>) : machine ? <><option value="ore">ore</option><option value="zile">zile</option></> : <><option value="t">tone</option><option value="m3">metri cubi</option><option value="curse">curse</option></>}</Select></F>}</div>}
               {unit === 'm3' && tons && <p className="-mt-3 text-[13px] text-muted">Circa {fmtNum(tons)} tone, după densitatea orientativă a materialului.</p>}
               {(section === 'agregate' && unit !== 'curse' || beton) && <details><summary className="cursor-pointer text-[13.5px] font-semibold text-brand-fg">Calculează cantitatea din dimensiuni</summary><div className="mt-3"><QuantityCalc key={f.category} slug={f.category} volumeOnly={beton} onUse={(m3) => up({ qty: String(m3).replace('.', ','), unit: 'm3' })} /></div></details>}
               {beton && <BetonFields s={f.specs} set={spec} transport={md === 'transport'} />}
-              {machine && <MachineFields s={f.specs} set={spec} pump={f.category === 'pompa-beton'} />}
+              {machine && <MachineFields s={f.specs} set={spec} pump={f.category === 'pompa-beton'} work={work} />}
             </>}
           </div>
         )}

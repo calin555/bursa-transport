@@ -10,7 +10,7 @@ set role authenticated; select as_user(:'tr');
 select agg_save_member('{"terms":true}') is not null as _r \gset
 select agg_save_provider(jsonb_build_object('services',jsonb_build_array('utilaje'),'name','Utilaje Poze SRL','cui',:'c1','phone','0740000081','lat',46.87,'lng',23.03,'county','CJ','locality','Huedin'))->'provider'->>'id' as pid \gset
 select agg_save_vehicle(jsonb_build_object('kind','excavator','label','Caterpillar 320','county','CJ','locality','Huedin','rate_ron',250,'rate_basis','ora',
-  'operator_included',true,'fuel_included',true,'photos',jsonb_build_array(:'tr' || '/excavator-1.jpg', :'tr' || '/excavator-2.jpg'))) as vid \gset
+  'operator_included',true,'fuel_included',true,'specs',jsonb_build_object('weight_t',21),'photos',jsonb_build_array(:'tr' || '/excavator-1.jpg', :'tr' || '/excavator-2.jpg'))) as vid \gset
 select t_ok((select h->>'operator_included' = 'true' and h->>'fuel_included' = 'true' and jsonb_array_length(h->'photos') = 2 from jsonb_array_elements(agg_get_provider(:'pid')->'vehicles') h where h->>'id' = :'vid'), 'utilajul are operator, motorină și 2 fotografii, vizibile pe pagina firmei');
 select t_err(format('select agg_save_vehicle(%L)', jsonb_build_object('id',:'vid','kind','excavator','county','CJ','locality','Huedin','photos',jsonb_build_array('a9969999-0000-0000-0000-000000000000/strain.jpg'))), 'fotografiile altui utilizator sunt refuzate', '42501');
 select t_err(format('select agg_save_vehicle(%L)', jsonb_build_object('id',:'vid','kind','excavator','county','CJ','locality','Huedin','photos',(select jsonb_agg(:'tr' || '/poza-' || g || '.jpg') from generate_series(1, 7) g))), 'cel mult 6 fotografii', '22023');

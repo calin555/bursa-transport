@@ -33,7 +33,7 @@ const Notifications = lazy(() => import('./components/Messages').then((m) => ({ 
 const Admin = lazy(() => import('./components/Admin'));
 const Dashboard = lazy(() => import('./components/Dashboard'));
 
-const TITLES = { cumparator: 'Panou cumpărător', furnizor: 'Panou furnizor', transportator: 'Panou transportator', 'cere-oferta': 'Cere oferte', cereri: 'Cereri disponibile', cerere: 'Cerere', furnizori: 'Furnizori și servicii', harta: 'Harta furnizorilor', firma: 'Firmă', cont: 'Contul meu', 'firma-mea': 'Firma mea', 'devino-furnizor': 'Devino furnizor', 'devino-transportator': 'Devino transportator', comenzi: 'Comenzile mele', comanda: 'Comandă', mesaje: 'Mesaje', notificari: 'Notificări', admin: 'Administrare Agregate' };
+const TITLES = { cumparator: 'Panou cumpărător', furnizor: 'Panou furnizor', transportator: 'Panou transportator', utilaje: 'Panou utilaje și servicii', 'devino-utilaje': 'Înscrie utilajele', 'cere-oferta': 'Cere oferte', cereri: 'Cereri disponibile', cerere: 'Cerere', furnizori: 'Furnizori și servicii', harta: 'Harta furnizorilor', firma: 'Firmă', cont: 'Contul meu', 'firma-mea': 'Firma mea', 'devino-furnizor': 'Devino furnizor', 'devino-transportator': 'Devino transportator', comenzi: 'Comenzile mele', comanda: 'Comandă', mesaje: 'Mesaje', notificari: 'Notificări', admin: 'Administrare Agregate' };
 const parse = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/').map((x) => { try { return decodeURIComponent(x); } catch { return ''; } });
 const slugPath = () => (location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length).replace(/index\.html$/, '') : '');
 
@@ -79,13 +79,13 @@ function Shell() {
   useEffect(() => { if (routeRole && held.includes(routeRole) && routeRole !== saved) { saveRole(routeRole); setSaved(routeRole); } }, [routeRole, held, saved]);
   const pickRoleUi = (k) => { saveRole(k); setSaved(k); go(ROLES[k].path); };
   const R = role ? ROLES[role] : null;
-  const SHORT = { panou: 'Panou', solicita: 'Cere ofertă', oferte: 'Oferte', comenzi: 'Comenzi', cereri: 'Cereri', catalog: 'Catalog', curse: 'Curse', flota: 'Flotă' };
+  const SHORT = { panou: 'Panou', solicita: 'Cere ofertă', oferte: 'Oferte', comenzi: 'Comenzi', cereri: 'Cereri', catalog: 'Catalog', curse: 'Curse', flota: 'Flotă', lucrari: 'Lucrări', utilaje: 'Utilaje' };
   const roleItem = (k) => (k === 'panou' ? [R.path, 'Panou', ITEM_ICON.panou] : [R.items.find((i) => i[0] === k)[2], SHORT[k], ITEM_ICON[k]]);
   const cur = [page, a].filter(Boolean).join('/');
   const NAV = R ? [...R.bottom.map(roleItem).map(([k, l]) => [k, l]), ['furnizori', 'Furnizori'], ...(session.loggedIn ? [['mesaje', 'Mesaje', me?.unread_messages]] : []), ...(me?.is_admin ? [['admin', 'Administrare']] : [])] : [['cereri', 'Cereri'], ['furnizori', 'Furnizori'], ['harta', 'Hartă'], ...(session.loggedIn ? [['comenzi', 'Comenzi'], ['mesaje', 'Mesaje', me?.unread_messages]] : []), ...(p ? [['firma-mea', 'Firma mea']] : []), ...(me?.is_admin ? [['admin', 'Administrare']] : [])];
   const BOTTOM = R ? [...R.bottom.map(roleItem), ['cont', 'Cont', UserRound]] : [['', 'Acasă', House], ['cereri', 'Cereri', ListChecks], p ? ['firma-mea', 'Firma', p.is_supplier ? Factory : Truck] : ['cere-oferta', 'Cere ofertă', PackagePlus], ['comenzi', 'Comenzi', Truck], ['cont', 'Cont', UserRound]];
   const on = (k) => (page || '') === k && !(R && k === R.path && a) || (k.includes('/') && cur === k) || (k === 'cereri' && page === 'cerere') || (k === 'comenzi' && page === 'comanda') || (k === 'furnizori' && page === 'firma');
-  const wait = session.loggedIn && me === undefined && ['cere-oferta', 'cereri', 'cont', 'firma-mea', 'devino-furnizor', 'devino-transportator', 'admin', 'cumparator', 'furnizor', 'transportator'].includes(page);
+  const wait = session.loggedIn && me === undefined && ['cere-oferta', 'cereri', 'cont', 'firma-mea', 'devino-furnizor', 'devino-transportator', 'devino-utilaje', 'admin', 'cumparator', 'furnizor', 'transportator', 'utilaje'].includes(page);
 
   const view = () => {
     switch (page) {
@@ -100,12 +100,13 @@ function Shell() {
       case 'firma-mea': return <MyProvider tab={a} />;
       case 'devino-furnizor': return <MyProvider want="furnizor" />;
       case 'devino-transportator': return <MyProvider want="transportator" />;
+      case 'devino-utilaje': return <MyProvider want="utilaje" />;
       case 'comenzi': return <Orders />;
       case 'comanda': return <OrderDetail key={a} id={a} />;
       case 'mesaje': return a && b ? <Thread key={a + b} r={a} p={b} /> : <Messages />;
       case 'notificari': return <Notifications />;
       case 'admin': return <Admin tab={a} />;
-      case 'cumparator': case 'furnizor': case 'transportator': return <Dashboard key={page} role={routeRole} tab={a} held={held} />;
+      case 'cumparator': case 'furnizor': case 'transportator': case 'utilaje': return <Dashboard key={page} role={routeRole} tab={a} held={held} />;
       default: return <div className="py-16 text-center"><h1 className="font-display text-[26px] font-semibold">Pagina nu există</h1><Button variant="primary" className="mt-5" onClick={() => go('')}>Mergi la prima pagină</Button></div>;
     }
   };
