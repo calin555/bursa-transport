@@ -4,6 +4,7 @@
 import { COUNTIES, PLACES, kmBetween, placesIn, slugify } from './geo.js';
 import { MATERIALS, VEHICLES, materialOf } from './materials.js';
 import { asphaltTonnes } from './logic.js';
+import { BRAND } from './site.js';
 
 const MAIN = ['nisip', 'balast', 'pietris', 'piatra-sparta', 'pamant-vegetal', 'beton', 'asfalt-la-cald'];     // material × județ
 const FEATURED = [['balast', 'Huedin'], ['nisip', 'Huedin'], ['nisip', 'Cluj-Napoca'], ['piatra-sparta', 'Huedin'], ['balast', 'Cluj-Napoca'], ['nisip', 'Turda'], ['balast', 'Dej']];
@@ -25,7 +26,7 @@ export function seoPages() {
     ...MAIN.flatMap((s) => COUNTIES.map((c) => { const m = materialOf(s); return { path: `${s}/${slugify(c.name)}/`, kind: 'material-judet', m: s, c: c.code, lat: c.lat, lng: c.lng, h1: `${m.name} cu transport ${inCounty(c)}`, title: `${m.name} cu transport ${c.code === 'B' ? 'București' : c.name}`, desc: `${m.name} cu livrare ${inCounty(c)}. Compară ofertele furnizorilor și transportatorilor după prețul total, distanță și termen.` }; })),
     ...FEATURED.map(([s, name]) => { const m = materialOf(s), p = PLACES.find((x) => x.name === name); return { path: `${s}/${slugify(name)}/`, kind: 'material-localitate', m: s, c: p.county, p: name, lat: p.lat, lng: p.lng, h1: `${m.name} cu livrare în ${name}`, title: `${m.name} cu livrare ${name}`, desc: `${m.name} livrat în ${name} și în localitățile din jur. Cere oferte și compară prețul total, cu transport.` }; }),
   ];
-  return list.map((x) => ({ ...x, title: `${x.title} | CargoBursa Agregate` }));
+  return list.map((x) => ({ ...x, title: `${x.title} | ${BRAND}` }));
 }
 let cache = null;
 export const findSeoPage = (path) => { cache ||= new Map(seoPages().map((p) => [p.path, p])); const k = String(path || '').replace(/^\/+/, '').replace(/\/*$/, '/'); return cache.get(k) || null; };
@@ -81,9 +82,10 @@ export function staticBody(pg, base) {
   if (!pg) return `<main class="agg-static"><h1>Agregate livrate direct la tine</h1><p>Compară prețurile furnizorilor și transportatorilor din zona ta.</p><h2>Materiale</h2><ul>${MATERIALS.filter((m) => m.slug !== 'alte-materiale').map((m) => `<li>${a([m.name, m.slug + '/'])}: ${esc(m.short)}</li>`).join('')}</ul><h2>Servicii</h2><ul><li>${a(['Lucrări de asfaltare', 'asfaltare/'])}</li><li>${a(['Pompe de beton', 'pompe-de-beton/'])}</li><li>${a(['Agregate de construcții cu transport', 'agregate-de-constructii-cu-transport/'])}</li><li>${a(['Transport basculantă', 'transport-basculanta/'])}</li></ul></main>`;
   return `<main class="agg-static"><nav>${crumbs(pg).slice(0, -1).map(a).join(' / ')}</nav><h1>${esc(pg.h1)}</h1><p>${esc(pg.desc)}</p>${seoBlocks(pg).map((b) => `<section><h2>${esc(b.h)}</h2>${b.p ? `<p>${esc(b.p)}</p>` : ''}${b.list ? `<ul>${b.list.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${b.table ? `<table><thead><tr>${b.table.head.map((x) => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${b.table.rows.map((r) => `<tr>${r.map((x) => `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : ''}${b.links ? `<ul>${b.links.map((x) => `<li>${a(x)}</li>`).join('')}</ul>` : ''}</section>`).join('')}</main>`;
 }
-export function renderSeoHtml(template, pg, site) {
-  const url = `${site}agregate/${pg.path}`;
-  const ld = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs(pg).map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${site}agregate/${p}` })) };
+// aggUrl = adresa absolută a aplicației (https://cargobursa.ro/agregate/ sau https://constructbursa.ro/)
+export function renderSeoHtml(template, pg, aggUrl) {
+  const url = `${aggUrl}${pg.path}`;
+  const ld = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbs(pg).map(([name, p], i) => ({ '@type': 'ListItem', position: i + 1, name, item: `${aggUrl}${p}` })) };
   return template
     .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(pg.title)}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, (_, a) => a + esc(pg.desc))

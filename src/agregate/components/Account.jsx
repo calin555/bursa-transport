@@ -5,7 +5,7 @@ import * as api from '../api';
 import { Choice, F, Note, Num, useAct, useAgg, go } from './common';
 import { MyOffers, MyRequests } from './Requests';
 
-const HOME = import.meta.env.BASE_URL;
+import { MAIN as HOME, STANDALONE } from '../site';
 const Terms = () => <>Sunt de acord cu <a className="underline" href={`${HOME}#/termeni`} target="_blank" rel="noreferrer">termenii</a> și am citit <a className="underline" href={`${HOME}#/confidentialitate`} target="_blank" rel="noreferrer">politica de confidențialitate</a>.</>;
 
 // autentificarea existentă a platformei (Supabase Auth): același cont, aceeași sesiune
@@ -37,7 +37,7 @@ export function AuthCard({ intro }) {
       <F label="Parolă" required hint={tab === 'up' ? 'Cel puțin 8 caractere.' : null}><Input type="password" required minLength={tab === 'up' ? 8 : undefined} autoComplete={tab === 'in' ? 'current-password' : 'new-password'} value={f.password} onChange={set('password')} /></F>
       {tab === 'up' && <Checkbox checked={f.terms} onChange={(e) => setF({ ...f, terms: e.target.checked })} label={<Terms />} />}
       <Button type="submit" size="lg" variant="primary" disabled={!!busy}>{busy ? 'Un moment…' : tab === 'in' ? 'Intră în cont' : 'Creează contul'}</Button>
-      {tab === 'in' && <p className="text-[13px] text-muted">Merge contul tău CargoBursa. <a className="font-medium text-brand-fg underline" href={`${HOME}#/cont`}>Am uitat parola sau intru cu link pe email</a></p>}
+      {tab === 'in' && <p className="text-[13px] text-muted">Merge contul tău CargoBursa{STANDALONE ? ' (același cont pe cargobursa.ro și constructbursa.ro)' : ''}. <a className="font-medium text-brand-fg underline" href={`${HOME}#/cont`}>Am uitat parola sau intru cu link pe email</a></p>}
     </form>
   );
 }

@@ -1,11 +1,11 @@
 import { Construction, Truck } from 'lucide-react';
 import { cn } from './kit/cn';
+import { AGG_URL, MAIN } from '../agregate/site';
 
-const BASE = import.meta.env.BASE_URL;
-// cele două piețe CargoBursa: bursa de transport (#/panou) și modulul Agregate (/agregate/), același cont
+// cele două piețe: bursa de transport CargoBursa (#/panou) și Agregate (constructbursa.ro în producție, /agregate/ altfel), același cont
 const MARKETS = [
-  ['transport', 'Transporturi', 'Curse, licitații, camioane', Truck, `${BASE}#/panou`],
-  ['agregate', 'Agregate & Materiale', 'Agregate, beton, asfalt, utilaje', Construction, `${BASE}agregate/`],
+  ['transport', 'Transporturi', 'Curse, licitații, camioane', Truck, `${MAIN}#/panou`],
+  ['agregate', 'Agregate & Materiale', 'Agregate, beton, asfalt, utilaje', Construction, AGG_URL],
 ];
 
 export default function MarketSwitch({ active, className }) {

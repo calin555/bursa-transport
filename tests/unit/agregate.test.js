@@ -62,7 +62,7 @@ describe('agregate: geografie și pagini locale', () => {
   });
   it('HTML-ul static are titlu, canonical și conținut propriu', () => {
     const tpl = readFileSync(new URL('../../agregate/index.html', import.meta.url), 'utf8'), pg = findSeoPage('balast/huedin/');
-    const html = renderSeoHtml(tpl, pg, 'https://cargobursa.ro/').replace('<!--agg-static-->', () => staticBody(pg, '/agregate/'));
+    const html = renderSeoHtml(tpl, pg, 'https://cargobursa.ro/agregate/').replace('<!--agg-static-->', () => staticBody(pg, '/agregate/'));
     expect(html).toContain('<title>Balast cu livrare Huedin | CargoBursa Agregate</title>'); expect(html).toContain('rel="canonical" href="https://cargobursa.ro/agregate/balast/huedin/"');
     expect(html).toContain('<h1>Balast cu livrare în Huedin</h1>'); expect(html).toContain('BreadcrumbList');
   });

@@ -1,3 +1,4 @@
+import { MAIN } from '../site';
 import { useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, Checkbox, Input, PageHeader, Segmented, Select, Textarea } from '../../components/kit';
@@ -77,7 +78,7 @@ export function ProviderForm({ want }) {
         <p className="-mt-2 text-[13px] text-muted">Opțional, dar recomandat: certificate de conformitate, ISO, licența de transport, autorizații. Le verificăm la aprobarea firmei, iar clienții autentificați le pot deschide de pe pagina firmei.</p>
         <F label="Certificări"><Textarea value={f.certificates} maxLength={1000} onChange={set('certificates')} placeholder="ex. certificat de conformitate nr. …, ISO 9001, licență de transport marfă nr. …" /></F>
         <Files label="Documente (PDF sau fotografii)" value={f.docs} onChange={(docs) => setF((o) => ({ ...o, docs }))} max={8} pdf /></Card>
-      {!me?.member && <Checkbox checked={f.terms} onChange={chk('terms')} label={<>Sunt de acord cu <a className="underline" href={`${import.meta.env.BASE_URL}#/termeni`} target="_blank" rel="noreferrer">termenii</a> și am citit <a className="underline" href={`${import.meta.env.BASE_URL}#/confidentialitate`} target="_blank" rel="noreferrer">politica de confidențialitate</a>.</>} />}
+      {!me?.member && <Checkbox checked={f.terms} onChange={chk('terms')} label={<>Sunt de acord cu <a className="underline" href={`${MAIN}#/termeni`} target="_blank" rel="noreferrer">termenii</a> și am citit <a className="underline" href={`${MAIN}#/confidentialitate`} target="_blank" rel="noreferrer">politica de confidențialitate</a>.</>} />}
       <Button type="submit" size="lg" variant="primary" className="sm:justify-self-start" disabled={!!busy || !gate.canSave}>{busy ? 'Se salvează…' : gate.draft ? 'Salvează ca ciornă' : p ? 'Salvează' : 'Înscrie firma'}</Button>
     </form>
   );

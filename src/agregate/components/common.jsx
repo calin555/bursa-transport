@@ -9,8 +9,9 @@ import { artOf } from '../materials';
 import { ANAF_STATE } from '../anaf';
 
 const MapPicker = lazy(() => import('./MapPicker'));
-export const BASE = `${import.meta.env.BASE_URL}agregate/`;
-export const imgOf = (slug) => `${BASE}mat/${artOf(slug)}.webp`;
+export { AGG_BASE as BASE } from '../site';
+import { AGG_ASSETS } from '../site';
+export const imgOf = (slug) => `${AGG_ASSETS}mat/${artOf(slug)}.webp`;
 export const go = (path) => { location.hash = '#/' + path; };
 
 // contextul modulului: { session, me, meta, reload, say, dialog }

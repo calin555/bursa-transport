@@ -1,3 +1,4 @@
+import { MAIN } from '../site';
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button, Card, Checkbox, Input, PageHeader, Select, Textarea, cn } from '../../components/kit';
@@ -142,7 +143,7 @@ export default function RequestForm({ slug, mode }) {
               <div className="grid gap-4 sm:grid-cols-2"><F label="Persoană de contact" required><Input value={f.contact_name} maxLength={120} autoComplete="name" onChange={set('contact_name')} /></F><F label="Telefon" required hint="Îl vede doar firma aleasă."><Input type="tel" value={f.phone} maxLength={25} autoComplete="tel" onChange={set('phone')} /></F></div>
               {session.loggedIn && <Files label="Fotografii cu locul (opțional)" value={f.photos} onChange={(photos) => up({ photos })} max={6} />}
               <Rows items={[[machine ? 'Utilaj' : 'Material', `${cat?.name || ''}${f.granulation ? ', ' + f.granulation : ''}`], [machine ? 'Durată' : 'Cantitate', qtyText(qty, unit)], ['Oferta include', modes.find(([k]) => k === md)[1] + (f.specs.pump && beton ? ', cu pompă' : '')], [full || machine ? 'Loc' : 'Livrare', f.place.locality ? placeText(f.place.county, f.place.locality) : null], slots.length > 0 && ['Livrări programate', slots.length]]} />
-              {!me?.member && <Checkbox checked={f.terms} onChange={(e) => up({ terms: e.target.checked })} label={<>Sunt de acord cu <a className="underline" href={`${import.meta.env.BASE_URL}#/termeni`} target="_blank" rel="noreferrer">termenii</a> și am citit <a className="underline" href={`${import.meta.env.BASE_URL}#/confidentialitate`} target="_blank" rel="noreferrer">politica de confidențialitate</a>.</>} />}
+              {!me?.member && <Checkbox checked={f.terms} onChange={(e) => up({ terms: e.target.checked })} label={<>Sunt de acord cu <a className="underline" href={`${MAIN}#/termeni`} target="_blank" rel="noreferrer">termenii</a> și am citit <a className="underline" href={`${MAIN}#/confidentialitate`} target="_blank" rel="noreferrer">politica de confidențialitate</a>.</>} />}
             </div>
           </AuthGate>
         )}
