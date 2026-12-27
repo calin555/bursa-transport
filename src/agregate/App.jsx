@@ -25,7 +25,7 @@ const Providers = lazy(() => import('./components/Providers'));
 const ProviderPage = lazy(() => import('./components/Providers').then((m) => ({ default: m.ProviderPage })));
 import MarketSwitch from '../components/MarketSwitch';
 import { BRAND, MAIN, SHORT_BRAND, STANDALONE } from './site';
-// panourile de rol (aici apare și selectorul de piață)
+// panourile de rol (aici apare și selectorul de piață; pe constructbursa.ro nu: acolo e doar Agregate)
 const ROLE_PAGES = ['cumparator', 'furnizor', 'transportator', 'utilaje'];
 const Account = lazy(() => import('./components/Account'));
 const MyProvider = lazy(() => import('./components/ProviderSetup'));
@@ -135,7 +135,7 @@ function Shell() {
         </header>
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1240px] flex-1 px-4 py-5 outline-none sm:px-6 sm:py-8">
           {metaErr && <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-bad/30 bg-bad-soft px-4 py-3 text-[14px]"><span className="flex-1">{metaErr}</span><Button size="sm" onClick={loadMeta}>Încearcă din nou</Button></div>}
-          {((page === '' && !seo) || ROLE_PAGES.includes(page)) && <MarketSwitch active="agregate" className="mb-5" />}
+          {!STANDALONE && ((page === '' && !seo) || ROLE_PAGES.includes(page)) && <MarketSwitch active="agregate" className="mb-5" />}
           <ErrorBoundary key={route.join('/')}><Suspense fallback={<Skeleton rows={5} />}>{wait ? <Skeleton rows={5} /> : view()}</Suspense></ErrorBoundary>
         </main>
         <footer className="mt-8 border-t border-line px-4 py-7 text-[13px] text-muted max-lg:pb-28 sm:px-6"><div className="mx-auto flex max-w-[1240px] flex-wrap gap-x-5 gap-y-2.5">{me?.is_admin && <a className="font-semibold text-fg-2 hover:text-fg lg:hidden" href="#/admin">Administrare</a>}<a className="text-muted hover:text-fg" href="#/furnizori">Furnizori și servicii</a><a className="text-muted hover:text-fg" href="#/harta">Harta furnizorilor</a><a className="text-muted hover:text-fg" href={`${BASE}agregate-de-constructii-cu-transport/`}>Agregate cu transport</a><a className="text-muted hover:text-fg" href={`${BASE}transport-basculanta/`}>Transport basculantă</a><a className="text-muted hover:text-fg" href={`${BASE}beton/`}>Beton</a><a className="text-muted hover:text-fg" href={`${BASE}asfaltare/`}>Asfaltare</a><a className="text-muted hover:text-fg" href={`${BASE}pompe-de-beton/`}>Pompe de beton</a><a className="text-muted hover:text-fg" href={`${MAIN}#/termeni`}>Termeni</a><a className="text-muted hover:text-fg" href={`${MAIN}#/confidentialitate`}>Confidențialitate</a><a className="text-muted hover:text-fg" href={`${MAIN}#/contact`}>Contact</a>{analyticsEnabled && <button type="button" className="hover:text-fg" onClick={() => setCookies(true)}>Preferințe cookie</button>}</div></footer>
