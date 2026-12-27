@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { Button, Card, Checkbox, Input, PageHeader, Segmented } from '../../components/kit';
 import * as api from '../api';
@@ -9,9 +9,15 @@ const HOME = import.meta.env.BASE_URL;
 const Terms = () => <>Sunt de acord cu <a className="underline" href={`${HOME}#/termeni`} target="_blank" rel="noreferrer">termenii</a> și am citit <a className="underline" href={`${HOME}#/confidentialitate`} target="_blank" rel="noreferrer">politica de confidențialitate</a>.</>;
 
 // autentificarea existentă a platformei (Supabase Auth): același cont, aceeași sesiune
+// sigla Google (cerută de regulile Google pentru butonul de autentificare)
+const GoogleMark = () => <svg viewBox="0 0 48 48" className="size-5" aria-hidden><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" /><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" /><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" /><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" /></svg>;
+export const AFTER_GOOGLE = 'agg:dupa-google';
 export function AuthCard({ intro }) {
   const [tab, setTab] = useState('in'), [f, setF] = useState({ email: '', password: '', terms: false }), [sent, setSent] = useState(false);
-  const [act, busy] = useAct();
+  const [act, busy] = useAct(), [google, setGoogle] = useState(false);
+  useEffect(() => { let on = true; api.googleLoginEnabled().then((x) => on && setGoogle(x)); return () => { on = false; }; }, []);
+  // după întoarcerea de la Google revenim pe pagina de unde a plecat omul (ruta din „#” nu trece prin Google)
+  const withGoogle = () => act('g', async () => { try { sessionStorage.setItem(AFTER_GOOGLE, location.hash); } catch { /* mod privat */ } await api.signInWithGoogle(location.origin + location.pathname); });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const submit = (e) => { e.preventDefault(); act('auth', async () => {
     if (tab === 'in') await api.signInPassword(f.email, f.password);
@@ -21,6 +27,11 @@ export function AuthCard({ intro }) {
   return (
     <form className="grid gap-4" onSubmit={submit}>
       {intro && <p className="text-[14px] leading-relaxed text-fg-2">{intro}</p>}
+      {google && <>
+        <Button type="button" size="lg" onClick={withGoogle} disabled={!!busy} data-testid="google-login"><GoogleMark />Continuă cu Google</Button>
+        <p className="-mt-2 text-[12px] text-muted">Pentru persoane fizice și firme. Dacă îți creezi contul așa, ești de acord cu <a className="underline" href={`${HOME}#/termeni`} target="_blank" rel="noreferrer">termenii</a>.</p>
+        <div className="flex items-center gap-3 text-[12px] text-muted"><span className="h-px flex-1 bg-line" />sau cu email<span className="h-px flex-1 bg-line" /></div>
+      </>}
       <Segmented aria-label="Cont" value={tab} onChange={setTab} options={[['in', 'Am cont'], ['up', 'Cont nou']]} />
       <F label="Email" required><Input type="email" required autoComplete="email" value={f.email} onChange={set('email')} /></F>
       <F label="Parolă" required hint={tab === 'up' ? 'Cel puțin 8 caractere.' : null}><Input type="password" required minLength={tab === 'up' ? 8 : undefined} autoComplete={tab === 'in' ? 'current-password' : 'new-password'} value={f.password} onChange={set('password')} /></F>

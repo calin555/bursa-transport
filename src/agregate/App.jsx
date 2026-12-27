@@ -59,6 +59,8 @@ function Shell() {
     if (!ready) return undefined;
     if (!session.loggedIn) { setMe(null); return undefined; }
     setMe(undefined); reload();
+    // întors de la Google: revenim pe ruta de unde a plecat (cheia e AFTER_GOOGLE din Account.jsx)
+    try { const back = sessionStorage.getItem('agg:dupa-google'); if (back != null) { sessionStorage.removeItem('agg:dupa-google'); if (back && !location.hash) location.hash = back; } } catch { /* mod privat */ }
     const t = setInterval(() => { if (document.visibilityState === 'visible') reload(); }, 45000);
     return () => clearInterval(t);
   }, [ready, session.loggedIn, session.uid, reload]);

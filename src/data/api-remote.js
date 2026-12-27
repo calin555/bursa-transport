@@ -123,6 +123,18 @@ export async function signInPassword(email, password) {
   await loadProfile(data.user); invalidate(); emit();
   return getSession();
 }
+// autentificare cu Google: apare doar dacă furnizorul Google e activat în proiectul Supabase (setările publice ale Auth)
+let googleOn;
+export function googleLoginEnabled() {
+  if (!configured) return Promise.resolve(false);
+  googleOn ??= fetch(`${URL_}/auth/v1/settings`, { headers: { apikey: KEY } }).then((r) => (r.ok ? r.json() : {})).then((s) => !!s?.external?.google, () => false);
+  return googleOn;
+}
+// redirectTo fără „#”: Supabase adaugă ?code=… la întoarcere, iar sesiunea se preia automat (PKCE, detectSessionInUrl)
+export async function signInWithGoogle(redirectTo) {
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo, queryParams: { prompt: 'select_account' } } });
+  if (error) fail(errMsg(error));
+}
 export async function signUpPassword(email, password) {
   if (String(password).length < 8) fail('Parola trebuie să aibă cel puțin 8 caractere.');
   const { data, error } = await sb.auth.signUp({ email: String(email).trim(), password, options: { emailRedirectTo: SITE_URL, captchaToken: await captchaToken() } });

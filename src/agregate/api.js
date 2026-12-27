@@ -2,7 +2,7 @@
 // restul trece prin funcțiile RPC agg_* (tabelele agg_* nu sunt accesibile direct).
 import { getCurrentUserId, sb } from '../data/api-remote';
 
-export { getSession, initSession, onSessionChange, onReconnect, roCuiValid, lookupCompany, signInPassword, signOut, signUpPassword } from '../data/api-remote';
+export { getSession, initSession, onSessionChange, onReconnect, roCuiValid, lookupCompany, signInPassword, signInWithGoogle, googleLoginEnabled, signOut, signUpPassword } from '../data/api-remote';
 
 async function rpc(name, args) {
   if (!sb) throw new Error('Platforma nu este configurată.');
