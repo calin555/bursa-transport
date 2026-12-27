@@ -83,7 +83,8 @@ function Offers({ r, q }) {
 
 export default function RequestDetail({ id }) {
   const { session, me } = useAgg();
-  const q = useLoad(() => api.getRequest(id), [id, session.uid, me?.provider?.id]);
+  const [asAdmin, setAsAdmin] = useState(false);   // administratorul cu firmă: vede implicit ca ofertant, la cerere ca administrator
+  const q = useLoad(() => api.getRequest(id, asAdmin ? 'admin' : null), [id, session.uid, me?.provider?.id, asAdmin]);
   const [edit, setEdit] = useState(false); const [act] = useAct();
   if (!q.loading && !q.err && !q.data) return <Card><EmptyState icon={SearchX} title="Cererea nu există" action={<Button onClick={() => go('cereri')}>Vezi cererile disponibile</Button>} /></Card>;
   return (
@@ -91,7 +92,8 @@ export default function RequestDetail({ id }) {
       const live = ['publicata', 'oferte_primite'].includes(r.status), mine = r.role === 'client' || r.role === 'admin', o = r.my_offer;
       return (
         <>
-          <Back to={mine && r.role === 'client' ? 'cont/cereri' : 'cereri'}>{r.role === 'client' ? 'Cererile mele' : 'Toate cererile'}</Back>
+          <div className="flex flex-wrap items-center justify-between gap-2"><Back to={mine && r.role === 'client' ? 'cont/cereri' : 'cereri'}>{r.role === 'client' ? 'Cererile mele' : 'Toate cererile'}</Back>
+            {(r.can_admin || r.can_provider) && <Button size="sm" variant="ghost" className="mb-3" onClick={() => setAsAdmin(!!r.can_admin)}>{r.can_admin ? 'Vezi ca administrator' : 'Vezi ca ofertant'}</Button>}</div>
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
             <Card className="overflow-hidden lg:sticky lg:top-24 lg:self-start">
               <img src={imgOf(r.category)} alt="" className="h-32 w-full object-cover sm:h-40" />

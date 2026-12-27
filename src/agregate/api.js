@@ -22,7 +22,7 @@ export const meta = () => (metaP ||= rpc('agg_meta').catch((e) => { metaP = null
 export const resetMeta = () => { metaP = null; };
 export const me = () => rpc('agg_me');
 export const listRequests = (p) => rpc('agg_list_requests', { p });
-export const getRequest = (id) => rpc('agg_get_request', { p_id: id });
+export const getRequest = (id, as) => rpc('agg_get_request', as ? { p_id: id, p_as: as } : { p_id: id });
 export const listProviders = (p) => rpc('agg_list_providers', { p });
 export const getProvider = (id) => rpc('agg_get_provider', { p_id: id });
 export const market = (p) => rpc('agg_market', { p });

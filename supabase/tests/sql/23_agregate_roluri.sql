@@ -53,6 +53,16 @@ select t_ok(jsonb_array_length(agg_received_offers()) = 0, 'furnizorul nu vede o
 reset role; set role anon;
 select t_err($$select agg_received_offers()$$, 'vizitatorii nu au acces la ofertele primite', '42501');
 reset role;
+-- administratorul cu firmă vede cererea ca ofertant (poate oferta); supravegherea se cere explicit
+reset role; update profiles set is_admin = true where id = :'su';
+set role authenticated; select as_user(:'su');
+select t_ok(agg_get_request(:'rid')->>'role' = 'provider' and (agg_get_request(:'rid')->>'can_admin')::boolean and agg_get_request(:'rid') ? 'my_offer', 'administratorul cu firmă vede cererea ca ofertant, cu propria ofertă');
+select t_ok(agg_get_request(:'rid', 'admin')->>'role' = 'admin' and jsonb_array_length(agg_get_request(:'rid', 'admin')->'offers') >= 1, 'vederea de administrator rămâne disponibilă la cerere');
+select as_user(:'by');
+select t_ok(agg_get_request(:'rid', 'admin')->>'role' = 'client', 'clientul nu poate cere vederea de administrator');
+select as_user(:'ca');
+select t_ok(agg_get_request(:'rid', 'admin')->>'role' = 'provider' and not (agg_get_request(:'rid') ? 'offers'), 'ofertantul obișnuit nu primește ofertele celorlalți nici cu p_as');
+reset role; update profiles set is_admin = false where id = :'su';
 -- rol pierdut la suspendare
 update agg_members set suspended = true where user_id = :'by';
 set role authenticated; select as_user(:'by');
