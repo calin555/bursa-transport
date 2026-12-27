@@ -5,7 +5,7 @@ import { EmptyState } from '../../components/ui';
 import * as api from '../api';
 import { VEHICLES } from '../materials';
 import { BASIS, fmtNum, KINDS, lei, num, SERVICES, sortLabel, STOCK, UNIT_SHORT } from '../logic';
-import { AnafBadge, CountySelect, F, Files, go, Loaded, Note, Num, placeText, PlacePicker, Rows, useAct, useAgg, useLoad, Verified } from './common';
+import { AnafBadge, CountySelect, F, Files, go, Loaded, Note, Num, placeText, PlacePicker, Rows, Thumb, useAct, useAgg, useLoad, Verified } from './common';
 import { ACCESS_ROLES, accountStatus, anafGate, cleanCui, officialRows, REP_ROLES } from '../anaf';
 import { AuthGate } from './Account';
 
@@ -101,6 +101,8 @@ export function Products({ d, reload }) {
     </div>
   );
 }
+// ce include tariful: null = nespecificat (nu afișăm nimic)
+export const inclText = (x, k = {}) => [x.operator_included != null && (x.operator_included ? (k.machine ? 'cu operator' : 'cu șofer') : (k.machine ? 'fără operator' : 'fără șofer')), x.fuel_included != null && (x.fuel_included ? 'cu motorină' : 'fără motorină')].filter(Boolean).map((t) => ', ' + t).join('');
 export const vehText = (x) => [x.payload_t && `${fmtNum(x.payload_t)} t`, x.volume_m3 && `${fmtNum(x.volume_m3)} m³`, x.boom_m && `braț ${fmtNum(x.boom_m)} m`].filter(Boolean).map((t) => t + ', ').join('');
 const PL = { beton: 'Stație de betoane', asfalt: 'Stație de asfalt' };
 export function Plants({ d, reload }) {
@@ -135,7 +137,7 @@ export function Plants({ d, reload }) {
 export function Vehicles({ d, reload }) {
   const { dialog, me } = useAgg(); const [act, busy] = useAct(); const [f, setF] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value }); const c = (v) => String(v ?? '').replace('.', ','), k = VEHICLES[f?.kind] || {};
-  const open = (x) => setF(x ? { ...x, payload_t: c(x.payload_t), volume_m3: c(x.volume_m3), boom_m: c(x.boom_m), rate_ron: c(x.rate_ron), label: x.label || '' } : { kind: 'camion_8x4', label: '', payload_t: '', volume_m3: '', boom_m: '', county: me.provider.county, locality: me.provider.locality, rate_ron: '', rate_basis: 'cursa', available: true });
+  const open = (x) => setF(x ? { ...x, payload_t: c(x.payload_t), volume_m3: c(x.volume_m3), boom_m: c(x.boom_m), rate_ron: c(x.rate_ron), label: x.label || '', photos: x.photos || [], operator_included: !!x.operator_included, fuel_included: !!x.fuel_included } : { kind: 'camion_8x4', label: '', payload_t: '', volume_m3: '', boom_m: '', county: me.provider.county, locality: me.provider.locality, rate_ron: '', rate_basis: 'cursa', available: true, photos: [], operator_included: false, fuel_included: false });
   const save = async (e) => { e.preventDefault(); if (await act('s', () => api.saveVehicle({ ...f, payload_t: num(f.payload_t), volume_m3: num(f.volume_m3), boom_m: num(f.boom_m), rate_ron: num(f.rate_ron) }), 'Vehiculul a fost salvat')) { setF(null); reload(); } };
   const del = async (x) => { if (await dialog.confirm({ title: 'Ștergi vehiculul?', confirmLabel: 'Șterge', tone: 'danger' }) && await act('d', () => api.deleteItem('vehicul', x.id), 'Vehiculul a fost șters')) reload(); };
   return (
@@ -143,9 +145,11 @@ export function Vehicles({ d, reload }) {
       {!f && <Button variant="primary" className="sm:justify-self-start" onClick={() => open(null)}><Plus />Adaugă vehicul sau utilaj</Button>}
       {f && <Card as="form" className="grid gap-4 p-5" onSubmit={save}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4"><F label="Tip" className="col-span-2"><Select value={f.kind} onChange={set('kind')}>{Object.entries(VEHICLES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</Select></F><F label="Denumire" className="col-span-2"><Input value={f.label} maxLength={80} onChange={set('label')} placeholder="ex. MAN alb" /></F>{!k.machine && !k.volume && <F label="Sarcină utilă, t" required hint="Din certificatul de înmatriculare."><Num value={f.payload_t} onChange={set('payload_t')} /></F>}{!k.machine && <F label={k.volume || 'Volum benă, m³'} required={!!k.volume}><Num value={f.volume_m3} onChange={set('volume_m3')} /></F>}{k.boom && <F label="Lungime braț, m" required><Num value={f.boom_m} onChange={set('boom_m')} /></F>}<F label="Județ"><CountySelect value={f.county} onChange={(county) => setF({ ...f, county })} /></F><F label="Localitate"><Input value={f.locality} maxLength={80} onChange={set('locality')} /></F><F label="Tarif orientativ, lei"><Num value={f.rate_ron} onChange={set('rate_ron')} /></F><F label="Tarifare"><Select value={f.rate_basis} onChange={set('rate_basis')}>{Object.entries(BASIS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</Select></F></div>
+        <div className="flex flex-wrap gap-x-6 gap-y-2"><Checkbox checked={f.operator_included} onChange={(e) => setF({ ...f, operator_included: e.target.checked })} label={k.machine ? 'Operator inclus în tarif' : 'Șofer inclus în tarif'} /><Checkbox checked={f.fuel_included} onChange={(e) => setF({ ...f, fuel_included: e.target.checked })} label="Motorină inclusă în tarif" /></div>
+        <Files label="Fotografii (opțional, apar pe pagina firmei)" value={f.photos} onChange={(photos) => setF((o) => ({ ...o, photos }))} max={6} pub />
         <div className="flex gap-2"><Button type="submit" variant="primary" disabled={!!busy}>Salvează</Button><Button onClick={() => setF(null)}>Renunță</Button></div></Card>}
       {!d.vehicles.length && !f && <Card><EmptyState title="Niciun vehicul sau utilaj">Adaugă basculantele, autobetonierele, pompele sau utilajele cu care lucrezi.</EmptyState></Card>}
-      {d.vehicles.map((x) => <Card key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4"><div className="min-w-0 flex-1 basis-52"><b className="font-semibold">{x.label || VEHICLES[x.kind].label}</b><span className="block text-[13px] text-muted">{x.label && VEHICLES[x.kind].label + ', '}{vehText(x)}{placeText(x.county, x.locality)}</span></div><b className="tnum">{x.rate_ron ? `${lei(x.rate_ron)} ${BASIS[x.rate_basis]}` : 'tarif la cerere'}</b><Checkbox checked={x.available} label="Disponibil" onChange={async (e) => { if (await act('q', () => api.saveVehicle({ ...x, available: e.target.checked }), 'Disponibilitatea a fost actualizată')) reload(); }} /><span className="flex"><Button size="icon" variant="ghost" aria-label="Modifică" onClick={() => open(x)}><Pencil /></Button><Button size="icon" variant="ghost" aria-label="Șterge" onClick={() => del(x)}><Trash2 /></Button></span></Card>)}
+      {d.vehicles.map((x) => <Card key={x.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 p-4"><div className="min-w-0 flex-1 basis-52"><b className="font-semibold">{x.label || VEHICLES[x.kind].label}</b><span className="block text-[13px] text-muted">{x.label && VEHICLES[x.kind].label + ', '}{vehText(x)}{placeText(x.county, x.locality)}{inclText(x, VEHICLES[x.kind])}</span>{x.photos?.length > 0 && <span className="mt-2 flex flex-wrap gap-2">{x.photos.map((y) => <Thumb key={y} path={y} pub label="Fotografie utilaj" />)}</span>}</div><b className="tnum">{x.rate_ron ? `${lei(x.rate_ron)} ${BASIS[x.rate_basis]}` : 'tarif la cerere'}</b><Checkbox checked={x.available} label="Disponibil" onChange={async (e) => { if (await act('q', () => api.saveVehicle({ ...x, available: e.target.checked }), 'Disponibilitatea a fost actualizată')) reload(); }} /><span className="flex"><Button size="icon" variant="ghost" aria-label="Modifică" onClick={() => open(x)}><Pencil /></Button><Button size="icon" variant="ghost" aria-label="Șterge" onClick={() => del(x)}><Trash2 /></Button></span></Card>)}
     </div>
   );
 }

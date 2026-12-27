@@ -34,3 +34,12 @@ describe('rolurile Agregate', () => {
     expect(earned([{ status: 'finalizat', total_ron: 100.1 }, { status: 'livrat', total_ron: '50.2' }, { status: 'anulat', total_ron: 999 }])).toBe(150.3);
   });
 });
+
+import { inclText } from '../../src/agregate/components/ProviderSetup';
+describe('ce include tariful utilajului', () => {
+  it('afișează doar ce e precizat', () => {
+    expect(inclText({ operator_included: true, fuel_included: false }, { machine: true })).toBe(', cu operator, fără motorină');
+    expect(inclText({ operator_included: true, fuel_included: null }, {})).toBe(', cu șofer');
+    expect(inclText({ operator_included: null, fuel_included: null }, { machine: true })).toBe('');
+  });
+});
