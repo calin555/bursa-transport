@@ -78,3 +78,5 @@ export const VEHICLES = {
   autobetoniera: { label: 'Autobetonieră', payload: null, volume: 'Volum tobă, m³' }, pompa: { label: 'Pompă de beton', payload: null, boom: true, machine: true },
   finisor: { label: 'Finisor asfalt', payload: null, machine: true }, compactor: { label: 'Compactor', payload: null, machine: true }, excavator: { label: 'Excavator', payload: null, machine: true },
 };
+// ce include tariful: null = nespecificat (nu afișăm nimic)
+export const inclText = (x, k = {}) => [x.operator_included != null && (x.operator_included ? (k.machine ? 'cu operator' : 'cu șofer') : (k.machine ? 'fără operator' : 'fără șofer')), x.fuel_included != null && (x.fuel_included ? 'cu motorină' : 'fără motorină')].filter(Boolean).map((t) => ', ' + t).join('');

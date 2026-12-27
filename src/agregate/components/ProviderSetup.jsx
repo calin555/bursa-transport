@@ -3,7 +3,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { Badge, Button, Card, Checkbox, Input, PageHeader, Segmented, Select, Textarea } from '../../components/kit';
 import { EmptyState } from '../../components/ui';
 import * as api from '../api';
-import { VEHICLES } from '../materials';
+import { inclText, VEHICLES } from '../materials';
 import { BASIS, fmtNum, KINDS, lei, num, SERVICES, sortLabel, STOCK, UNIT_SHORT } from '../logic';
 import { AnafBadge, CountySelect, F, Files, go, Loaded, Note, Num, placeText, PlacePicker, Rows, Thumb, useAct, useAgg, useLoad, Verified } from './common';
 import { ACCESS_ROLES, accountStatus, anafGate, cleanCui, officialRows, REP_ROLES } from '../anaf';
@@ -101,8 +101,6 @@ export function Products({ d, reload }) {
     </div>
   );
 }
-// ce include tariful: null = nespecificat (nu afișăm nimic)
-export const inclText = (x, k = {}) => [x.operator_included != null && (x.operator_included ? (k.machine ? 'cu operator' : 'cu șofer') : (k.machine ? 'fără operator' : 'fără șofer')), x.fuel_included != null && (x.fuel_included ? 'cu motorină' : 'fără motorină')].filter(Boolean).map((t) => ', ' + t).join('');
 export const vehText = (x) => [x.payload_t && `${fmtNum(x.payload_t)} t`, x.volume_m3 && `${fmtNum(x.volume_m3)} m³`, x.boom_m && `braț ${fmtNum(x.boom_m)} m`].filter(Boolean).map((t) => t + ', ').join('');
 const PL = { beton: 'Stație de betoane', asfalt: 'Stație de asfalt' };
 export function Plants({ d, reload }) {

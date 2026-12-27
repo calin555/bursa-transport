@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { inclText } from '../../src/agregate/materials';
 import { earned, isActiveOrder, isCarrierWork, isSupplierWork, pickRole, roleByPath, ROLES, rolesOf } from '../../src/agregate/roles';
 
 describe('rolurile Agregate', () => {
@@ -35,7 +36,6 @@ describe('rolurile Agregate', () => {
   });
 });
 
-import { inclText } from '../../src/agregate/components/ProviderSetup';
 describe('ce include tariful utilajului', () => {
   it('afișează doar ce e precizat', () => {
     expect(inclText({ operator_included: true, fuel_included: false }, { machine: true })).toBe(', cu operator, fără motorină');
