@@ -4946,31 +4946,5 @@
       "phone"
     ],
     "authorHash": "b1a6ac9edc"
-  },
-  {
-    "id": "fb-2f45123ad6d6",
-    "groupName": "Bursa transport ROMANIA",
-    "groupUrl": "https://www.facebook.com/groups/204405653478598/",
-    "postUrl": "https://www.facebook.com/groups/204405653478598/posts/2270454390207037/",
-    "postedAt": "2026-12-20T07:49:00+02:00",
-    "text": "Azi-in două-trei ore -Raman cu Platforma liberă  la Timișoara  spre Sibiu-Brasov-Sf gheorghe-buzau—Cu abatere de latraseu—0040754385882",
-    "type": "truck",
-    "locCity": "Timișoara",
-    "locCountry": "RO",
-    "destCity": "Sibiu",
-    "destCountry": "RO",
-    "availDate": "2026-12-20",
-    "vehicleType": "platforma",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "Azi-in două-trei ore -Raman cu Platforma liberă la Timișoara spre Sibiu-Brasov-Sf gheorghe-buzau—Cu abatere de latraseu—0040754385882",
-    "confidence": 0.8,
-    "missing": [
-      "capacity"
-    ],
-    "authorHash": "44e2226afd",
-    "phoneHash": "022b2f69e3",
-    "phone": "+40754385882"
   }
 ]
