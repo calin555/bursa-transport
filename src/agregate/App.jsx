@@ -27,6 +27,7 @@ import MarketSwitch from '../components/MarketSwitch';
 import { BRAND, MAIN, SHORT_BRAND, STANDALONE } from './site';
 // panourile de rol (aici apare și selectorul de piață; pe constructbursa.ro nu: acolo e doar Agregate)
 const ROLE_PAGES = ['cumparator', 'furnizor', 'transportator', 'utilaje'];
+const ContactPage = lazy(() => import('../components/ContactPage'));
 const Account = lazy(() => import('./components/Account'));
 const MyProvider = lazy(() => import('./components/ProviderSetup'));
 const Orders = lazy(() => import('./components/Orders'));
@@ -37,7 +38,7 @@ const Notifications = lazy(() => import('./components/Messages').then((m) => ({ 
 const Admin = lazy(() => import('./components/Admin'));
 const Dashboard = lazy(() => import('./components/Dashboard'));
 
-const TITLES = { cumparator: 'Panou cumpărător', furnizor: 'Panou furnizor', transportator: 'Panou transportator', utilaje: 'Panou utilaje și servicii', 'devino-utilaje': 'Înscrie utilajele', 'cere-oferta': 'Cere oferte', cereri: 'Cereri disponibile', cerere: 'Cerere', furnizori: 'Furnizori și servicii', harta: 'Harta furnizorilor', firma: 'Firmă', cont: 'Contul meu', 'firma-mea': 'Firma mea', 'devino-furnizor': 'Devino furnizor', 'devino-transportator': 'Devino transportator', comenzi: 'Comenzile mele', comanda: 'Comandă', mesaje: 'Mesaje', notificari: 'Notificări', admin: 'Administrare Agregate' };
+const TITLES = { contact: 'Contact', cumparator: 'Panou cumpărător', furnizor: 'Panou furnizor', transportator: 'Panou transportator', utilaje: 'Panou utilaje și servicii', 'devino-utilaje': 'Înscrie utilajele', 'cere-oferta': 'Cere oferte', cereri: 'Cereri disponibile', cerere: 'Cerere', furnizori: 'Furnizori și servicii', harta: 'Harta furnizorilor', firma: 'Firmă', cont: 'Contul meu', 'firma-mea': 'Firma mea', 'devino-furnizor': 'Devino furnizor', 'devino-transportator': 'Devino transportator', comenzi: 'Comenzile mele', comanda: 'Comandă', mesaje: 'Mesaje', notificari: 'Notificări', admin: 'Administrare Agregate' };
 const parse = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/').map((x) => { try { return decodeURIComponent(x); } catch { return ''; } });
 const slugPath = () => (location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length).replace(/index\.html$/, '') : '');
 
@@ -112,6 +113,7 @@ function Shell() {
       case 'mesaje': return a && b ? <Thread key={a + b} r={a} p={b} /> : <Messages />;
       case 'notificari': return <Notifications />;
       case 'admin': return <Admin tab={a} />;
+      case 'contact': return <ContactPage go={() => { location.href = `${MAIN}#/confidentialitate`; }} />;
       case 'cumparator': case 'furnizor': case 'transportator': case 'utilaje': return <Dashboard key={page} role={routeRole} tab={a} held={held} />;
       default: return <div className="py-16 text-center"><h1 className="font-display text-[26px] font-semibold">Pagina nu există</h1><Button variant="primary" className="mt-5" onClick={() => go('')}>Mergi la prima pagină</Button></div>;
     }
@@ -138,7 +140,7 @@ function Shell() {
           {!STANDALONE && ((page === '' && !seo) || ROLE_PAGES.includes(page)) && <MarketSwitch active="agregate" className="mb-5" />}
           <ErrorBoundary key={route.join('/')}><Suspense fallback={<Skeleton rows={5} />}>{wait ? <Skeleton rows={5} /> : view()}</Suspense></ErrorBoundary>
         </main>
-        <footer className="mt-8 border-t border-line px-4 py-7 text-[13px] text-muted max-lg:pb-28 sm:px-6"><div className="mx-auto flex max-w-[1240px] flex-wrap gap-x-5 gap-y-2.5">{me?.is_admin && <a className="font-semibold text-fg-2 hover:text-fg lg:hidden" href="#/admin">Administrare</a>}<a className="text-muted hover:text-fg" href="#/furnizori">Furnizori și servicii</a><a className="text-muted hover:text-fg" href="#/harta">Harta furnizorilor</a><a className="text-muted hover:text-fg" href={`${BASE}agregate-de-constructii-cu-transport/`}>Agregate cu transport</a><a className="text-muted hover:text-fg" href={`${BASE}transport-basculanta/`}>Transport basculantă</a><a className="text-muted hover:text-fg" href={`${BASE}beton/`}>Beton</a><a className="text-muted hover:text-fg" href={`${BASE}asfaltare/`}>Asfaltare</a><a className="text-muted hover:text-fg" href={`${BASE}pompe-de-beton/`}>Pompe de beton</a><a className="text-muted hover:text-fg" href={`${MAIN}#/termeni`}>Termeni</a><a className="text-muted hover:text-fg" href={`${MAIN}#/confidentialitate`}>Confidențialitate</a><a className="text-muted hover:text-fg" href={`${MAIN}#/contact`}>Contact</a>{analyticsEnabled && <button type="button" className="hover:text-fg" onClick={() => setCookies(true)}>Preferințe cookie</button>}</div></footer>
+        <footer className="mt-8 border-t border-line px-4 py-7 text-[13px] text-muted max-lg:pb-28 sm:px-6"><div className="mx-auto flex max-w-[1240px] flex-wrap gap-x-5 gap-y-2.5">{me?.is_admin && <a className="font-semibold text-fg-2 hover:text-fg lg:hidden" href="#/admin">Administrare</a>}<a className="text-muted hover:text-fg" href="#/furnizori">Furnizori și servicii</a><a className="text-muted hover:text-fg" href="#/harta">Harta furnizorilor</a><a className="text-muted hover:text-fg" href={`${BASE}agregate-de-constructii-cu-transport/`}>Agregate cu transport</a><a className="text-muted hover:text-fg" href={`${BASE}transport-basculanta/`}>Transport basculantă</a><a className="text-muted hover:text-fg" href={`${BASE}beton/`}>Beton</a><a className="text-muted hover:text-fg" href={`${BASE}asfaltare/`}>Asfaltare</a><a className="text-muted hover:text-fg" href={`${BASE}pompe-de-beton/`}>Pompe de beton</a><a className="text-muted hover:text-fg" href={`${MAIN}#/termeni`}>Termeni</a><a className="text-muted hover:text-fg" href={`${MAIN}#/confidentialitate`}>Confidențialitate</a><a className="text-muted hover:text-fg" href="#/contact">Contact</a>{analyticsEnabled && <button type="button" className="hover:text-fg" onClick={() => setCookies(true)}>Preferințe cookie</button>}</div></footer>
         <nav aria-label="Navigare mobilă" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface/90 px-1 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5 backdrop-blur-xl lg:hidden">{BOTTOM.map(([k, l, I]) => <a key={k} href={k === '' && seo ? BASE : '#/' + k} aria-current={on(k) ? 'page' : undefined} className={cn('flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold', on(k) ? 'text-brand-fg' : 'text-muted')}><I className="size-[22px]" strokeWidth={1.9} aria-hidden />{l}</a>)}</nav>
         <StorageNotice settingsOpen={cookies} closeSettings={() => setCookies(false)} />
       </div>
