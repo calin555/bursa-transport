@@ -1,6 +1,7 @@
 import { Component } from 'react';
 import { TriangleAlert } from 'lucide-react';
 import { reportError } from '../data/monitoring';
+import { isChunkError } from '../data/chunk-reload';
 import { Button, Card } from './kit';
 
 // Ecran de eroare prietenos în locul unei pagini albe; eroarea se trimite în jurnalul de erori.
@@ -10,6 +11,8 @@ export default class ErrorBoundary extends Component {
   componentDidCatch(err, info) { reportError(err, info); }
   render() {
     if (!this.state.err) return this.props.children;
+    // fișier vechi după o publicare: pagina se reîncarcă singură (din reportError), fără ecran de eroare
+    if (isChunkError(this.state.err)) return <div className="grid min-h-[60vh] place-items-center p-4 text-[14px] text-muted" role="status">Se încarcă versiunea nouă…</div>;
     return (
       <div className="grid min-h-[60vh] place-items-center p-4">
         <Card as="div" className="narrow error-page mx-auto w-full max-w-md rounded-3xl p-8 text-center shadow-pop" role="alert" data-testid="error-page">
