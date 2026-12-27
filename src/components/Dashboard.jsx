@@ -9,6 +9,7 @@ import { Countdown, DemoBadge, EmptyState, RouteText, money } from './ui';
 import { openOnClick } from '../utils';
 import { isGroupage } from '../data/groupage';
 import Recommended from './Recommended';
+import MarketSwitch from './MarketSwitch';
 import { listingRoutes } from '../data/map-routes';
 import { Button, Card, CardHeader, EuropeMap, PageHeader, Pill, Stat, StatStrip } from './kit';
 
@@ -68,6 +69,7 @@ export default function Dashboard({ items, session, go, onOpen, extraOn }) {
 
   return (
     <section className="animate-fade-up max-lg:pb-24">
+      <MarketSwitch active="transport" className="mb-5" />
       <PageHeader eyebrow="Centru de comandă" title="Panou operațional"
         sub={`${name ? `${name} · ${session.typeLabel || ''}` : session.loggedIn ? 'Cont fără firmă înregistrată' : 'Vizitator'} · date live din platformă`}
         actions={<>
