@@ -11,6 +11,8 @@ import { getThemePref, resolveTheme, setThemePref } from '../data/prefs';
 import { countVisit } from '../data/visits';
 import * as api from './api';
 import { findSeoPage } from './seo';
+import { pickRole, roleByPath, ROLES, rolesOf, savedRole, saveRole } from './roles';
+import { ITEM_ICON, RoleSwitcher } from './components/RoleUi';
 import { BASE, Ctx, go } from './components/common';
 import Home from './components/Home';
 import SeoPage from './components/SeoPage';
@@ -29,8 +31,9 @@ const Messages = lazy(() => import('./components/Messages'));
 const Thread = lazy(() => import('./components/Messages').then((m) => ({ default: m.Thread })));
 const Notifications = lazy(() => import('./components/Messages').then((m) => ({ default: m.Notifications })));
 const Admin = lazy(() => import('./components/Admin'));
+const Dashboard = lazy(() => import('./components/Dashboard'));
 
-const TITLES = { 'cere-oferta': 'Cere oferte', cereri: 'Cereri disponibile', cerere: 'Cerere', furnizori: 'Furnizori și servicii', harta: 'Harta furnizorilor', firma: 'Firmă', cont: 'Contul meu', 'firma-mea': 'Firma mea', 'devino-furnizor': 'Devino furnizor', 'devino-transportator': 'Devino transportator', comenzi: 'Comenzile mele', comanda: 'Comandă', mesaje: 'Mesaje', notificari: 'Notificări', admin: 'Administrare Agregate' };
+const TITLES = { cumparator: 'Panou cumpărător', furnizor: 'Panou furnizor', transportator: 'Panou transportator', 'cere-oferta': 'Cere oferte', cereri: 'Cereri disponibile', cerere: 'Cerere', furnizori: 'Furnizori și servicii', harta: 'Harta furnizorilor', firma: 'Firmă', cont: 'Contul meu', 'firma-mea': 'Firma mea', 'devino-furnizor': 'Devino furnizor', 'devino-transportator': 'Devino transportator', comenzi: 'Comenzile mele', comanda: 'Comandă', mesaje: 'Mesaje', notificari: 'Notificări', admin: 'Administrare Agregate' };
 const parse = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/').map((x) => { try { return decodeURIComponent(x); } catch { return ''; } });
 const slugPath = () => (location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length).replace(/index\.html$/, '') : '');
 
@@ -68,10 +71,21 @@ function Shell() {
 
   const ctx = useMemo(() => ({ session, ready, me, meta, reload, say, dialog }), [session, ready, me, meta, reload, say, dialog]);
   const p = me?.provider?.active ? me.provider : null;
-  const NAV = [['cereri', 'Cereri'], ['furnizori', 'Furnizori'], ['harta', 'Hartă'], ...(session.loggedIn ? [['comenzi', 'Comenzi'], ['mesaje', 'Mesaje', me?.unread_messages]] : []), ...(p ? [['firma-mea', 'Firma mea']] : []), ...(me?.is_admin ? [['admin', 'Administrare']] : [])];
-  const BOTTOM = [['', 'Acasă', House], ['cereri', 'Cereri', ListChecks], p ? ['firma-mea', 'Firma', p.is_supplier ? Factory : Truck] : ['cere-oferta', 'Cere ofertă', PackagePlus], ['comenzi', 'Comenzi', Truck], ['cont', 'Cont', UserRound]];
-  const on = (k) => (page || '') === k || (k === 'cereri' && page === 'cerere') || (k === 'comenzi' && page === 'comanda') || (k === 'furnizori' && page === 'firma');
-  const wait = session.loggedIn && me === undefined && ['cere-oferta', 'cereri', 'cont', 'firma-mea', 'devino-furnizor', 'devino-transportator', 'admin'].includes(page);
+  // roluri: deținute (server) și activ (context de afișare, ținut în browser; se schimbă fără delogare)
+  const held = useMemo(() => (session.loggedIn ? rolesOf(me) : []), [session.loggedIn, me]);
+  const routeRole = roleByPath(page);
+  const [saved, setSaved] = useState(savedRole);
+  const role = session.loggedIn ? pickRole(held, saved, routeRole) : null;
+  useEffect(() => { if (routeRole && held.includes(routeRole) && routeRole !== saved) { saveRole(routeRole); setSaved(routeRole); } }, [routeRole, held, saved]);
+  const pickRoleUi = (k) => { saveRole(k); setSaved(k); go(ROLES[k].path); };
+  const R = role ? ROLES[role] : null;
+  const SHORT = { panou: 'Panou', solicita: 'Cere ofertă', oferte: 'Oferte', comenzi: 'Comenzi', cereri: 'Cereri', catalog: 'Catalog', curse: 'Curse', flota: 'Flotă' };
+  const roleItem = (k) => (k === 'panou' ? [R.path, 'Panou', ITEM_ICON.panou] : [R.items.find((i) => i[0] === k)[2], SHORT[k], ITEM_ICON[k]]);
+  const cur = [page, a].filter(Boolean).join('/');
+  const NAV = R ? [...R.bottom.map(roleItem).map(([k, l]) => [k, l]), ['furnizori', 'Furnizori'], ...(session.loggedIn ? [['mesaje', 'Mesaje', me?.unread_messages]] : []), ...(me?.is_admin ? [['admin', 'Administrare']] : [])] : [['cereri', 'Cereri'], ['furnizori', 'Furnizori'], ['harta', 'Hartă'], ...(session.loggedIn ? [['comenzi', 'Comenzi'], ['mesaje', 'Mesaje', me?.unread_messages]] : []), ...(p ? [['firma-mea', 'Firma mea']] : []), ...(me?.is_admin ? [['admin', 'Administrare']] : [])];
+  const BOTTOM = R ? [...R.bottom.map(roleItem), ['cont', 'Cont', UserRound]] : [['', 'Acasă', House], ['cereri', 'Cereri', ListChecks], p ? ['firma-mea', 'Firma', p.is_supplier ? Factory : Truck] : ['cere-oferta', 'Cere ofertă', PackagePlus], ['comenzi', 'Comenzi', Truck], ['cont', 'Cont', UserRound]];
+  const on = (k) => (page || '') === k && !(R && k === R.path && a) || (k.includes('/') && cur === k) || (k === 'cereri' && page === 'cerere') || (k === 'comenzi' && page === 'comanda') || (k === 'furnizori' && page === 'firma');
+  const wait = session.loggedIn && me === undefined && ['cere-oferta', 'cereri', 'cont', 'firma-mea', 'devino-furnizor', 'devino-transportator', 'admin', 'cumparator', 'furnizor', 'transportator'].includes(page);
 
   const view = () => {
     switch (page) {
@@ -91,19 +105,21 @@ function Shell() {
       case 'mesaje': return a && b ? <Thread key={a + b} r={a} p={b} /> : <Messages />;
       case 'notificari': return <Notifications />;
       case 'admin': return <Admin tab={a} />;
+      case 'cumparator': case 'furnizor': case 'transportator': return <Dashboard key={page} role={routeRole} tab={a} held={held} />;
       default: return <div className="py-16 text-center"><h1 className="font-display text-[26px] font-semibold">Pagina nu există</h1><Button variant="primary" className="mt-5" onClick={() => go('')}>Mergi la prima pagină</Button></div>;
     }
   };
   return (
     <Ctx.Provider value={ctx}>
-      <div className="flex min-h-dvh flex-col bg-bg">
+      <div className={cn('flex min-h-dvh flex-col bg-bg', role && 'role-' + role)} data-role={role || undefined}>
         <a className="absolute -top-12 left-2 z-[200] rounded-lg bg-brand px-3 py-2 font-semibold text-white focus:top-2" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Sari la conținut</a>
         <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-xl">
           <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-2 px-4 sm:gap-4 sm:px-6">
-            <a href={seo ? BASE : '#/'} aria-label="CargoBursa Agregate, prima pagină" className="flex shrink-0 items-center gap-2.5"><span className="sm:hidden"><Logo variant="mark" height={26} /></span><span className="max-sm:hidden"><Logo variant="wordmark" height={34} /></span><span className="border-l border-line-2 pl-2.5 font-display text-[17px] font-semibold tracking-[-0.02em] text-fg">Agregate</span></a>
+            <a href={seo ? BASE : '#/'} aria-label="CargoBursa Agregate, prima pagină" className="flex shrink-0 items-center gap-2.5"><span className="sm:hidden"><Logo variant="mark" height={26} /></span><span className="max-sm:hidden"><Logo variant="wordmark" height={34} /></span><span className={cn('border-l border-line-2 pl-2.5 font-display text-[17px] font-semibold tracking-[-0.02em] text-fg', session.loggedIn && 'max-sm:hidden')}>Agregate</span></a>
             <nav className="ml-3 hidden items-center gap-0.5 lg:flex" aria-label="Meniu Agregate">{NAV.map(([k, l, n]) => <a key={k} href={'#/' + k} aria-current={on(k) ? 'page' : undefined} className={cn('rounded-lg px-3 py-2 text-[14px] font-medium', on(k) ? 'bg-surface-3 text-fg' : 'text-fg-2 hover:bg-surface-2')}>{l}{n > 0 && <span className="ml-1.5 rounded-full bg-brand px-1.5 text-[11px] font-semibold text-white">{n}</span>}</a>)}</nav>
             <div className="ml-auto flex items-center gap-1">
-              <Button variant="primary" size="sm" className="mr-1 max-md:hidden" onClick={() => go('cere-oferta')}>Cere ofertă</Button>
+              {(!role || role === 'BUYER') && <Button variant="primary" size="sm" className="mr-1 max-md:hidden" onClick={() => go('cere-oferta')}>Cere ofertă</Button>}
+              {session.loggedIn && me !== undefined && <RoleSwitcher held={held} active={role} onPick={pickRoleUi} />}
               {session.loggedIn && <><a href="#/mesaje" aria-label={`Mesaje${me?.unread_messages ? `, ${me.unread_messages} necitite` : ''}`} className="relative grid size-10 place-items-center rounded-lg text-fg-2 hover:bg-surface-2 lg:hidden"><MessageSquare className="size-5" aria-hidden />{me?.unread_messages > 0 && <span className="absolute right-1.5 top-1.5 size-2.5 rounded-full border-2 border-bg bg-brand" />}</a><a href="#/notificari" aria-label={`Notificări${me?.unread ? `, ${me.unread} necitite` : ''}`} className="relative grid size-10 place-items-center rounded-lg text-fg-2 hover:bg-surface-2"><Bell className="size-5" aria-hidden />{me?.unread > 0 && <span className="absolute right-1.5 top-1.5 size-2.5 rounded-full border-2 border-bg bg-brand" />}</a></>}
               <Button variant="ghost" size="icon" onClick={() => setTheme(setThemePref(theme === 'dark' ? 'light' : 'dark'))} aria-label={theme === 'dark' ? 'Comută pe tema luminoasă' : 'Comută pe tema întunecată'}>{theme === 'dark' ? <Sun /> : <Moon />}</Button>
               <Button size="sm" className={session.loggedIn ? 'max-lg:hidden' : ''} onClick={() => go('cont')}>{session.loggedIn ? 'Contul meu' : 'Intră în cont'}</Button>

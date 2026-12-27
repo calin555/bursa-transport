@@ -1,8 +1,45 @@
-import { ArrowRight, Factory, Truck } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { Button, Card, cn } from '../../components/kit';
 import { COUNTIES, slugify } from '../geo';
 import { materialOf, SECTIONS } from '../materials';
 import { BASE, go, imgOf, useAgg } from './common';
+import { ROLE_KEYS, ROLES, rolesOf, saveRole } from '../roles';
+import { RoleIcon } from './RoleUi';
+
+const POINTS = {
+  BUYER: ['Persoană fizică sau firmă', 'Totalul cu TVA și transport', 'Plătești direct furnizorului'],
+  SUPPLIER: ['Firmă verificată la ANAF', 'Catalog, prețuri și stocuri', 'Cereri din raza ta'],
+  CARRIER: ['Firmă verificată la ANAF', 'Basculante, pompe, utilaje', 'Curse din zona ta'],
+};
+// cardul mare al unui rol: culoare + pictogramă + text (rolurile nu se disting doar prin culoare)
+function RoleCard({ role }) {
+  const { me, session } = useAgg(); const r = ROLES[role];
+  const held = rolesOf(me).includes(role);
+  const open = () => {
+    if (role === 'BUYER' && !held) return go('cere-oferta');
+    if (held) saveRole(role);
+    go(held || me?.provider ? r.path : r.activate);
+  };
+  const label = role === 'BUYER' ? (held ? 'Deschide panoul' : r.cta) : held ? 'Deschide panoul' : me?.provider ? 'Adaugă rolul' : role === 'SUPPLIER' ? 'Înscrie firma' : 'Înscrie flota';
+  return (
+    <article className={`role-${role} relative flex flex-col overflow-hidden rounded-3xl border border-brand/25 bg-surface`} data-role-card={role}>
+      <div className="h-1.5 bg-brand" aria-hidden />
+      <div className="flex flex-1 flex-col gap-4 p-5 sm:p-6">
+        <div className="flex items-center gap-3.5">
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand text-white shadow-brand"><RoleIcon role={role} className="size-7" /></span>
+          <div><p className="text-[11.5px] font-bold uppercase tracking-[.1em] text-brand-fg">{r.label}</p><h2 className="font-display text-[22px] font-semibold leading-tight sm:text-[24px]">{r.title}</h2></div>
+        </div>
+        <p className="text-[14px] leading-relaxed text-fg-2">{r.text}</p>
+        <ul className="grid gap-1.5 text-[13px] text-fg-2">{POINTS[role].map((t) => <li key={t} className="flex items-center gap-2"><Check className="size-4 shrink-0 text-brand-fg" aria-hidden />{t}</li>)}</ul>
+        <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
+          <Button variant="primary" size="lg" className="flex-1 sm:flex-none" onClick={open}>{label}<ArrowRight /></Button>
+          {role === 'BUYER' && held && <Button size="lg" onClick={() => go('cere-oferta')}>Solicită ofertă</Button>}
+          {role !== 'BUYER' && !session?.loggedIn && <a href={'#/' + (role === 'SUPPLIER' ? 'cereri' : 'harta/transportator')} className="px-1 text-[13px] font-medium text-brand-fg hover:underline">{role === 'SUPPLIER' ? 'Vezi cererile' : 'Vezi pe hartă'}</a>}
+        </div>
+      </div>
+    </article>
+  );
+}
 
 function Tile({ slug, name, text, onClick }) {
   return (
@@ -15,21 +52,16 @@ function Tile({ slug, name, text, onClick }) {
 const SEE = { agregate: ['balastiera', 'Vezi balastierele pe hartă'], beton: ['statie_betoane', 'Vezi stațiile de betoane pe hartă'], asfalt: ['statie_asfalt', 'Vezi stațiile de asfalt pe hartă'], transport: ['transportator', 'Vezi transportatorii pe hartă'], utilaje: ['utilaje', 'Vezi firmele pe hartă'] };
 
 export default function Home() {
-  const { me, meta } = useAgg();
-  const p = me?.provider;
+  const { meta } = useAgg();
   return (
     <div className="grid gap-12 sm:gap-16">
-      <section className="relative overflow-hidden rounded-3xl bg-midnight text-white">
-        <img src={imgOf('balast')} alt="" className="absolute inset-y-0 right-0 h-full w-full object-cover opacity-30 md:w-3/5 md:opacity-90" />
-        <div className="absolute inset-0 bg-gradient-to-t from-midnight via-midnight/80 to-midnight/40 md:bg-gradient-to-r md:from-midnight md:from-40% md:via-midnight/85 md:via-60% md:to-midnight/10" aria-hidden />
-        <div className="relative max-w-2xl px-5 pb-7 pt-16 sm:px-10 sm:pb-12 sm:pt-24">
-          <h1 className="font-display text-[36px] font-semibold leading-[1.05] tracking-[-0.035em] text-white sm:text-[54px]">Agregate livrate direct la tine</h1>
-          <p className="mt-4 max-w-lg text-[16px] leading-relaxed text-white/80">Compară prețurile furnizorilor și transportatorilor din zona ta.</p>
-          <div className="mt-7 grid gap-2.5 sm:flex sm:flex-wrap">
-            <Button size="lg" variant="primary" onClick={() => go('cere-oferta')}>Solicită ofertă de agregate<ArrowRight /></Button>
-            <Button size="lg" className="border-white/20 bg-white/10 text-white hover:border-white/40 hover:bg-white/20" onClick={() => go('cereri')}>Vezi cererile disponibile</Button>
-          </div>
-          {!p && <div className="mt-3 grid grid-cols-2 gap-2.5 sm:flex">{[['devino-furnizor', 'Devino furnizor'], ['devino-transportator', 'Devino transportator']].map(([k, t]) => <Button key={k} variant="ghost" className="px-3 text-white/85 hover:bg-white/10 hover:text-white max-sm:text-[13px]" onClick={() => go(k)}>{t}</Button>)}</div>}
+      <section aria-labelledby="home-title" className="grid gap-5">
+        <div className="max-w-2xl">
+          <h1 id="home-title" className="font-display text-[32px] font-semibold leading-[1.05] tracking-[-0.035em] sm:text-[48px]">Agregate livrate direct la tine</h1>
+          <p className="mt-3 text-[15.5px] leading-relaxed text-muted">Cumpărători, furnizori și transportatori, pe aceeași platformă. Alege ce vrei să faci.</p>
+        </div>
+        <div className="grid gap-3 sm:gap-4 md:grid-cols-3" data-testid="role-cards">
+          {ROLE_KEYS.map((k) => <RoleCard key={k} role={k} />)}
         </div>
       </section>
 
@@ -46,13 +78,6 @@ export default function Home() {
           </div>
         </section>
       ))}
-
-      <section className="grid gap-4 md:grid-cols-2">
-        {[[Factory, 'Ai balastieră, carieră sau stație?', 'Înscrii balastiera, stația de betoane sau de asfalt, îți ții prețurile la zi și primești cererile din zonă.', p?.is_supplier ? 'Pagina firmei mele' : 'Devino furnizor', p?.is_supplier ? 'firma-mea' : 'devino-furnizor'],
-          [Truck, 'Ai camioane, pompe sau utilaje?', 'Îți înscrii vehiculele și utilajele, apoi ofertezi transport, pompare, asfaltare sau închiriere.', p?.is_transporter ? 'Vehiculele mele' : 'Devino transportator', p?.is_transporter ? 'firma-mea/vehicule' : 'devino-transportator']].map(([I, t, d, b, to]) => (
-          <Card key={to} className="flex flex-col items-start gap-3 p-6 sm:p-7"><I className="size-7 text-brand" aria-hidden /><h2 className="font-display text-[20px] font-semibold">{t}</h2><p className="text-[14px] leading-relaxed text-muted">{d}</p><Button variant="dark" className="mt-1" onClick={() => go(to)}>{b}</Button></Card>
-        ))}
-      </section>
 
       <section className="grid gap-6 lg:grid-cols-[1fr_2fr]">
         <div><h2 className="font-display text-[24px] font-semibold">Cum funcționează</h2><p className="mt-3 text-[14px] leading-relaxed text-muted">Publicarea cererii este gratuită. Plătești direct furnizorului sau transportatorului ales; CargoBursa nu încasează banii.</p></div>

@@ -82,7 +82,7 @@ export function ProviderForm({ want }) {
 }
 
 const SELLS = { agregate: ['balastiera', 'cariera', 'depozit'], beton: ['statie_betoane'], asfalt: ['statie_asfalt'] };
-function Products({ d, reload }) {
+export function Products({ d, reload }) {
   const { me, meta, dialog } = useAgg(); const [act, busy] = useAct(); const [f, setF] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const save = async (e) => { e.preventDefault(); if (await act('s', () => api.saveProduct({ ...f, price_ron: num(f.price_ron), stock_qty: num(f.stock_qty), vat_included: f.vat === '1' }), 'Materialul a fost salvat')) { setF(null); reload(); } };
@@ -103,7 +103,7 @@ function Products({ d, reload }) {
 }
 export const vehText = (x) => [x.payload_t && `${fmtNum(x.payload_t)} t`, x.volume_m3 && `${fmtNum(x.volume_m3)} m³`, x.boom_m && `braț ${fmtNum(x.boom_m)} m`].filter(Boolean).map((t) => t + ', ').join('');
 const PL = { beton: 'Stație de betoane', asfalt: 'Stație de asfalt' };
-function Plants({ d, reload }) {
+export function Plants({ d, reload }) {
   const { me, dialog } = useAgg(), kinds = [['beton', 'statie_betoane'], ['asfalt', 'statie_asfalt']].filter(([, k]) => me.provider.supplier_kinds.includes(k)).map(([k]) => k); const [act, busy] = useAct(), [f, setF] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value }), c = (v) => String(v ?? '').replace('.', ',');
   const open = (x) => { setF(x ? { ...x, place: { county: x.county, locality: x.locality, lat: x.lat, lng: x.lng, exact: true }, capacity: c(x.capacity), radius_km: c(x.radius_km), min_order: c(x.min_order), mixers: c(x.mixers), pumps: c(x.pumps), max_minutes: c(x.max_minutes), address: x.address || '', schedule: x.schedule || '', certificates: x.certificates || '' } : { kind: kinds[0], name: '', place: {}, address: '', capacity: '', radius_km: '40', min_order: '', mixers: '', pumps: '', own_transport: true, max_minutes: '', schedule: '', certificates: '', docs: [] }); };
@@ -132,7 +132,7 @@ function Plants({ d, reload }) {
     </div>
   );
 }
-function Vehicles({ d, reload }) {
+export function Vehicles({ d, reload }) {
   const { dialog, me } = useAgg(); const [act, busy] = useAct(); const [f, setF] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value }); const c = (v) => String(v ?? '').replace('.', ','), k = VEHICLES[f?.kind] || {};
   const open = (x) => setF(x ? { ...x, payload_t: c(x.payload_t), volume_m3: c(x.volume_m3), boom_m: c(x.boom_m), rate_ron: c(x.rate_ron), label: x.label || '' } : { kind: 'camion_8x4', label: '', payload_t: '', volume_m3: '', boom_m: '', county: me.provider.county, locality: me.provider.locality, rate_ron: '', rate_basis: 'cursa', available: true });
@@ -151,7 +151,7 @@ function Vehicles({ d, reload }) {
 }
 
 // statusurile contului firmei: ANAF, reprezentant, e-mail, telefon, suspendare; ce lipsește pentru a trimite oferte
-function AccountState({ p }) {
+export function AccountState({ p }) {
   const { me } = useAgg(); const required = !!me?.verification?.anaf_required && !me?.is_admin;
   const st = accountStatus(p, { required, suspended: !!me?.member?.suspended, verification: me?.verification });
   return (

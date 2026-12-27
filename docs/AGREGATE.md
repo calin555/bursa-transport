@@ -47,6 +47,25 @@ Rute: ecranele aplicației sunt în hash (`/agregate/#/cereri`), paginile locale
 - **Feature flag:** `private.app_settings.agg_anaf_required` (activ pe dev). Adresa pentru cron se setează în `anaf_reverify_url`.
 - **Observație:** ANAF răspunde cu HTTP 404 când niciun CUI nu e găsit, dar trimite corpul normal (`notFound`). Funcția tratează acest caz ca „negăsit”, nu ca „indisponibil”.
 
+## Roluri: cumpărător, furnizor, transportator (migrația `20261227100000_agregate_roluri.sql`)
+- **Rolurile** se calculează pe server din datele existente, fără coloane noi și fără mutarea datelor (`private.agg_roles`, întoarse în `agg_me.roles`):
+  - `BUYER`: membru cu rol de client persoană fizică sau firmă, nesuspendat;
+  - `SUPPLIER`: firmă activă cu „Furnizor” bifat;
+  - `CARRIER`: firmă activă cu „Transportator” sau cu servicii (pompare, asfaltare, utilaje).
+- Un cont poate avea mai multe roluri. **Rolul activ** se alege din selectorul din antet, fără delogare. E doar contextul interfeței (culoare, meniu, panou) și se ține în browser (`agg:rol`).
+- **Permisiuni pe server**, după rolurile deținute:
+  - cererile cer rolul BUYER;
+  - catalogul cere tipul de furnizor potrivit;
+  - flota (`agg_save_vehicle`) cere CARRIER, transport propriu sau o stație de betoane ori asfalt;
+  - ofertele trebuie acoperite de rolurile firmei, plus verificarea ANAF și aprobarea reprezentantului.
+- **Panouri:**
+  - `#/cumparator`: solicită ofertă, cererile mele, oferte primite (`agg_received_offers`), comenzi, furnizori din apropiere;
+  - `#/furnizor`: cereri disponibile (filtrul `needs_any` din `agg_list_requests`), oferte trimise, catalog, prețuri și stocuri, puncte de lucru, vânzări;
+  - `#/transportator`: curse disponibile, oferte de transport, flotă, transporturi active, istoric și încasări.
+- **Încasările** sunt suma comenzilor livrate sau finalizate. Clientul plătește direct firmei; CargoBursa nu încasează banii.
+- **Culori:** cumpărător portocaliu, furnizor albastru, transportator verde (`src/agregate/roles.css`). Fiecare rol are și pictogramă și text, deci nu se distinge doar prin culoare.
+- **Limitare:** „Puncte de lucru” arată punctul principal al firmei și stațiile de betoane sau asfalt. Pentru balastiere, cariere și depozite nu există încă puncte de lucru suplimentare.
+
 ## Fluxul unei comenzi
 `publicata → oferte_primite → acceptata` (cerere), apoi `oferta_acceptata → confirmata → incarcare → in_transport → livrat → finalizat` (comandă), plus `anulat` și `in_disputa`. La „doar material” nu există `in_transport`.
 

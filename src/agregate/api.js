@@ -52,6 +52,7 @@ export const myRequests = () => rpc('agg_my_requests');
 export const cancelRequest = (id) => rpc('agg_cancel_request', { p_id: id });
 export const submitOffer = (p) => rpc('agg_submit_offer', { p });
 export const myOffers = () => rpc('agg_my_offers');
+export const receivedOffers = () => rpc('agg_received_offers');
 export const closeOffer = (id) => rpc('agg_close_offer', { p_id: id });
 export const acceptOffer = (id, payment, total) => rpc('agg_accept_offer', { p_id: id, p_payment: payment, p_total: total, p_terms: true });
 export const myThreads = () => rpc('agg_my_threads');

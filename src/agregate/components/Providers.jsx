@@ -12,7 +12,7 @@ import { Pager } from './Requests';
 const MapPicker = lazy(() => import('./MapPicker'));
 const roles = (p) => [...p.supplier_kinds.map((k) => KINDS[k]), p.own_transport && 'Transport propriu', p.is_transporter && 'Transportator', ...p.services.map((k) => SERVICES[k])].filter(Boolean);
 
-export default function Providers() {
+export default function Providers({ title = 'Furnizori și servicii' }) {
   const { meta } = useAgg();
   const [f, setF] = useState({ kind: '', category: '', county: '', offset: 0 });
   const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e, offset: 0 });
@@ -20,7 +20,7 @@ export default function Providers() {
   const name = (s) => meta?.categories?.find((c) => c.slug === s)?.name || s;
   return (
     <>
-      <PageHeader title="Furnizori și servicii" actions={<><Button onClick={() => go('harta' + (f.kind ? '/' + f.kind : ''))}>Vezi pe hartă</Button><Button variant="primary" onClick={() => go('devino-furnizor')}>Înscrie firma ta</Button></>} />
+      <PageHeader title={title} actions={<><Button onClick={() => go('harta' + (f.kind ? '/' + f.kind : ''))}>Vezi pe hartă</Button><Button variant="primary" onClick={() => go('devino-furnizor')}>Înscrie firma ta</Button></>} />
       <Card className="mb-5 grid gap-3 p-4 sm:grid-cols-3"><F label="Tip de firmă"><Select value={f.kind} onChange={set('kind')}><option value="">Toate</option>{Object.entries(MAP_KINDS).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</Select></F><F label="Material"><Select value={f.category} onChange={set('category')}><option value="">Toate</option>{(meta?.categories || []).map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</Select></F><F label="Județ"><CountySelect any="Toate" value={f.county} onChange={set('county')} /></F></Card>
       <Loaded q={q}>{(d) => !d.items.length ? <Card><EmptyState icon={Factory} title="Nicio firmă pentru filtrele alese" action={<Button variant="primary" onClick={() => go('cere-oferta')}>Publică o cerere</Button>}>O cerere publicată ajunge și la firmele din județele vecine.</EmptyState></Card>
         : <><div className="grid gap-3 md:grid-cols-2">{d.items.map((p) => (

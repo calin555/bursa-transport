@@ -23,7 +23,8 @@ export function RequestCard({ r, extra }) {
   );
 }
 
-export default function Requests() {
+// needs: doar cererile care cer una dintre aceste componente (panourile furnizor / transportator); title: titlul paginii
+export default function Requests({ needs, title = 'Cereri disponibile' }) {
   const { me, meta } = useAgg();
   const p = me?.provider;
   // furnizorul pornește de la locația lui; ceilalți aleg județul
@@ -31,10 +32,10 @@ export default function Requests() {
   const set = (k) => (e) => setF({ ...f, [k]: e?.target ? e.target.value : e, offset: 0 });
   const rad = f.radius === 'x' ? f.custom : f.radius;
   const origin = p ? { lat: p.lat, lng: p.lng } : f.county && rad ? { lat: countyOf(f.county).lat, lng: countyOf(f.county).lng } : {};
-  const q = useLoad(() => api.listRequests({ section: f.section, category: f.category, mode: f.mode, urgent: f.urgent, sort: f.sort, offset: f.offset, ...origin, radius: rad || '', county: rad && (p || f.county) ? (p ? f.county : '') : f.county }), [f, p?.id]);
+  const q = useLoad(() => api.listRequests({ section: f.section, category: f.category, mode: f.mode, urgent: f.urgent, sort: f.sort, offset: f.offset, ...(needs ? { needs_any: needs } : {}), ...origin, radius: rad || '', county: rad && (p || f.county) ? (p ? f.county : '') : f.county }), [f, p?.id, needs?.join()]);
   return (
     <>
-      <PageHeader title="Cereri disponibile" sub={p ? 'Distanțele sunt calculate de la punctul firmei tale.' : 'Adresa exactă o vede doar ofertantul ales de client.'} actions={<Button variant="primary" onClick={() => go('cere-oferta')}><Plus />Publică o cerere</Button>} />
+      <PageHeader title={title} sub={p ? 'Distanțele sunt calculate de la punctul firmei tale.' : 'Adresa exactă o vede doar ofertantul ales de client.'} actions={<Button variant="primary" onClick={() => go('cere-oferta')}><Plus />Publică o cerere</Button>} />
       <Card className="mb-5 grid grid-cols-2 gap-3 p-4 lg:grid-cols-6">
         <F label="Secțiune"><Select value={f.section} onChange={(e) => setF({ ...f, section: e.target.value, category: '', offset: 0 })}><option value="">Toate</option>{SECTIONS.filter((s) => s.key !== 'transport').map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}</Select></F>
         <F label="Material"><Select value={f.category} onChange={set('category')}><option value="">Toate</option>{(meta?.categories || []).filter((c) => !f.section || c.section === f.section).map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</Select></F>
@@ -66,11 +67,12 @@ export function MyRequests() {
     </Loaded>
   );
 }
-export function MyOffers() {
+// filter: păstrează doar ofertele unui rol (ex. cele cu transport, în panoul transportatorului)
+export function MyOffers({ filter }) {
   const q = useLoad(api.myOffers, []);
   return (
-    <Loaded q={q}>{(list) => !list.length ? <Card><EmptyState icon={Package} title="Nu ai trimis nicio ofertă" action={<Button variant="primary" onClick={() => go('cereri')}>Vezi cererile</Button>} /></Card>
-      : <div className="grid gap-3">{list.map((o) => <RequestCard key={o.id} r={o.request} extra={<div className="mt-2 flex flex-wrap items-center gap-2 text-[13px]"><Status map={OFFER_STATUS} s={o.status} /><b className="tnum">{lei(o.total_ron)}</b></div>} />)}</div>}
+    <Loaded q={q}>{(all) => { const list = filter ? all.filter(filter) : all; return !list.length ? <Card><EmptyState icon={Package} title="Nu ai trimis nicio ofertă" action={<Button variant="primary" onClick={() => go('cereri')}>Vezi cererile</Button>} /></Card>
+      : <div className="grid gap-3">{list.map((o) => <RequestCard key={o.id} r={o.request} extra={<div className="mt-2 flex flex-wrap items-center gap-2 text-[13px]"><Status map={OFFER_STATUS} s={o.status} /><b className="tnum">{lei(o.total_ron)}</b></div>} />)}</div>; }}
     </Loaded>
   );
 }

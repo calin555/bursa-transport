@@ -9,6 +9,7 @@ import { applyTheme } from '../data/prefs';
 import { initMonitoring } from '../data/monitoring';
 import ErrorBoundary from '../components/ErrorBoundary';
 import '../index.css';
+import './roles.css';
 
 applyTheme();
 initMonitoring();

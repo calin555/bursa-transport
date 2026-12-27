@@ -14,13 +14,18 @@ const WHO = { client: 'clientul', provider: 'furnizorul', admin: 'administratoru
 const DOCS = { bon_cantar: 'Bon de cântar', aviz: 'Aviz de însoțire a mărfii', factura: 'Factură', foto_livrare: 'Fotografie de la livrare' };
 const at = (iso) => new Date(iso).toLocaleString('ro-RO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
+// cardurile de comenzi (folosite și în panourile de rol)
+export function OrderList({ list }) {
+  return <div className="grid gap-3 lg:grid-cols-2">{list.map((o) => <a key={o.id} href={'#/comanda/' + o.id} className="rounded-2xl border border-line bg-surface p-4 text-fg transition-shadow hover:shadow-pop"><div className="flex items-start justify-between gap-3"><div><b className="font-display text-[16.5px] font-semibold">{o.request.category_name}, {qtyText(o.request.qty, o.request.unit)}</b><p className="mt-1 text-[13px] text-muted">Comanda {o.number}, {placeText(o.request.county, o.request.locality)}</p></div><b className="shrink-0 tnum">{lei(o.total_ron)}</b></div><div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]"><Status map={ORDER_STATUS} s={o.status} /><span className="text-muted">{o.role === 'client' ? o.provider : 'comandă primită'}: {coverText(o.covers)}</span>{o.role === 'client' && <AnafBadge small s={o.provider_anaf} />}{o.role === 'client' && ['livrat', 'finalizat'].includes(o.status) && !o.reviewed && <span className="font-semibold text-brand-fg">Lasă o recenzie</span>}</div></a>)}</div>;
+}
+
 export default function Orders() {
   const { session } = useAgg(); const q = useLoad(() => (session.loggedIn ? api.myOrders() : Promise.resolve([])), [session.uid]);
   return (
     <AuthGate page intro="Comenzile tale apar aici după ce intri în cont.">
       <PageHeader title="Comenzile mele" />
       <Loaded q={q}>{(l) => !l.length ? <Card><EmptyState title="Nu ai comenzi încă" action={<Button variant="primary" onClick={() => go('cere-oferta')}>Cere oferte</Button>}>O comandă apare aici după acceptarea unei oferte.</EmptyState></Card>
-        : <div className="grid gap-3 lg:grid-cols-2">{l.map((o) => <a key={o.id} href={'#/comanda/' + o.id} className="rounded-2xl border border-line bg-surface p-4 text-fg transition-shadow hover:shadow-pop"><div className="flex items-start justify-between gap-3"><div><b className="font-display text-[16.5px] font-semibold">{o.request.category_name}, {qtyText(o.request.qty, o.request.unit)}</b><p className="mt-1 text-[13px] text-muted">Comanda {o.number}, {placeText(o.request.county, o.request.locality)}</p></div><b className="shrink-0 tnum">{lei(o.total_ron)}</b></div><div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]"><Status map={ORDER_STATUS} s={o.status} /><span className="text-muted">{o.role === 'client' ? o.provider : 'comandă primită'}: {coverText(o.covers)}</span>{o.role === 'client' && <AnafBadge small s={o.provider_anaf} />}{o.role === 'client' && ['livrat', 'finalizat'].includes(o.status) && !o.reviewed && <span className="font-semibold text-brand-fg">Lasă o recenzie</span>}</div></a>)}</div>}
+        : <OrderList list={l} />}
       </Loaded>
     </AuthGate>
   );
