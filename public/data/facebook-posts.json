@@ -1,5 +1,54 @@
 [
   {
+    "id": "fb-d5c33da9c758",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29417761354592008/",
+    "postedAt": "2026-12-28T08:31:00+02:00",
+    "text": "Duba de 3,5 t libera astazi din București pe direcția Pitești, Vâlcea, Craiova \nTel.0725855538",
+    "type": "truck",
+    "locCity": "București",
+    "locCountry": "RO",
+    "destCity": "Pitești",
+    "destCountry": "RO",
+    "availDate": "2026-12-28",
+    "vehicleType": "autoutilitara",
+    "capacity": 3.5,
+    "pallets": "",
+    "volume": "",
+    "notes": "Duba de 3,5 t libera astazi din București pe direcția Pitești, Vâlcea, Craiova Tel.0725855538",
+    "confidence": 1,
+    "missing": [],
+    "authorHash": "8c6ad3590d",
+    "phoneHash": "1be4479450",
+    "phone": "0725855538"
+  },
+  {
+    "id": "fb-1923efc38171",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29417195097981967/",
+    "postedAt": "2026-12-28T07:01:00+02:00",
+    "text": "111 RON · PIATRA NEAMȚ, NEAMȚ\nPlatforma de 2.7 tone libera la Piatra Neamț TRACTĂRI AUTO NON STOP INTERN SI EXTERN",
+    "type": "truck",
+    "locCity": "Piatra Neamț",
+    "locCountry": "RO",
+    "destCity": "Piatra Neamț",
+    "destCountry": "RO",
+    "availDate": "",
+    "vehicleType": "platforma",
+    "capacity": 2.7,
+    "pallets": "",
+    "volume": "",
+    "notes": "111 RON · PIATRA NEAMȚ, NEAMȚ Platforma de 2.7 tone libera la Piatra Neamț TRACTĂRI AUTO NON STOP INTERN SI EXTERN",
+    "confidence": 0.6,
+    "missing": [
+      "availDate",
+      "phone"
+    ],
+    "authorHash": "300cefca61"
+  },
+  {
     "id": "fb-836409277b27",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/",
@@ -1119,31 +1168,6 @@
       "phone"
     ],
     "authorHash": "1cb5628b5b"
-  },
-  {
-    "id": "fb-59352fd192e6",
-    "groupName": "BURSA DE TRANSPORT",
-    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
-    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29392553847112759/",
-    "postedAt": "2026-12-25T19:35:00+02:00",
-    "text": "Platforma de 2,7 tone libera la Piatra Neamt TRACTĂRI AUTO NON STOP intern și extern",
-    "type": "truck",
-    "locCity": "Piatra Neamț",
-    "locCountry": "RO",
-    "destCity": "",
-    "destCountry": "",
-    "availDate": "",
-    "vehicleType": "platforma",
-    "capacity": 2.7,
-    "pallets": "",
-    "volume": "",
-    "notes": "Platforma de 2,7 tone libera la Piatra Neamt TRACTĂRI AUTO NON STOP intern și extern",
-    "confidence": 0.6,
-    "missing": [
-      "availDate",
-      "phone"
-    ],
-    "authorHash": "300cefca61"
   },
   {
     "id": "fb-9736d6cb6b9c",
@@ -4521,34 +4545,5 @@
     "authorHash": "373eafcba7",
     "phoneHash": "60991a66d1",
     "phone": "0758755696"
-  },
-  {
-    "id": "fb-93f029e4b4ef",
-    "groupName": "BURSA DE TRANSPORT",
-    "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
-    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29344279338606877/",
-    "postedAt": "2026-12-21T07:28:00+02:00",
-    "text": "De transportat un haion de pajero pinin de la cluj la onesti",
-    "type": "load",
-    "fromCity": "Cluj-Napoca",
-    "fromCountry": "RO",
-    "toCity": "Onești",
-    "toCountry": "RO",
-    "loadDate": "",
-    "unloadDate": "",
-    "weight": "",
-    "volume": "",
-    "pallets": "",
-    "vehicleType": "",
-    "price": null,
-    "notes": "De transportat un haion de pajero pinin de la cluj la onesti",
-    "confidence": 0.33,
-    "missing": [
-      "loadDate",
-      "weight",
-      "vehicleType",
-      "phone"
-    ],
-    "authorHash": "894396510d"
   }
 ]
