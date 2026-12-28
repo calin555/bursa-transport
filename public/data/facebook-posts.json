@@ -161,6 +161,32 @@
     "phone": "0727049057"
   },
   {
+    "id": "fb-c3f78bb51bc1",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29420504974317646/",
+    "postedAt": "2026-12-28T15:01:00+02:00",
+    "text": "STIE CINEVA.....HUNEDOARA\n[Postare distribuită de Alin Vinca, 27.12.2026 18:30]\n LOCURI LIBERE + PLATFORMĂ DISPONIBILĂ PE SENS\n Hunedoara \n București\n Luni, 28 decembrie | \n Ora 09:00\ntelefon 0737634624 sau 0745170688\n— cu Valy Bocanet şi Mihai Odina în Hunedoara.",
+    "type": "truck",
+    "locCity": "Hunedoara",
+    "locCountry": "RO",
+    "destCity": "București",
+    "destCountry": "RO",
+    "availDate": "2026-12-27",
+    "vehicleType": "platforma",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "STIE CINEVA.....HUNEDOARA [Postare distribuită de Alin Vinca, 27.12.2026 18:30] LOCURI LIBERE + PLATFORMĂ DISPONIBILĂ PE SENS Hunedoara București Luni, 28 decembrie | Ora 09:00 telefon 0737634624 sau 0745170688 — cu Valy Bocanet şi Mihai Odina în Hunedoara.",
+    "confidence": 0.8,
+    "missing": [
+      "capacity"
+    ],
+    "authorHash": "0ea99e12ad",
+    "phoneHash": "24d7c5bb81,f9a869a575,db9a943694",
+    "phone": "0737634624"
+  },
+  {
     "id": "fb-4a8b32a3e240",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/",
@@ -1310,32 +1336,6 @@
     "authorHash": "430d671db7",
     "phoneHash": "6a3dd6267a",
     "phone": "0734875393"
-  },
-  {
-    "id": "fb-522002e29637",
-    "groupName": "BURSA TRANSPORT MARFURI, UTILAJE, MUTARI",
-    "groupUrl": "https://www.facebook.com/groups/2716172098427567/",
-    "postUrl": "https://www.facebook.com/groups/2716172098427567/posts/30139983208953086/",
-    "postedAt": "2026-12-27T19:12:00+02:00",
-    "text": "🚐 LOCURI LIBERE + PLATFORMĂ DISPONIBILĂ PE SENS \n📍 Hunedoara ➡️ București\n🗓️ Luni, 28 decembrie | 🕘 Ora 09:00\ntelefon: 0737634624\ntelefon: 0745170688",
-    "type": "truck",
-    "locCity": "Hunedoara",
-    "locCountry": "RO",
-    "destCity": "București",
-    "destCountry": "RO",
-    "availDate": "2026-12-28",
-    "vehicleType": "platforma",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "🚐 LOCURI LIBERE + PLATFORMĂ DISPONIBILĂ PE SENS 📍 Hunedoara ➡️ București 🗓️ Luni, 28 decembrie | 🕘 Ora 09:00 telefon: 0737634624 telefon: 0745170688",
-    "confidence": 0.8,
-    "missing": [
-      "capacity"
-    ],
-    "authorHash": "8da898ca45",
-    "phoneHash": "24d7c5bb81,db9a943694",
-    "phone": "0737634624"
   },
   {
     "id": "fb-a26c298cc5f4",
