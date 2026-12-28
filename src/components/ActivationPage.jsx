@@ -107,7 +107,7 @@ export default function ActivationPage({ session, go, say }) {
       {status !== 'approved' && (
         <Card as="div" className="max-lg:sticky max-lg:bottom-[84px] max-lg:z-20 max-lg:shadow-pop">
           <CardBody className="grid gap-2">
-            <Button variant="primary" size="lg" className="btn primary w-full" disabled={busy === 'req'} data-testid="request-activation" onClick={() => act('req', api.requestActivation, null).then(() => say(done === req.length ? 'Verificările sunt complete.' : 'Cererea a fost trimisă. Finalizează pașii rămași.', 'ok'))}>Trimite spre aprobare</Button>
+            <Button variant="primary" size="lg" className="btn primary w-full" disabled={busy === 'req'} data-testid="request-activation" onClick={() => act('req', async () => { const r = await api.requestActivation(); say(r === 'approved' ? 'Contul firmei a fost activat: poți publica, licita și trimite mesaje.' : done === req.length ? 'Verificările sunt complete.' : 'Cererea a fost trimisă. Finalizează pașii rămași.', 'ok'); }, null)}>Trimite spre aprobare</Button>
             <p className="text-[12.5px] text-muted">Aprobarea e automată când toate verificările sunt confirmate și nu există semnale de risc; altfel o face un administrator.</p>
           </CardBody>
         </Card>
