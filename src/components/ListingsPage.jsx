@@ -295,7 +295,7 @@ export default function ListingsPage({ kind, scope, preset, items: allItems, onO
       <div className="mb-5 flex flex-wrap items-end gap-4">
         <div className="min-w-0 flex-1">
           <div className="mb-2 flex items-center gap-2 font-mono text-[11px] font-medium uppercase tracking-[.14em] text-brand"><span className="live-dot" aria-hidden />{isLoad ? 'Bursa de încărcături' : 'Bursa de camioane'}</div>
-          <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[30px]">{!isLoad ? 'Camioane libere' : scope === 'auction' ? 'Licitații' : scope === 'other' ? 'Mărfuri' : 'Licitații și încărcături'}</h1>
+          <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-0.03em] sm:text-[30px]">{!isLoad ? 'Camioane libere' : scope === 'auction' ? 'Licitații' : scope === 'other' ? 'Mărfuri' : 'Încărcături disponibile'}</h1>
           <p className="mt-1.5 text-[13px] text-muted">{(() => { const n = filtered.length; const de = n % 100 >= 20 || n % 100 === 0 ? 'de ' : ''; const w = !isLoad ? ['camioane libere', 'camion liber'] : scope === 'auction' ? ['licitații', 'licitație'] : ['mărfuri', 'marfă']; return n === 0 ? `Nu sunt ${w[0]}` : n === 1 ? `Este 1 ${w[1]}` : `Sunt ${n} ${de}${w[0]}`; })()}</p>
         </div>
         <div className="flex w-full items-center gap-2 sm:w-auto [&>button]:flex-1 sm:[&>button]:flex-none">
