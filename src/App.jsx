@@ -333,7 +333,7 @@ function Shell() {
       {page === 'choose' && !extraOn && <NotFound go={go} />}
       {landing && <Landing items={shownItems} go={go} onOpen={openItem} theme={theme} />}
       {page === 'dashboard' && !landing && !showChooser && <Dashboard items={shownItems} session={session} go={go} onOpen={openItem} companies={companies} extraOn={extraOn} />}
-      {page === 'loads' && <ListingsPage kind="load" scope="auction" preset={route.param} items={shownItems.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
+      {page === 'loads' && <ListingsPage kind="load" scope={route.param === 'toate' ? undefined : 'auction'} preset={route.param} items={shownItems.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
       {page === 'cargo' && <ListingsPage kind="load" scope="other" items={shownItems.filter((l) => l.kind === 'load')} onOpen={openItem} onAdd={() => go('add-load')} companies={companies} session={session} go={go} onChanged={refresh} />}
       {page === 'trucks' && <ListingsPage kind="truck" items={shownItems.filter((l) => l.kind === 'truck')} onOpen={openItem} onAdd={() => go('add-truck')} companies={companies} session={session} go={go} onChanged={refresh} />}
       {page === 'mine' && gate(null) && <Gate g={gate(null)} />}

@@ -106,7 +106,7 @@ export default function Dashboard({ items, session, go, onOpen, extraOn }) {
         )}
 
         <StatStrip>
-          <Stat icon={Package} label="Încărcături disponibile" value={d.loads.length} sub={`${d.fb} din Facebook · ${d.demoLoads} demonstrative`} onClick={() => go('loads')} />
+          <Stat icon={Package} label="Încărcături disponibile" value={d.loads.length} sub={`${d.fb} din Facebook · ${d.demoLoads} demonstrative`} onClick={() => go('loads', 'toate')} />
           <Stat icon={Gavel} label="Licitații active" value={d.auctions.length} tone={urgentN ? 'brand' : 'muted'} sub={`${urgentN} se închid în < 3 h · ${d.demoAuctions} demonstrative`} onClick={() => go('loads', 'licitatii')} />
           <Stat icon={Truck} label="Camioane disponibile" value={d.trucks.length} sub={`${d.demoTrucks} demonstrative`} onClick={() => go('trucks')} />
           <Stat icon={Euro} label="Medie EUR/km (curse atribuite)" value={d.avgKm ? `${d.avgKm.toFixed(2)} €/km` : '—'}
