@@ -1,5 +1,58 @@
 [
   {
+    "id": "fb-8401589cade1",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29440030119031798/",
+    "postedAt": "2026-12-30T12:42:00+02:00",
+    "text": "PLATFORMĂ LIBERĂ!\n Ruta: Alba Iulia – Bistrița",
+    "type": "truck",
+    "locCity": "Alba Iulia",
+    "locCountry": "RO",
+    "destCity": "Bistrița",
+    "destCountry": "RO",
+    "availDate": "",
+    "vehicleType": "platforma",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "PLATFORMĂ LIBERĂ! Ruta: Alba Iulia – Bistrița",
+    "confidence": 0.4,
+    "missing": [
+      "availDate",
+      "capacity",
+      "phone"
+    ],
+    "authorHash": "2fc76361c4"
+  },
+  {
+    "id": "fb-2c8f2ea8f5a8",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29439855289049281/",
+    "postedAt": "2026-12-30T12:17:00+02:00",
+    "text": "Trailer disponibil Iasi- Bihor,Sm...30.11.2026",
+    "type": "truck",
+    "locCity": "Iași",
+    "locCountry": "RO",
+    "destCity": "",
+    "destCountry": "",
+    "availDate": "",
+    "vehicleType": "",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Trailer disponibil Iasi- Bihor,Sm...30.11.2026",
+    "confidence": 0.2,
+    "missing": [
+      "availDate",
+      "vehicleType",
+      "capacity",
+      "phone"
+    ],
+    "authorHash": "1e8da2f342"
+  },
+  {
     "id": "fb-e36a666359f9",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/",
@@ -4652,56 +4705,5 @@
     "authorHash": "1bee49d5dc",
     "phoneHash": "38f272c53d",
     "phone": "0758911554"
-  },
-  {
-    "id": "fb-11c96236823b",
-    "groupName": "BURSA TRANSPORT MARFURI, UTILAJE, MUTARI",
-    "groupUrl": "https://www.facebook.com/groups/2716172098427567/",
-    "postUrl": "https://www.facebook.com/groups/2716172098427567/posts/30093915420226532/",
-    "postedAt": "2026-12-23T12:37:00+02:00",
-    "text": "Azi am platformă libera-Sibiu-Brasov-Bycuresti-Buzau-0754385882",
-    "type": "truck",
-    "locCity": "Sibiu",
-    "locCountry": "RO",
-    "destCity": "Buzău",
-    "destCountry": "RO",
-    "availDate": "2026-12-23",
-    "vehicleType": "platforma",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "Azi am platformă libera-Sibiu-Brasov-Bycuresti-Buzau-0754385882",
-    "confidence": 0.8,
-    "missing": [
-      "capacity"
-    ],
-    "authorHash": "44e2226afd",
-    "phoneHash": "022b2f69e3",
-    "phone": "0754385882"
-  },
-  {
-    "id": "fb-5c8812ce2cf6",
-    "groupName": "BURSA DE TRANSPORT",
-    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
-    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29367801352921342/",
-    "postedAt": "2026-12-23T12:35:00+02:00",
-    "text": "🚗 TRANSPORT AUTO – ARAD (ROMÂNIA) → GERMANIA 🇷🇴🇩🇪\n📅 Plecare pe 27–28 decembrie!\nAveți nevoie să transportați o mașină din România spre Germania sau alte țări?\n🚘 Platforma este liberă!\n✅ Am disponibil un loc pentru o mașină.\n📍 Plecare din Arad, România.\n🇩🇪 Germania | 🇦🇹 Austria | 🇫🇷 Franța\nOfer transport serios, punctual și în siguranță!\n📞 Pentru detalii și rezervări, sunați sau trimiteți mesaj privat!",
-    "type": "truck",
-    "locCity": "Arad",
-    "locCountry": "RO",
-    "destCity": "Arad",
-    "destCountry": "RO",
-    "availDate": "2026-12-28",
-    "vehicleType": "platforma",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "🚗 TRANSPORT AUTO – ARAD (ROMÂNIA) → GERMANIA 🇷🇴🇩🇪 📅 Plecare pe 27–28 decembrie! Aveți nevoie să transportați o mașină din România spre Germania sau alte țări? 🚘 Platforma este liberă! ✅ Am disponibil un loc pentru o mașină. 📍 Plecare din Arad, România. 🇩🇪 Germania | 🇦🇹 Austria | 🇫🇷 Franța Ofer transport serios, punctual și în siguranță! 📞 Pentru detalii și rezervări, sunați sau trimiteți mesaj privat!",
-    "confidence": 0.6,
-    "missing": [
-      "capacity",
-      "phone"
-    ],
-    "authorHash": "901e716106"
   }
 ]
