@@ -1,5 +1,87 @@
 [
   {
+    "id": "fb-24e80e27d8d3",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29452410654460411/",
+    "postedAt": "2026-12-31T17:57:00+02:00",
+    "text": "Trailer liber pentru masini mici Arad",
+    "type": "truck",
+    "locCity": "Arad",
+    "locCountry": "RO",
+    "destCity": "",
+    "destCountry": "",
+    "availDate": "",
+    "vehicleType": "",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Trailer liber pentru masini mici Arad",
+    "confidence": 0.2,
+    "missing": [
+      "availDate",
+      "vehicleType",
+      "capacity",
+      "phone"
+    ],
+    "authorHash": "0ed67a4187"
+  },
+  {
+    "id": "fb-3dc70f5016a3",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29451141014587375/",
+    "postedAt": "2026-12-31T17:57:00+02:00",
+    "text": "PLATFORMĂ LIBERĂ \n ROMÂNIA \n ITALIA \n Mâine seară, 1 ianuarie, plecăm spre Italia!\n Ridicăm din Timișoara, Arad și împrejurimi!\n Livrăm oriunde în Italia, inclusiv în Sicilia!\n Transport autoturisme și SUV-uri\n Mașini defecte sau accidentate\n Transport de la adresă la adresă\n Monitorizare GPS în timp real\n Seriozitate și siguranță\n Telefon / WhatsApp: +39 334 768 4933\n Rezervă-ți locul din timp!\n GxM – Transport Auto Internațional",
+    "type": "truck",
+    "locCity": "Timișoara",
+    "locCountry": "RO",
+    "destCity": "Italia",
+    "destCountry": "IT",
+    "availDate": "2027-01-01",
+    "vehicleType": "platforma",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "PLATFORMĂ LIBERĂ ROMÂNIA ITALIA Mâine seară, 1 ianuarie, plecăm spre Italia! Ridicăm din Timișoara, Arad și împrejurimi! Livrăm oriunde în Italia, inclusiv în Sicilia! Transport autoturisme și SUV-uri Mașini defecte sau accidentate Transport de la adresă la adresă Monitorizare GPS în timp real Seriozitate și siguranță Telefon / WhatsApp: +39 334 768 4933 Rezervă-ți locul din timp! GxM – Transport Auto Internațional",
+    "confidence": 0.8,
+    "missing": [
+      "capacity"
+    ],
+    "authorHash": "17b42ec02a",
+    "phoneHash": "eb8d6d9b3d",
+    "phone": "+393347684933"
+  },
+  {
+    "id": "fb-49c2d9e7fdee",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29453173277717482/",
+    "postedAt": "2026-12-31T17:48:00+02:00",
+    "text": "Pleaca cineva in noaptea asta sau dim spre sibiu..din galati sau braila?",
+    "type": "load",
+    "fromCity": "Galați",
+    "fromCountry": "RO",
+    "toCity": "Sibiu",
+    "toCountry": "RO",
+    "loadDate": "",
+    "unloadDate": "",
+    "weight": "",
+    "volume": "",
+    "pallets": "",
+    "vehicleType": "",
+    "price": null,
+    "notes": "Pleaca cineva in noaptea asta sau dim spre sibiu..din galati sau braila?",
+    "confidence": 0.33,
+    "missing": [
+      "loadDate",
+      "weight",
+      "vehicleType",
+      "phone"
+    ],
+    "authorHash": "697cd8dc80"
+  },
+  {
     "id": "fb-417386e5f451",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
@@ -4386,33 +4468,5 @@
       "phone"
     ],
     "authorHash": "ff6fa04336"
-  },
-  {
-    "id": "fb-feb37422a67f",
-    "groupName": "BURSA DE TRANSPORT",
-    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
-    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29380391471662330/",
-    "postedAt": "2026-12-24T17:07:00+02:00",
-    "text": "Bună ziua!\nAm nevoie de transport pentru un autoturism din Essen (Germania) până în Satu Mare (România). Mâine 25 decembrie\nCaut o firmă sau o persoană serioasă, cu platformă auto.",
-    "type": "load",
-    "fromCity": "",
-    "fromCountry": "DE",
-    "toCity": "Satu Mare",
-    "toCountry": "RO",
-    "loadDate": "2026-12-25",
-    "unloadDate": "2026-12-25",
-    "weight": "",
-    "volume": "",
-    "pallets": "",
-    "vehicleType": "platforma",
-    "price": null,
-    "notes": "Bună ziua! Am nevoie de transport pentru un autoturism din Essen (Germania) până în Satu Mare (România). Mâine 25 decembrie Caut o firmă sau o persoană serioasă, cu platformă auto.",
-    "confidence": 0.5,
-    "missing": [
-      "fromCity",
-      "weight",
-      "phone"
-    ],
-    "authorHash": "a75ea1bd57"
   }
 ]
