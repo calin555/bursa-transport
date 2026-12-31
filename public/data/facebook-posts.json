@@ -1,5 +1,30 @@
 [
   {
+    "id": "fb-0ae4fcdb1595",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29454891404212336/",
+    "postedAt": "2026-12-31T20:28:00+02:00",
+    "text": "Platformă liberă 2 Ianuarie 2027 Arad-Barcelona",
+    "type": "truck",
+    "locCity": "Arad",
+    "locCountry": "RO",
+    "destCity": "Barcelona",
+    "destCountry": "ES",
+    "availDate": "2027-01-02",
+    "vehicleType": "platforma",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Platformă liberă 2 Ianuarie 2027 Arad-Barcelona",
+    "confidence": 0.6,
+    "missing": [
+      "capacity",
+      "phone"
+    ],
+    "authorHash": "fbcafc4356"
+  },
+  {
     "id": "fb-24e80e27d8d3",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
@@ -4409,64 +4434,5 @@
       "phone"
     ],
     "authorHash": "1e6e5c8ec5"
-  },
-  {
-    "id": "fb-d2933504582e",
-    "groupName": "Toate firmele de transport Romania-Austria-Germania-Belgia-Olanda-UK",
-    "groupUrl": "https://www.facebook.com/groups/211392345718256/",
-    "postUrl": "https://www.facebook.com/groups/211392345718256/posts/3419418391582286/",
-    "postedAt": "2026-12-24T20:25:00+02:00",
-    "text": "Bună seara si sărbători fericite !\nDoresc un transport pentru o persoană(mama mea ), pe data de 11 ianuarie 2027, din Reutte, Austria, până în Bad Zwischenahn, Germania.\nMă interesează transportul direct de la adresă la adresă.\nVă rog să-mi comunicați dacă aveți cursă în această zi, prețul total și dacă preluați persoane direct din Reutte.\nMulțumesc!",
-    "type": "load",
-    "fromCity": "",
-    "fromCountry": "AT",
-    "toCity": "",
-    "toCountry": "DE",
-    "loadDate": "2027-01-11",
-    "unloadDate": "",
-    "weight": "",
-    "volume": "",
-    "pallets": "",
-    "vehicleType": "",
-    "price": null,
-    "notes": "Bună seara si sărbători fericite ! Doresc un transport pentru o persoană(mama mea ), pe data de 11 ianuarie 2027, din Reutte, Austria, până în Bad Zwischenahn, Germania. Mă interesează transportul direct de la adresă la adresă. Vă rog să-mi comunicați dacă aveți cursă în această zi, prețul total și dacă preluați persoane direct din Reutte. Mulțumesc!",
-    "confidence": 0.17,
-    "missing": [
-      "fromCity",
-      "toCity",
-      "weight",
-      "vehicleType",
-      "phone"
-    ],
-    "authorHash": "7a9525bd3e"
-  },
-  {
-    "id": "fb-b33538b957b5",
-    "groupName": "Toate firmele de transport Romania-Austria-Germania-Belgia-Olanda-UK",
-    "groupUrl": "https://www.facebook.com/groups/211392345718256/",
-    "postUrl": "https://www.facebook.com/groups/211392345718256/posts/3419343824923076/",
-    "postedAt": "2026-12-24T19:06:00+02:00",
-    "text": "Caut transport in data de 4.01.2027 din Graz pentru Germania.",
-    "type": "load",
-    "fromCity": "Graz",
-    "fromCountry": "AT",
-    "toCity": "",
-    "toCountry": "DE",
-    "loadDate": "2027-01-04",
-    "unloadDate": "",
-    "weight": "",
-    "volume": "",
-    "pallets": "",
-    "vehicleType": "",
-    "price": null,
-    "notes": "Caut transport in data de 4.01.2027 din Graz pentru Germania.",
-    "confidence": 0.33,
-    "missing": [
-      "toCity",
-      "weight",
-      "vehicleType",
-      "phone"
-    ],
-    "authorHash": "ff6fa04336"
   }
 ]
