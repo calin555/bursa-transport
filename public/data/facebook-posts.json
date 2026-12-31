@@ -1,5 +1,31 @@
 [
   {
+    "id": "fb-ad0ca75f9bd9",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29448697991498344/",
+    "postedAt": "2026-12-31T08:41:00+02:00",
+    "text": "Bună ziua!\nAvem plecare sâmbătă pe data de 2.01.2027 din Botoșani spre Belgia , Olanda , Germania !\n\nPlatforma liberă !\n\n0749801792",
+    "type": "truck",
+    "locCity": "Botoșani",
+    "locCountry": "RO",
+    "destCity": "Belgia",
+    "destCountry": "BE",
+    "availDate": "2027-01-02",
+    "vehicleType": "platforma",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Bună ziua! Avem plecare sâmbătă pe data de 2.01.2027 din Botoșani spre Belgia , Olanda , Germania ! Platforma liberă ! 0749801792",
+    "confidence": 0.8,
+    "missing": [
+      "capacity"
+    ],
+    "authorHash": "1710890571",
+    "phoneHash": "659a25960a",
+    "phone": "0749801792"
+  },
+  {
     "id": "fb-e68c4ee54e59",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/",
@@ -785,32 +811,6 @@
       "phone"
     ],
     "authorHash": "5fa734104f"
-  },
-  {
-    "id": "fb-bda3950c474c",
-    "groupName": "BURSA DE TRANSPORT",
-    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
-    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29433072733060870/",
-    "postedAt": "2026-12-29T19:07:00+02:00",
-    "text": "🆘\nBună seara!\nPlatforma liberă din Botoșani spre Germania 🇩🇪\n/ Olanda 🇳🇱\n/ Belgia 🇧🇪\nȘi 3 locuri disponibile pe data de 2.01.2027\n0749801792 🆘 !",
-    "type": "truck",
-    "locCity": "Botoșani",
-    "locCountry": "RO",
-    "destCity": "Germania",
-    "destCountry": "DE",
-    "availDate": "2027-01-02",
-    "vehicleType": "platforma",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "🆘 Bună seara! Platforma liberă din Botoșani spre Germania 🇩🇪 / Olanda 🇳🇱 / Belgia 🇧🇪 Și 3 locuri disponibile pe data de 2.01.2027 0749801792 🆘 !",
-    "confidence": 0.8,
-    "missing": [
-      "capacity"
-    ],
-    "authorHash": "1710890571",
-    "phoneHash": "659a25960a,d01fd4c6c5",
-    "phone": "0749801792"
   },
   {
     "id": "fb-2dd51025484c",
@@ -4509,31 +4509,5 @@
       "phone"
     ],
     "authorHash": "7287e1ec6e"
-  },
-  {
-    "id": "fb-715d8b910d1e",
-    "groupName": "Bursa de Transport",
-    "groupUrl": "https://www.facebook.com/groups/1630389147021942/",
-    "postUrl": "https://www.facebook.com/groups/1630389147021942/posts/29746924161608397/",
-    "postedAt": "2026-12-24T07:43:00+02:00",
-    "text": "Platformă liberă astăzi 24.12 Bucuresti - Brăila - Galați\n0757 241 026",
-    "type": "truck",
-    "locCity": "București",
-    "locCountry": "RO",
-    "destCity": "Galați",
-    "destCountry": "RO",
-    "availDate": "2026-12-24",
-    "vehicleType": "platforma",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "Platformă liberă astăzi 24.12 Bucuresti - Brăila - Galați 0757 241 026",
-    "confidence": 0.8,
-    "missing": [
-      "capacity"
-    ],
-    "authorHash": "16f8df8b51",
-    "phoneHash": "9ece4fff11",
-    "phone": "0757241026"
   }
 ]
