@@ -1,5 +1,107 @@
 [
   {
+    "id": "fb-e226ca10a83a",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29458145203886956/",
+    "postedAt": "2027-01-01T03:21:00+02:00",
+    "text": "Dubă Disponibilă sâmbătă Timișoara Pforzheim detali in privat",
+    "type": "truck",
+    "locCity": "Timișoara",
+    "locCountry": "RO",
+    "destCity": "",
+    "destCountry": "",
+    "availDate": "2027-01-02",
+    "vehicleType": "duba",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Dubă Disponibilă sâmbătă Timișoara Pforzheim detali in privat",
+    "confidence": 0.6,
+    "missing": [
+      "capacity",
+      "phone"
+    ],
+    "authorHash": "4f6b6cf896"
+  },
+  {
+    "id": "fb-739e250b191c",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29458015070566636/",
+    "postedAt": "2027-01-01T03:04:00+02:00",
+    "text": "Plecare din Stuttgart spre Timișoara zilele viitoare! \nPlatformă liberă și 6 locuri în microbuz disponibile.",
+    "type": "truck",
+    "locCity": "Stuttgart",
+    "locCountry": "DE",
+    "destCity": "Timișoara",
+    "destCountry": "RO",
+    "availDate": "",
+    "vehicleType": "platforma",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Plecare din Stuttgart spre Timișoara zilele viitoare! Platformă liberă și 6 locuri în microbuz disponibile.",
+    "confidence": 0.4,
+    "missing": [
+      "availDate",
+      "capacity",
+      "phone"
+    ],
+    "authorHash": "f3d826f39a"
+  },
+  {
+    "id": "fb-0ceb22cfe63d",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29456218980746245/",
+    "postedAt": "2026-12-31T22:55:00+02:00",
+    "text": "Platforma și locuri disponibile din Botoșani-Suceava cu destinație Belgia /olanda !\nPlecare sâmbătă în data de 2.01.2027\n+40749801792📞",
+    "type": "truck",
+    "locCity": "Botoșani",
+    "locCountry": "RO",
+    "destCity": "Suceava",
+    "destCountry": "RO",
+    "availDate": "2027-01-02",
+    "vehicleType": "platforma",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Platforma și locuri disponibile din Botoșani-Suceava cu destinație Belgia /olanda ! Plecare sâmbătă în data de 2.01.2027 +40749801792📞",
+    "confidence": 0.8,
+    "missing": [
+      "capacity"
+    ],
+    "authorHash": "1710890571",
+    "phoneHash": "659a25960a",
+    "phone": "+40749801792"
+  },
+  {
+    "id": "fb-95e493f2d7bd",
+    "groupName": "BURSA DE TRANSPORT",
+    "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
+    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29456155127419297/",
+    "postedAt": "2026-12-31T22:46:00+02:00",
+    "text": "Platforma Libera 03.01.2027\nCluj 👉Polonia \nSau împrejurimi \n🚨🚨🚨\nhttps://WWW.TRACTARIAUTOFLORESTI.RO\nhttps://WWW.TRACTARIAUTOINCLUJ.RO\n🚨☎🚨☎🚨☎\nhttps://tractariautoincluj.ro/inchiriere-platforma-auto.../\n☎🚨🛠🛑🚨☎\nhttps://allinauto.ro/parteneri/tractari-auto-cluj-mad\n☎🚨☎🛑☎🚨🛑\nhttps://allinauto.ro/parteneri/tractari-auto-dorin\nWWW.PLATFORMACLUJ.RO \n☎0️⃣7️⃣5️⃣3️⃣1️⃣2️⃣1️⃣7️⃣7️⃣8️⃣\n🚨🛑☎💪",
+    "type": "truck",
+    "locCity": "Cluj-Napoca",
+    "locCountry": "RO",
+    "destCity": "Cluj-Napoca",
+    "destCountry": "RO",
+    "availDate": "2027-01-03",
+    "vehicleType": "platforma",
+    "capacity": "",
+    "pallets": "",
+    "volume": "",
+    "notes": "Platforma Libera 03.01.2027 Cluj 👉Polonia Sau împrejurimi 🚨🚨🚨 https://WWW.TRACTARIAUTOFLORESTI.RO https://WWW.TRACTARIAUTOINCLUJ.RO 🚨☎🚨☎🚨☎ https://tractariautoincluj.ro/inchiriere-platforma-auto.../ ☎🚨🛠🛑🚨☎ https://allinauto.ro/parteneri/tractari-auto-cluj-mad ☎🚨☎🛑☎🚨🛑 https://allinauto.ro/parteneri/tractari-auto-dorin WWW.PLATFORMACLUJ.RO ☎0️⃣7️⃣5️⃣3️⃣1️⃣2️⃣1️⃣7️⃣7️⃣8️⃣ 🚨🛑☎💪",
+    "confidence": 0.6,
+    "missing": [
+      "capacity",
+      "phone"
+    ],
+    "authorHash": "540fb9eed9"
+  },
+  {
     "id": "fb-0ae4fcdb1595",
     "groupName": "BURSA DE TRANSPORT",
     "groupUrl": "https://www.facebook.com/groups/481425651985630/?sorting_setting=CHRONOLOGICAL",
@@ -352,32 +454,6 @@
     "authorHash": "482f1b9f18",
     "phoneHash": "cfccea70ad",
     "phone": "0756913382"
-  },
-  {
-    "id": "fb-ad0ca75f9bd9",
-    "groupName": "BURSA DE TRANSPORT",
-    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
-    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29448697991498344/",
-    "postedAt": "2026-12-31T08:41:00+02:00",
-    "text": "Bună ziua!\nAvem plecare sâmbătă pe data de 2.01.2027 din Botoșani spre Belgia , Olanda , Germania !\n\nPlatforma liberă !\n\n0749801792",
-    "type": "truck",
-    "locCity": "Botoșani",
-    "locCountry": "RO",
-    "destCity": "Belgia",
-    "destCountry": "BE",
-    "availDate": "2027-01-02",
-    "vehicleType": "platforma",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "Bună ziua! Avem plecare sâmbătă pe data de 2.01.2027 din Botoșani spre Belgia , Olanda , Germania ! Platforma liberă ! 0749801792",
-    "confidence": 0.8,
-    "missing": [
-      "capacity"
-    ],
-    "authorHash": "1710890571",
-    "phoneHash": "659a25960a",
-    "phone": "0749801792"
   },
   {
     "id": "fb-e68c4ee54e59",
@@ -862,31 +938,6 @@
       "phone"
     ],
     "authorHash": "27fce55a67"
-  },
-  {
-    "id": "fb-ec9627abace6",
-    "groupName": "BURSA DE TRANSPORT",
-    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
-    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29438814995819977/",
-    "postedAt": "2026-12-30T09:44:00+02:00",
-    "text": "Platforma Libera Azi \nCluj\nBucurești \nhttps://WWW.TRACTARIAUTOFLORESTI.RO\nhttps://WWW.TRACTARIAUTOINCLUJ.RO\nhttps://tractariautoincluj.ro/inchiriere-platforma-auto.../\nhttps://allinauto.ro/parteneri/tractari-auto-cluj-mad\nhttps://allinauto.ro/parteneri/tractari-auto-dorin\nWWW.PLATFORMACLUJ.RO",
-    "type": "truck",
-    "locCity": "Cluj-Napoca",
-    "locCountry": "RO",
-    "destCity": "București",
-    "destCountry": "RO",
-    "availDate": "2026-12-30",
-    "vehicleType": "platforma",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "Platforma Libera Azi Cluj București https://WWW.TRACTARIAUTOFLORESTI.RO https://WWW.TRACTARIAUTOINCLUJ.RO https://tractariautoincluj.ro/inchiriere-platforma-auto.../ https://allinauto.ro/parteneri/tractari-auto-cluj-mad https://allinauto.ro/parteneri/tractari-auto-dorin WWW.PLATFORMACLUJ.RO",
-    "confidence": 0.6,
-    "missing": [
-      "capacity",
-      "phone"
-    ],
-    "authorHash": "540fb9eed9"
   },
   {
     "id": "fb-0707167e1261",
@@ -4384,55 +4435,5 @@
     "authorHash": "867f8f13a5",
     "phoneHash": "f096cab6b0",
     "phone": "0767637222"
-  },
-  {
-    "id": "fb-7fe4d42c5373",
-    "groupName": "BURSA DE TRANSPORT",
-    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
-    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29384564587911685/",
-    "postedAt": "2026-12-25T02:36:00+02:00",
-    "text": "Platformă liberă\n6 locuri libere plecare pe 27 sau 28 decembrie din stuttgart spre Timișoara.",
-    "type": "truck",
-    "locCity": "Stuttgart",
-    "locCountry": "DE",
-    "destCity": "Timișoara",
-    "destCountry": "RO",
-    "availDate": "2026-12-28",
-    "vehicleType": "platforma",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "Platformă liberă 6 locuri libere plecare pe 27 sau 28 decembrie din stuttgart spre Timișoara.",
-    "confidence": 0.6,
-    "missing": [
-      "capacity",
-      "phone"
-    ],
-    "authorHash": "f3d826f39a"
-  },
-  {
-    "id": "fb-8f4f953a8d60",
-    "groupName": "BURSA DE TRANSPORT",
-    "groupUrl": "https://www.facebook.com/groups/481425651985630/",
-    "postUrl": "https://www.facebook.com/groups/481425651985630/posts/29384109674623843/",
-    "postedAt": "2026-12-25T01:23:00+02:00",
-    "text": "Platforma libera maine dimineata de la Sofia Bulgaria catre Gorj Targu jiu cu abatere de la traseu",
-    "type": "truck",
-    "locCity": "Sofia",
-    "locCountry": "BG",
-    "destCity": "Târgu Jiu",
-    "destCountry": "RO",
-    "availDate": "2026-12-26",
-    "vehicleType": "platforma",
-    "capacity": "",
-    "pallets": "",
-    "volume": "",
-    "notes": "Platforma libera maine dimineata de la Sofia Bulgaria catre Gorj Targu jiu cu abatere de la traseu",
-    "confidence": 0.6,
-    "missing": [
-      "capacity",
-      "phone"
-    ],
-    "authorHash": "1e6e5c8ec5"
   }
 ]
